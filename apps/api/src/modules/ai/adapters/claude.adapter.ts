@@ -5,7 +5,14 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { ClientOptions } from '@anthropic-ai/sdk';
 
 import { AIProvider, AiProviderError } from '../ai-provider.js';
-import type { AiEffort, AiToolCall, AiTurnRequest, AiTurnResult } from '../ai-provider.js';
+import type {
+  AiDocumentRequest,
+  AiDocumentResult,
+  AiEffort,
+  AiToolCall,
+  AiTurnRequest,
+  AiTurnResult,
+} from '../ai-provider.js';
 
 // Claude SDK'sı projede yalnızca bu klasörde import edilir (mimari değişmez 9).
 
@@ -14,6 +21,26 @@ import type { AiEffort, AiToolCall, AiTurnRequest, AiTurnResult } from '../ai-pr
  * stop_reason: "max_tokens" ile döner (ai.service bunu ele alır).
  */
 export const CHAT_MAX_TOKENS = 4096;
+
+/**
+ * Belge okumanın çıktı sınırı. Akışsız istekte önerilen üst değer; ödenen, üretilen kadardır. 100 kalemlik bir
+ * irsaliyenin JSON'u ve düşünme birkaç bin tokendır; sınıra takılan cevap stop_reason: "max_tokens" ile döner.
+ */
+export const DOCUMENT_MAX_TOKENS = 16_000;
+
+/**
+ * Belge okumada istek başına süre ve yeniden deneme. Telefondaki kullanıcı beklerken SDK'nın varsayılanı (60 sn,
+ * 2 yeniden deneme) en kötü durumda 3 dakikayı aşar; bir yeniden denemeyle en fazla ~3 dakika.
+ */
+export const DOCUMENT_REQUEST_TIMEOUT_MS = 90_000;
+export const DOCUMENT_MAX_RETRIES = 1;
+
+/**
+ * Sunucu tarafı yedek model (beta). Sonnet 5.5'in güvenlik sınıflandırıcıları bir isteği reddederse API aynı isteği
+ * Anthropic'in önerdiği modelde (Sonnet 5.5 için Sonnet 5, aynı fiyat) yeniden çalıştırır. Bir irsaliyenin
+ * reddedilmesi beklenmez; olursa kullanıcı belgeyi elle girmek zorunda kalmasın diye.
+ */
+export const DOCUMENT_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
 /**
  * Claude API'nin adresi; bilerek kodda sabit. Adres verilmezse SDK ANTHROPIC_BASE_URL ortam değişkenini okur: o
@@ -99,6 +126,78 @@ export class ClaudeAdapter extends AIProvider {
       throw toProviderError(error, elapsed(), { host: new URL(this.client.baseURL).host, apiKey: this.apiKey });
     }
   }
+
+  async readDocument(request: AiDocumentRequest): Promise<AiDocumentResult> {
+    const started = performance.now();
+    const elapsed = (): number => Math.round(performance.now() - started);
+    if (!this.client) {
+      throw new AiProviderError('AI_NOT_CONFIGURED', 'ANTHROPIC_API_KEY tanımlı değil.', 0);
+    }
+
+    try {
+      // Akışsız: cevap tek bir JSON; kullanıcıya parça parça gösterilecek bir metin yok. Yedek model beta uçta.
+      const message = await this.client.beta.messages.create(
+        {
+          model: this.model,
+          max_tokens: DOCUMENT_MAX_TOKENS,
+          betas: [DOCUMENT_FALLBACK_BETA],
+          fallbacks: 'default',
+          // Sonnet 5.5'te düşünme kapatılamaz (disabled 400 döner); düzeyi effort belirler. temperature, top_p ve
+          // top_k gönderilmez (2026-10-21 API sürümü reddeder).
+          thinking: { type: 'adaptive' },
+          output_config: {
+            effort: this.effort,
+            // Structured outputs: cevap bu şemaya uyan tek bir JSON olur. Doğrulamayı yine sunucudaki Zod şeması yapar.
+            format: { type: 'json_schema', schema: request.outputSchema },
+          },
+          // Sistem promptu kısa (önbelleğe alınabilecek en küçük ön ekin altında); önbellek işareti konmaz.
+          system: request.system,
+          messages: [
+            {
+              role: 'user',
+              content: [
+                // Görüntü metinden önce (Claude'un görüntü önerisi).
+                { type: 'image', source: { type: 'base64', media_type: request.image.mediaType, data: request.image.data } },
+                { type: 'text', text: request.instruction },
+              ],
+            },
+          ],
+        },
+        { signal: request.signal, timeout: DOCUMENT_REQUEST_TIMEOUT_MS, maxRetries: DOCUMENT_MAX_RETRIES },
+      );
+      return toDocumentResult(message, this.effort, elapsed());
+    } catch (error) {
+      throw toProviderError(error, elapsed(), { host: new URL(this.client.baseURL).host, apiKey: this.apiKey });
+    }
+  }
+}
+
+function toDocumentResult(message: Anthropic.Beta.BetaMessage, effort: AiEffort, durationMs: number): AiDocumentResult {
+  const texts: string[] = [];
+  let servedByFallback = false;
+  for (const block of message.content) {
+    if (block.type === 'text') {
+      texts.push(block.text);
+    } else if (block.type === 'fallback') {
+      // Model reddetti, cevabı yedek model tamamladı; bir sonraki metin bloğu yedek modelin.
+      servedByFallback = true;
+      texts.length = 0;
+    }
+  }
+  return {
+    model: message.model,
+    effort,
+    stopReason: message.stop_reason,
+    text: texts.join(''),
+    servedByFallback,
+    usage: {
+      inputTokens: message.usage.input_tokens,
+      outputTokens: message.usage.output_tokens,
+      cacheReadInputTokens: message.usage.cache_read_input_tokens ?? 0,
+      cacheCreationInputTokens: message.usage.cache_creation_input_tokens ?? 0,
+    },
+    durationMs,
+  };
 }
 
 function toResult(message: Anthropic.Message, effort: AiEffort, durationMs: number, firstTokenMs: number | null): AiTurnResult {

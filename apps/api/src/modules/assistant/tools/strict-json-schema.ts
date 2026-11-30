@@ -41,6 +41,18 @@ function requiredFirstOrder(properties: JsonObject, required: unknown): JsonObje
   return Object.fromEntries([...entries.filter(([key]) => requiredKeys.has(key)), ...entries.filter(([key]) => !requiredKeys.has(key))]);
 }
 
+/** Strict modda her nesnede additionalProperties: false ve required bulunur (boş bile olsa). */
+function strictObject(result: JsonObject, options: StrictSchemaOptions): JsonObject {
+  if (result.type === 'object') {
+    result.additionalProperties = false;
+    result.required ??= [];
+    if (options.requiredFirst && isObject(result.properties)) {
+      result.properties = requiredFirstOrder(result.properties, result.required);
+    }
+  }
+  return result;
+}
+
 function clean(node: unknown, options: StrictSchemaOptions): unknown {
   if (Array.isArray(node)) {
     return node.map((item) => clean(item, options));
@@ -54,15 +66,17 @@ function clean(node: unknown, options: StrictSchemaOptions): unknown {
       result[key] = clean(value, options);
     }
   }
-  // Strict modda her nesnede additionalProperties: false ve required bulunur (boş bile olsa).
-  if (result.type === 'object') {
-    result.additionalProperties = false;
-    result.required ??= [];
-    if (options.requiredFirst && isObject(result.properties)) {
-      result.properties = requiredFirstOrder(result.properties, result.required);
-    }
+  // Zod 4 boş bırakılabilen alanı (nullable) `type: ["string", "null"]` diye yazar. Anthropic'in structured outputs
+  // belgesi tür birleşimi için anyOf'u sayar; şema bu biçime çevrilir (belge okuma, #104). Sohbet araçlarının
+  // şemalarında tür birleşimi yoktur; onların modele giden tanımı değişmez.
+  if (Array.isArray(result.type)) {
+    const { type: types, description, ...rest } = result;
+    return {
+      ...(description === undefined ? {} : { description }),
+      anyOf: (types as unknown[]).map((type) => (type === 'null' ? { type: 'null' } : strictObject({ ...rest, type }, options))),
+    };
   }
-  return result;
+  return strictObject(result, options);
 }
 
 /** Zod şemasından modele gönderilecek strict JSON şeması (girdi biçimi: isteğe bağlı alanlar required'da değil). */

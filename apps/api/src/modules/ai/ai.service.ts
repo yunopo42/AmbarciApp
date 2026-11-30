@@ -26,8 +26,9 @@ export interface AiCallContext {
   lastRound?: boolean;
 }
 
-// Sağlayıcı hatalarının kullanıcıya gösterilen karşılığı. Teknik ayrıntı yalnızca loga yazılır.
-const PROVIDER_ERRORS: Record<AiProviderErrorCode, { status: HttpStatus; message: string }> = {
+// Sağlayıcı hatalarının kullanıcıya gösterilen karşılığı. Teknik ayrıntı yalnızca loga yazılır. Belge okuma da
+// aynı karşılıkları kullanır (ai-document.service.ts).
+export const PROVIDER_ERRORS: Record<AiProviderErrorCode, { status: HttpStatus; message: string }> = {
   AI_NOT_CONFIGURED: { status: HttpStatus.SERVICE_UNAVAILABLE, message: 'Asistan şu anda kullanılamıyor.' },
   AI_AUTH_FAILED: { status: HttpStatus.SERVICE_UNAVAILABLE, message: 'Asistan şu anda kullanılamıyor.' },
   AI_RATE_LIMITED: { status: HttpStatus.SERVICE_UNAVAILABLE, message: 'Asistan şu anda yoğun; biraz sonra tekrar deneyin.' },
@@ -37,7 +38,7 @@ const PROVIDER_ERRORS: Record<AiProviderErrorCode, { status: HttpStatus; message
   AI_ABORTED: { status: HttpStatus.SERVICE_UNAVAILABLE, message: 'İstek iptal edildi.' },
 };
 
-const NO_USAGE: AiUsage = { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 };
+export const NO_USAGE: AiUsage = { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 };
 
 /**
  * Asistanın modeli çağırdığı tek yer: çağrıyı yapar, her çağrıyı (başarısız olanlar dahil) ai_runs'a yazar, modelin

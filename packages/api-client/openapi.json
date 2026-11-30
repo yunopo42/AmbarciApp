@@ -2747,6 +2747,186 @@
           "conversations"
         ]
       }
+    },
+    "/v1/documents/read": {
+      "post": {
+        "operationId": "DocumentsController_read",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentReadResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Şirket seçilmemiş ya da kimlik geçersiz",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Şirkete, role ya da depoya erişim yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Model belgeyi okumayı reddetti (DOCUMENT_REFUSED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Günlük asistan bütçesi doldu (AI_BUDGET_EXCEEDED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Modelin cevabı kullanılamadı ya da yarım kaldı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Model şu anda kullanılamıyor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "organization": []
+          }
+        ],
+        "summary": "İrsaliye fotoğrafından başlık bilgilerini ve kalemleri okur, kalemler için katalogda aday ürün arar. Stok ve işlem değişmez; fotoğraf saklanmaz",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/documents/operations": {
+      "post": {
+        "operationId": "DocumentsController_createOperation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDocumentOperationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Şirket seçilmemiş ya da kimlik geçersiz",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Şirkete, role ya da depoya erişim yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Okuma bulunamadı, başkasının ya da 24 saatten eski (DOCUMENT_READ_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Kalemlerde ürün, birim ya da depo geçersiz",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "organization": []
+          }
+        ],
+        "summary": "İncelenmiş irsaliye kalemlerinden giriş işlemi açar (kaynak DOCUMENT); onay bekler, stok değişmez",
+        "tags": [
+          "documents"
+        ]
+      }
     }
   },
   "info": {
@@ -4688,6 +4868,272 @@
         "required": [
           "clientMessageId",
           "text"
+        ]
+      },
+      "DocumentImageDto": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "example": "image/jpeg"
+          },
+          "data": {
+            "type": "string",
+            "maxLength": 1800000,
+            "description": "Görüntü, base64. Telefon göndermeden önce küçültür (uzun kenar en fazla 2000 px). Sunucuda saklanmaz."
+          }
+        },
+        "required": [
+          "mediaType",
+          "data"
+        ]
+      },
+      "ReadDocumentDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "$ref": "#/components/schemas/DocumentImageDto"
+          }
+        },
+        "required": [
+          "image"
+        ]
+      },
+      "DocumentPartyCandidateDto": {
+        "type": "object",
+        "properties": {
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "ABC Elektrik"
+          }
+        },
+        "required": [
+          "partyId",
+          "name"
+        ]
+      },
+      "DocumentProductCandidateDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku": {
+            "type": "string",
+            "example": "KBL-NYM-325"
+          },
+          "name": {
+            "type": "string",
+            "example": "NYM kablo 3x2,5"
+          },
+          "baseUnit": {
+            "type": "string",
+            "example": "metre"
+          },
+          "units": {
+            "example": [
+              "metre",
+              "makara"
+            ],
+            "description": "Ana birim ve tanımlı diğer birimler",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "score": {
+            "type": "number",
+            "example": 0.82,
+            "description": "0–1 benzerlik; sıralama içindir, ekranda yüzde olarak gösterilmez"
+          },
+          "matchedAlias": {
+            "type": "string",
+            "nullable": true,
+            "description": "Aday bir alternatif adla bulunduysa o ad"
+          }
+        },
+        "required": [
+          "productId",
+          "sku",
+          "name",
+          "baseUnit",
+          "units",
+          "score",
+          "matchedAlias"
+        ]
+      },
+      "DocumentReadItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "NYM 3x2,5 kablo",
+            "description": "Belgede yazdığı gibi; okunamadıysa boş"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Belgedeki ürün kodu ya da barkod"
+          },
+          "quantity": {
+            "type": "string",
+            "nullable": true,
+            "example": "250",
+            "description": "İşlem biçiminde miktar; okunamadıysa boş"
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true,
+            "example": "m"
+          },
+          "unreadable": {
+            "type": "boolean",
+            "description": "Bir alan okunamadı; kullanıcı doldurmadan işlem açılamaz"
+          },
+          "candidates": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentProductCandidateDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "code",
+          "quantity",
+          "unit",
+          "unreadable",
+          "candidates"
+        ]
+      },
+      "DocumentReadResultDto": {
+        "type": "object",
+        "properties": {
+          "readId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Okumanın kaydı; işlem açılırken gönderilir"
+          },
+          "isDeliveryNote": {
+            "type": "boolean",
+            "description": "Görüntü irsaliye değilse false ve kalem yok"
+          },
+          "documentNumber": {
+            "type": "string",
+            "nullable": true,
+            "example": "A-004512"
+          },
+          "documentDate": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12-01",
+            "description": "YYYY-AA-GG"
+          },
+          "supplierName": {
+            "type": "string",
+            "nullable": true,
+            "example": "ABC Elektrik San. ve Tic. Ltd. Şti."
+          },
+          "supplierCandidates": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentPartyCandidateDto"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentReadItemDto"
+            }
+          }
+        },
+        "required": [
+          "readId",
+          "isDeliveryNote",
+          "documentNumber",
+          "documentDate",
+          "supplierName",
+          "supplierCandidates",
+          "items"
+        ]
+      },
+      "DocumentOperationItemDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "warehouseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Malın girdiği depo"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "250",
+            "description": "Girilen birimde miktar (ondalık ayırıcı nokta)"
+          },
+          "unit": {
+            "type": "string",
+            "example": "makara",
+            "description": "Girilen birim; verilmezse ürünün ana birimi"
+          },
+          "unitCost": {
+            "type": "string",
+            "example": "12.50",
+            "description": "Girilen birim başına maliyet"
+          }
+        },
+        "required": [
+          "productId",
+          "warehouseId",
+          "quantity"
+        ]
+      },
+      "CreateDocumentOperationDto": {
+        "type": "object",
+        "properties": {
+          "readId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "POST /v1/documents/read cevabındaki readId"
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tedarikçi (cari)"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "İrsaliye A-004512"
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentOperationItemDto"
+            }
+          }
+        },
+        "required": [
+          "readId",
+          "items"
         ]
       }
     }

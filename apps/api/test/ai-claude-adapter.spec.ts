@@ -2,9 +2,21 @@
 // denetlenir (ADR-001 kuralları) ve hazır bir akış (SSE) cevabının sonuca nasıl çevrildiği görülür.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CHAT_MAX_TOKENS, ClaudeAdapter, describeErrorCause } from '../src/modules/ai/adapters/claude.adapter.js';
+import {
+  CHAT_MAX_TOKENS,
+  ClaudeAdapter,
+  describeErrorCause,
+  DOCUMENT_FALLBACK_BETA,
+  DOCUMENT_MAX_TOKENS,
+} from '../src/modules/ai/adapters/claude.adapter.js';
 import { AiProviderError } from '../src/modules/ai/ai-provider.js';
-import type { AiMessage, AiProviderErrorCode, AiToolDefinition, AiTurnRequest } from '../src/modules/ai/ai-provider.js';
+import type {
+  AiDocumentRequest,
+  AiMessage,
+  AiProviderErrorCode,
+  AiToolDefinition,
+  AiTurnRequest,
+} from '../src/modules/ai/ai-provider.js';
 
 interface CapturedRequest {
   url: string;
@@ -274,5 +286,113 @@ describe('Claude adaptörü: adres ve hata kaydı (#72)', () => {
     const loop = new Error('a');
     loop.cause = loop;
     expect(describeErrorCause(new Error('dış', { cause: loop })).split(' ← ')).toHaveLength(4);
+  });
+});
+
+describe('Claude adaptörü: belge okuma (#104)', () => {
+  const OUTPUT_SCHEMA = {
+    type: 'object',
+    properties: { is_delivery_note: { type: 'boolean' } },
+    required: ['is_delivery_note'],
+    additionalProperties: false,
+  };
+  const DOCUMENT_REQUEST: AiDocumentRequest = {
+    system: 'Sen belge okuyucususun.',
+    instruction: 'Kalemleri çıkar.',
+    image: { mediaType: 'image/jpeg', data: 'aGVsbG8=' },
+    outputSchema: OUTPUT_SCHEMA,
+  };
+
+  function documentAdapter(fetch: FakeFetch, apiKey: string | null = 'test-anahtar'): ClaudeAdapter {
+    return new ClaudeAdapter({ apiKey, model: 'claude-sonnet-5-5', effort: 'low', client: { fetch, maxRetries: 0 } });
+  }
+
+  function message(content: Record<string, unknown>[], model = 'claude-sonnet-5-5'): Response {
+    const body = {
+      id: 'msg_belge',
+      type: 'message',
+      role: 'assistant',
+      model,
+      content,
+      stop_reason: 'end_turn',
+      stop_sequence: null,
+      usage: { input_tokens: 3100, output_tokens: 420, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+    };
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  }
+
+  it('görüntüyü metinden önce, structured outputs ve yedek modelle gönderir; düşünme açık, örnekleme parametresi yok', async () => {
+    const { fetch, requests } = recordingFetch(() => message([{ type: 'text', text: '{"is_delivery_note":true}' }]));
+    await documentAdapter(fetch).readDocument(DOCUMENT_REQUEST);
+
+    expect(requests).toHaveLength(1);
+    const [{ url, headers, body }] = requests as [CapturedRequest];
+    // Yedek model beta özelliği: aynı uç, beta başlığıyla.
+    expect(url).toMatch(/\/v1\/messages$/);
+    expect(headers.get('anthropic-beta')).toContain(DOCUMENT_FALLBACK_BETA);
+    for (const removed of ['temperature', 'top_p', 'top_k', 'tools', 'stream']) {
+      expect(body).not.toHaveProperty(removed);
+    }
+    expect(body).toMatchObject({
+      model: 'claude-sonnet-5-5',
+      max_tokens: DOCUMENT_MAX_TOKENS,
+      fallbacks: 'default',
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
+      system: 'Sen belge okuyucususun.',
+    });
+    expect(body.messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'aGVsbG8=' } },
+          { type: 'text', text: 'Kalemleri çıkar.' },
+        ],
+      },
+    ]);
+  });
+
+  it('cevabı sonuca çevirir: metin, model, token sayıları; düşünme bloğu metne girmez', async () => {
+    const { fetch } = recordingFetch(() =>
+      message([
+        { type: 'thinking', thinking: '', signature: 'imza' },
+        { type: 'text', text: '{"is_delivery_note":' },
+        { type: 'text', text: 'true}' },
+      ]),
+    );
+    const result = await documentAdapter(fetch).readDocument(DOCUMENT_REQUEST);
+
+    expect(result).toMatchObject({
+      model: 'claude-sonnet-5-5',
+      effort: 'low',
+      stopReason: 'end_turn',
+      text: '{"is_delivery_note":true}',
+      servedByFallback: false,
+      usage: { inputTokens: 3100, outputTokens: 420, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 },
+    });
+  });
+
+  it('yedek modele geçildiyse yalnızca yedek modelin metni alınır ve model onun adıdır', async () => {
+    const { fetch } = recordingFetch(() =>
+      message(
+        [
+          { type: 'text', text: '{"is_deliv' },
+          { type: 'fallback', from: { model: 'claude-sonnet-5-5' }, to: { model: 'claude-sonnet-5' } },
+          { type: 'text', text: '{"is_delivery_note":false}' },
+        ],
+        'claude-sonnet-5',
+      ),
+    );
+    const result = await documentAdapter(fetch).readDocument(DOCUMENT_REQUEST);
+
+    expect(result).toMatchObject({ model: 'claude-sonnet-5', text: '{"is_delivery_note":false}', servedByFallback: true });
+  });
+
+  it('anahtar yoksa istek göndermeden AI_NOT_CONFIGURED; reddedilen istek AI_REQUEST_REJECTED', async () => {
+    const { fetch, requests } = recordingFetch(() => apiError(400, 'invalid_request_error'));
+    await expect(documentAdapter(fetch, null).readDocument(DOCUMENT_REQUEST)).rejects.toMatchObject({ code: 'AI_NOT_CONFIGURED' });
+    expect(requests).toHaveLength(0);
+
+    await expect(documentAdapter(fetch).readDocument(DOCUMENT_REQUEST)).rejects.toMatchObject({ code: 'AI_REQUEST_REJECTED' });
   });
 });

@@ -48,7 +48,12 @@ export default function ChatScreen(): JSX.Element {
         options={{
           title: active?.name ?? 'Asistan',
           headerLeft: () => <HeaderTextButton label="Sohbetler" onPress={() => setPickerOpen(true)} />,
-          headerRight: () => <HeaderTextButton label="Stok" onPress={() => router.push('/stock')} />,
+          headerRight: () => (
+            <View style={styles.headerActions}>
+              <HeaderTextButton label="İrsaliye" onPress={() => router.push('/documents/new')} />
+              <HeaderTextButton label="Stok" onPress={() => router.push('/stock')} />
+            </View>
+          ),
         }}
       />
       <OrganizationGate>
@@ -166,6 +171,9 @@ function ChatView({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  headerActions: {
+    flexDirection: 'row',
   },
   list: {
     padding: spacing.md,

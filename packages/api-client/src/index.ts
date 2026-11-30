@@ -24,6 +24,17 @@ export type {
   BulkConfirmTone,
 } from './bulk-confirm.js';
 export { cardActionFailure, confirmKeyFor, operationCardView } from './operation-card.js';
+export {
+  hasProblems,
+  initialReview,
+  matchUnit,
+  quantityOf,
+  reviewProblems,
+  reviewProduct,
+  toDocumentOperation,
+  withProduct,
+} from './document-review.js';
+export type { ReviewLine, ReviewProblems, ReviewProduct, ReviewState } from './document-review.js';
 export type { CardConfirmKey, CardLine, CardPreview, CardStockChange, CardTone, OperationCardView } from './operation-card.js';
 export type { TextSegment } from './bold-text.js';
 export type { ApiFailure } from './errors.js';

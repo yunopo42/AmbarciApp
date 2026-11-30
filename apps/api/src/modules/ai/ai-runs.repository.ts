@@ -93,6 +93,30 @@ export class AiRunsRepository {
   }
 
   /**
+   * Belge okumasının kaydı var mı: bu şirkette, bu kullanıcının, son `maxAgeHours` saatte yapılmış, hatasız bir
+   * "document-…" çağrısı. İrsaliyeden açılan işlem, kaynağını (DOCUMENT) bu kayıtla kanıtlar (#104).
+   */
+  async hasDocumentRead(
+    executor: DbExecutor,
+    organizationId: string,
+    userId: string,
+    runId: string,
+    maxAgeHours: number,
+  ): Promise<boolean> {
+    const rows = await executor.execute<{ id: string }>(sql`
+      select id
+      from ${aiRuns}
+      where organization_id = ${organizationId}::uuid
+        and id = ${runId}::uuid
+        and user_id = ${userId}::uuid
+        and prompt_version like 'document-%'
+        and error_code is null
+        and created_at > now() - make_interval(hours => ${maxAgeHours}::int)
+      limit 1`);
+    return rows.length > 0;
+  }
+
+  /**
    * Bugün (Türkiye saatiyle gece yarısından beri) harcanan tokenlar: giriş, çıkış ve önbellek tokenlarının toplamı.
    * (şirket, zaman) indeksiyle tek sorgu; kullanıcının payı aynı satırlardan süzülür.
    */

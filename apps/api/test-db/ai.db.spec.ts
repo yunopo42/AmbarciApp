@@ -22,6 +22,8 @@ const CONFIG: AiConfig = {
   chatModel: 'claude-haiku-5-5',
   chatEffort: 'low',
   chatPromptVersion: null,
+  documentModel: 'claude-sonnet-5-5',
+  documentEffort: 'low',
   dailyTokenLimitPerUser: 10_000,
   dailyTokenLimitPerOrganization: 25_000,
 };
