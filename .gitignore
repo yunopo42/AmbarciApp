@@ -29,6 +29,10 @@ apps/mobile/android/
 *.p12
 *.key
 *.mobileprovision
+# Firebase: uygulama yapılandırması EAS'te dosya değişkeni (GOOGLE_SERVICES_JSON); FCM servis hesabı anahtarı
+# yalnızca EAS kimlik bilgilerinde (docs/mobil-development-build.md)
+google-services.json
+*firebase-adminsdk*.json
 
 # Diğer
 *.log

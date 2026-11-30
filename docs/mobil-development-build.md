@@ -16,6 +16,7 @@ Yeni build gereken değişiklikler:
 | --- | --- |
 | `expo-speech-recognition` (1. hafta) | Ses tanıma yerel modülü |
 | `expo-secure-store` (#16) | Oturum token'larını Android Keystore'da saklayan yerel modül |
+| `expo-camera`, `expo-image-picker`, `expo-image-manipulator`, `expo-notifications` (#103, ADR-006) | Barkod, irsaliye fotoğrafı ve cihazda küçültme, push bildirimi; Firebase ayarı (`google-services.json`) |
 
 ## 1. Bir kereye mahsus hazırlık
 
@@ -37,6 +38,40 @@ eas init
 
 `eas init` EAS'ta `ambarci` projesini oluşturur ve kimliğini `app.json` dosyasına (`extra.eas.projectId`) yazar.
 Bu değişiklik commit edilmelidir.
+
+`eas whoami` projenin sahibi olan hesabı (`app.json` → `owner`: `yunopo42`) göstermeli. Başka bir Expo hesabıyla
+giriş yapılmışsa `eas credentials` ve `eas build` yetki hatası verir; `eas logout` ve `eas login` ile doğru hesaba geç.
+
+### Firebase (push bildirimi, #103)
+
+Android'de push bildirimi Firebase Cloud Messaging (FCM) üzerinden gelir. Depo herkese açık olduğu için iki
+Firebase dosyası da depoya girmez (`.gitignore`); depo klasörünün dışında, örneğin `C:\Users\<kullanıcı>\ambarci-gizli\`
+altında durur.
+
+1. [console.firebase.google.com](https://console.firebase.google.com)'da proje aç (Google Analytics gerekmez).
+2. **Add app → Android**, paket adı `com.ambarci.app` (`app.json` ile aynı; Firebase'de sonradan değiştirilemez).
+   SHA-1 alanı boş kalır. `google-services.json` dosyasını indir; Gradle'a SDK ekleme adımlarını atla (Expo yapar).
+3. **Project settings → Service accounts → Generate new private key.** İnen JSON gizli anahtardır.
+4. Servis hesabı anahtarını EAS'a yükle:
+
+   ```bash
+   eas credentials --platform android
+   ```
+
+   `development` → **Google Service Account** → **Manage your Google Service Account Key for Push Notifications (FCM V1)**
+   → **Set up …** → **Upload a new service account key** → dosyanın yolu. **Push Notifications (Legacy)** seçilmez;
+   Google eski FCM anahtarını kapattı. Yolda Türkçe karakter sorun çıkarırsa kısa yol (`dir /x`) kullanılır.
+5. `google-services.json`'ı EAS'e dosya türünde ortam değişkeni olarak ekle:
+
+   ```bash
+   eas env:set --name GOOGLE_SERVICES_JSON --type file --value "<yol>\google-services.json" --environment development --visibility secret
+   ```
+
+   `app.config.js` derleme sırasında dosyanın yolunu bu değişkenden alır; `eas.json`'daki `development` profili
+   `development` ortamını kullanır. Önizleme ya da mağaza build'i alınırken aynı değişken o ortama da eklenir.
+
+Kontrol: `eas credentials --platform android` özetinde "Push Notifications (FCM V1)" altında anahtar görünür;
+`eas env:list development` çıktısında `GOOGLE_SERVICES_JSON` vardır.
 
 ## 2. Build al
 
@@ -118,5 +153,7 @@ pnpm --filter @ambarci/mobile exec expo start --tunnel
 | Build "Failed to install pnpm" ya da "Install dependencies" adımında duruyor | `eas.json` içindeki `pnpm` sürümü kökteki `package.json` (`packageManager`) ile aynı mı? Node sürümü (`node`) 24 mü? |
 | Uygulama açılıyor ama sunucuyu bulamıyor | Telefonun tarayıcısında `http://<Wi-Fi adresi>:8081/status` adresini aç. `packager-status:running` görünmüyorsa sorun ağdadır: aynı Wi-Fi mi, güvenlik duvarı Node.js'e izin veriyor mu, Metro `REACT_NATIVE_PACKAGER_HOSTNAME` ile doğru adreste mi? Misafir ağlarında cihazlar birbirini görmeyebilir; o zaman `--tunnel`. |
 | "Mikrofon izni verilmedi" | Telefon ayarları > Uygulamalar > Ambarcı > İzinler > Mikrofon. |
+| Yeni modül eklendikten sonra ses tanıma "mikrofon izni" hatası veriyor | `expo-camera` ya da `expo-image-picker` eklentisinde `microphonePermission: false` verilmiş olabilir; bu ayar `RECORD_AUDIO` iznini manifestten siler (ADR-006). |
+| Build "google-services.json" ya da "Could not find google-services" hatasıyla duruyor | `eas env:list development` çıktısında `GOOGLE_SERVICES_JSON` var mı; `eas.json`'daki profilde `"environment": "development"` duruyor mu? |
 | Hata: `language-not-supported` | Telefonun ses tanıma servisinde Türkçe yok; Google uygulamasını güncelle. |
 | Hata: `network` | İnternet bağlantısını kontrol et. |

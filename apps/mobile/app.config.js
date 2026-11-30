@@ -2,6 +2,10 @@
 // Yerelde depo kökündeki .env dosyasından yalnızca EXPO_PUBLIC_ ile başlayan değişkenler okunur;
 // backend anahtarları (service role, veritabanı, Claude) uygulama paketine girmez.
 // EAS'te değerler EAS ortam değişkenlerinden gelir.
+//
+// Firebase (push bildirimi, #103): google-services.json depo herkese açık olduğu için depoda durmaz. EAS'te
+// GOOGLE_SERVICES_JSON adlı "file" türünde ortam değişkenidir; derleme sunucusunda değeri dosyanın yoludur.
+// Tanımlı değilse (yerelde Metro) alan hiç eklenmez; development build'in Metro'dan aldığı JS bu dosyayı kullanmaz.
 const { existsSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('node:util');
@@ -18,6 +22,10 @@ if (existsSync(rootEnvFile)) {
 /** @param {import('expo/config').ConfigContext} context */
 module.exports = ({ config }) => ({
   ...config,
+  android: {
+    ...config.android,
+    ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
+  },
   extra: {
     ...config.extra,
     // Uygulama bu değerleri expo-constants ile okur (src/lib/supabase.ts).
