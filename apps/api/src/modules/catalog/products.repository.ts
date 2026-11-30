@@ -233,6 +233,23 @@ export class ProductsRepository {
   }
 
   /** Ürün satırlarına birimlerini ve adlarını ekler (sayfa başına iki sorgu; ürün başına sorgu yok). */
+  /** Ürünlerin ana birim dışındaki birimleri (koli, makara), birim adına göre; bu şirkette olmayan ürün dönmez. */
+  async listExtraUnits(organizationId: string, productIds: string[]): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+    if (productIds.length === 0) {
+      return result;
+    }
+    const rows = await this.db
+      .select({ productId: productUnits.productId, unit: productUnits.unit })
+      .from(productUnits)
+      .where(and(eq(productUnits.organizationId, organizationId), inArray(productUnits.productId, productIds)))
+      .orderBy(asc(productUnits.unit));
+    for (const row of rows) {
+      result.set(row.productId, [...(result.get(row.productId) ?? []), row.unit]);
+    }
+    return result;
+  }
+
   private async withDetails(executor: DbExecutor, organizationId: string, rows: ProductRow[]): Promise<Product[]> {
     if (rows.length === 0) {
       return [];

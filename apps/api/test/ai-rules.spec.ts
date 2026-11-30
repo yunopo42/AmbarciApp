@@ -21,6 +21,8 @@ describe('Asistan ayarları (ortam değişkenleri)', () => {
       chatModel: 'claude-haiku-5-5',
       chatEffort: 'low',
       chatPromptVersion: null,
+      documentModel: 'claude-sonnet-5-5',
+      documentEffort: 'low',
       dailyTokenLimitPerUser: 500_000,
       dailyTokenLimitPerOrganization: 2_000_000,
     };
@@ -37,6 +39,8 @@ describe('Asistan ayarları (ortam değişkenleri)', () => {
         CLAUDE_CHAT_MODEL: 'claude-haiku-5-5',
         CLAUDE_CHAT_EFFORT: 'medium',
         CLAUDE_CHAT_PROMPT: 'chat-v2',
+        CLAUDE_DOC_MODEL: 'claude-haiku-5-5',
+        CLAUDE_DOC_EFFORT: 'medium',
         AI_DAILY_TOKEN_LIMIT_USER: '1000',
         AI_DAILY_TOKEN_LIMIT_ORG: '5000',
       }),
@@ -45,6 +49,8 @@ describe('Asistan ayarları (ortam değişkenleri)', () => {
       chatModel: 'claude-haiku-5-5',
       chatEffort: 'medium',
       chatPromptVersion: 'chat-v2',
+      documentModel: 'claude-haiku-5-5',
+      documentEffort: 'medium',
       dailyTokenLimitPerUser: 1000,
       dailyTokenLimitPerOrganization: 5000,
     });
@@ -52,6 +58,8 @@ describe('Asistan ayarları (ortam değişkenleri)', () => {
 
   it('geçersiz değer açılışta hata verir', () => {
     expect(() => readAiConfig({ CLAUDE_CHAT_EFFORT: 'none' })).toThrow(/CLAUDE_CHAT_EFFORT/);
+    expect(() => readAiConfig({ CLAUDE_DOC_EFFORT: 'çok' })).toThrow(/CLAUDE_DOC_EFFORT/);
+    expect(() => readAiConfig({ CLAUDE_DOC_MODEL: 'claude-bilinmeyen' })).toThrow(/CLAUDE_DOC_MODEL=claude-bilinmeyen için fiyat tanımlı değil/);
     expect(() => readAiConfig({ AI_DAILY_TOKEN_LIMIT_USER: '0' })).toThrow(/AI_DAILY_TOKEN_LIMIT_USER/);
     expect(() => readAiConfig({ AI_DAILY_TOKEN_LIMIT_ORG: 'çok' })).toThrow(/AI_DAILY_TOKEN_LIMIT_ORG/);
     // Tanımsız prompt sürümü sessizce güncel sürüme düşmez; API açılmaz.

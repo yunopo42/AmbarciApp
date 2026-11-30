@@ -75,6 +75,8 @@ export const TEST_AI_CONFIG: AiConfig = {
   chatModel: 'claude-haiku-5-5',
   chatEffort: 'low',
   chatPromptVersion: null,
+  documentModel: 'claude-sonnet-5-5',
+  documentEffort: 'low',
   dailyTokenLimitPerUser: 500_000,
   dailyTokenLimitPerOrganization: 2_000_000,
 };

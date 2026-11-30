@@ -20,6 +20,12 @@ export interface AiConfig {
    * sürüme dönmek için.
    */
   chatPromptVersion: string | null;
+  /**
+   * Belge (irsaliye) okuma modeli (#104). 1. hafta kararı: sohbet Haiku, belge Sonnet (ADR-001). Sonnet ile Haiku'nun
+   * belge okumadaki kıyası 8. haftada ölçülür (#112); model deploy etmeden buradan değişir.
+   */
+  documentModel: string;
+  documentEffort: AiEffort;
   /** Kullanıcı başına günlük token bütçesi (giriş, çıkış ve önbellek tokenları toplamı). */
   dailyTokenLimitPerUser: number;
   /** Şirket başına günlük token bütçesi. */
@@ -36,13 +42,20 @@ const tokenLimit = (fallback: number): z.ZodType<number> =>
     z.number().int().positive().default(fallback),
   );
 
+const effort = (fallback: AiEffort): z.ZodType<AiEffort> =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined),
+    z.enum(AI_EFFORTS).default(fallback),
+  );
+
 const envSchema = z.object({
   ANTHROPIC_API_KEY: optionalText,
   CLAUDE_CHAT_MODEL: optionalText,
-  CLAUDE_CHAT_EFFORT: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined),
-    z.enum(AI_EFFORTS).default('low'),
-  ),
+  CLAUDE_CHAT_EFFORT: effort('low'),
+  CLAUDE_DOC_MODEL: optionalText,
+  // Belge okumada düşünme azdır: iş görüntüyü okumak, akıl yürütmek değil. low ile başlanır; ilk denemede kalem
+  // hataları görülürse medium (#104, docs/belge-okuma.md).
+  CLAUDE_DOC_EFFORT: effort('low'),
   CLAUDE_CHAT_PROMPT: optionalText.refine((value) => value === undefined || hasChatPrompt(value)),
   // Kullanıcı başına ~55 mesaj, şirket başına ~220 mesaj (2. hafta denemesinde mesaj başına ~9.000 token).
   AI_DAILY_TOKEN_LIMIT_USER: tokenLimit(500_000),
@@ -60,16 +73,24 @@ export function readAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
     throw new Error(`Asistan ayarları geçersiz: ${fields}. .env.example dosyasındaki Claude bölümüne bakın.`);
   }
   const chatModel = parsed.data.CLAUDE_CHAT_MODEL ?? 'claude-haiku-5-5';
-  if (!hasPricing(chatModel)) {
-    throw new Error(
-      `CLAUDE_CHAT_MODEL=${chatModel} için fiyat tanımlı değil (modules/ai/pricing.ts). Maliyet ai_runs'a yazılamayacağı için API açılmıyor.`,
-    );
+  const documentModel = parsed.data.CLAUDE_DOC_MODEL ?? 'claude-sonnet-5-5';
+  for (const [variable, model] of [
+    ['CLAUDE_CHAT_MODEL', chatModel],
+    ['CLAUDE_DOC_MODEL', documentModel],
+  ] as const) {
+    if (!hasPricing(model)) {
+      throw new Error(
+        `${variable}=${model} için fiyat tanımlı değil (modules/ai/pricing.ts). Maliyet ai_runs'a yazılamayacağı için API açılmıyor.`,
+      );
+    }
   }
   return {
     apiKey: parsed.data.ANTHROPIC_API_KEY ?? null,
     chatModel,
     chatEffort: parsed.data.CLAUDE_CHAT_EFFORT,
     chatPromptVersion: parsed.data.CLAUDE_CHAT_PROMPT ?? null,
+    documentModel,
+    documentEffort: parsed.data.CLAUDE_DOC_EFFORT,
     dailyTokenLimitPerUser: parsed.data.AI_DAILY_TOKEN_LIMIT_USER,
     dailyTokenLimitPerOrganization: parsed.data.AI_DAILY_TOKEN_LIMIT_ORG,
   };

@@ -87,6 +87,11 @@ export class CatalogService {
     return this.products.searchSimilar(organizationId, query, limit);
   }
 
+  /** Ürünlerin ana birim dışındaki birimleri (irsaliye inceleme ekranının birim seçimi, #104). */
+  listExtraUnits(organizationId: string, productIds: string[]): Promise<Map<string, string[]>> {
+    return this.products.listExtraUnits(organizationId, [...new Set(productIds)]);
+  }
+
   /** Ürün listesi (arama ve sayfalama ürün yönetimindekiyle aynı); depo bazında stok listesi bunun üzerine kurulur. */
   listProducts(organizationId: string, query: ProductListQuery): Promise<ProductList> {
     return this.products.list(organizationId, query);

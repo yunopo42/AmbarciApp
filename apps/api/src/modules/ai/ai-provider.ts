@@ -71,6 +71,41 @@ export interface AiTurnResult {
   firstTokenMs: number | null;
 }
 
+/** Modele gönderilen görüntü. Yalnızca bellekte tutulur; diske, veritabanına ya da loga yazılmaz. */
+export interface AiImageInput {
+  mediaType: 'image/jpeg' | 'image/png' | 'image/webp';
+  /** base64, satır sonu olmadan. */
+  data: string;
+}
+
+/**
+ * Görüntüden yapılandırılmış veri çıkarma (belge okuma, #104): tek bir model çağrısı, araç yok. Model cevabını
+ * verilen JSON şemasına uyan tek bir JSON olarak verir (structured outputs).
+ */
+export interface AiDocumentRequest {
+  system: string;
+  /** Görüntünün ardından gelen kullanıcı metni. */
+  instruction: string;
+  image: AiImageInput;
+  /** Strict JSON şeması (zorunlu alanlar, additionalProperties: false). Doğrulamayı ayrıca çağıran yapar. */
+  outputSchema: Record<string, unknown>;
+  signal?: AbortSignal;
+}
+
+export interface AiDocumentResult {
+  /** API'nin bildirdiği, cevabı veren model (yedek modele geçildiyse o). */
+  model: string;
+  effort: AiEffort | null;
+  /** end_turn, refusal, max_tokens… */
+  stopReason: string | null;
+  /** Metin bloklarının birleşimi: şemaya uyan JSON. Ayrıştırma ve doğrulama çağıranın işidir. */
+  text: string;
+  /** Yedek model (fallback) cevabı tamamladıysa true; kayıtta görünsün diye. */
+  servedByFallback: boolean;
+  usage: AiUsage;
+  durationMs: number;
+}
+
 export type AiProviderErrorCode =
   /** Anahtar tanımlı değil; istek gönderilmedi. */
   | 'AI_NOT_CONFIGURED'
@@ -101,4 +136,6 @@ export abstract class AIProvider {
   abstract readonly effort: AiEffort | null;
   /** Modeli bir kez çağırır (araç turu döngüsü asistan modülünde). Hata durumunda AiProviderError fırlatır. */
   abstract createTurn(request: AiTurnRequest): Promise<AiTurnResult>;
+  /** Görüntüden yapılandırılmış veri çıkarır (belge okuma). Hata durumunda AiProviderError fırlatır. */
+  abstract readDocument(request: AiDocumentRequest): Promise<AiDocumentResult>;
 }

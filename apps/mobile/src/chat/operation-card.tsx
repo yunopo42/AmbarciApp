@@ -29,11 +29,14 @@ export function OperationCard({
   operationId,
   version,
   onEdit,
+  editHint = 'Değişikliği sohbete yazarsın',
 }: {
   operationId: string;
   /** Akışta ya da geçmişte bildirilen sürüm; öneri sohbette düzenlenince artar ve kart yeniden okunur. */
   version?: number;
   onEdit: () => void;
+  /** "Düzenle"nin erişilebilirlik ipucu: sohbette düzeltme sohbete yazılır, irsaliyede incelemeye dönülür (#104). */
+  editHint?: string;
 }): JSX.Element {
   const { $api } = useApi();
   const queryClient = useQueryClient();
@@ -162,7 +165,7 @@ export function OperationCard({
         <View style={styles.secondaryRow}>
           {view.canEdit ? (
             <View style={styles.flex}>
-              <Button label="Düzenle" variant="secondary" disabled={busy} accessibilityHint="Değişikliği sohbete yazarsın" onPress={onEdit} />
+              <Button label="Düzenle" variant="secondary" disabled={busy} accessibilityHint={editHint} onPress={onEdit} />
             </View>
           ) : null}
           {view.canCancel ? (

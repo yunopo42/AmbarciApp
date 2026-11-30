@@ -474,6 +474,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/documents/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** İrsaliye fotoğrafından başlık bilgilerini ve kalemleri okur, kalemler için katalogda aday ürün arar. Stok ve işlem değişmez; fotoğraf saklanmaz */
+        post: operations["DocumentsController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** İncelenmiş irsaliye kalemlerinden giriş işlemi açar (kaynak DOCUMENT); onay bekler, stok değişmez */
+        post: operations["DocumentsController_createOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1209,6 +1243,127 @@ export interface components {
             clientMessageId: string;
             /** @example Merkez depoda NYM 3x2,5 kablodan kaç metre kaldı? */
             text: string;
+        };
+        DocumentImageDto: {
+            /**
+             * @example image/jpeg
+             * @enum {string}
+             */
+            mediaType: "image/jpeg" | "image/png" | "image/webp";
+            /** @description Görüntü, base64. Telefon göndermeden önce küçültür (uzun kenar en fazla 2000 px). Sunucuda saklanmaz. */
+            data: string;
+        };
+        ReadDocumentDto: {
+            image: components["schemas"]["DocumentImageDto"];
+        };
+        DocumentPartyCandidateDto: {
+            /** Format: uuid */
+            partyId: string;
+            /** @example ABC Elektrik */
+            name: string;
+        };
+        DocumentProductCandidateDto: {
+            /** Format: uuid */
+            productId: string;
+            /** @example KBL-NYM-325 */
+            sku: string;
+            /** @example NYM kablo 3x2,5 */
+            name: string;
+            /** @example metre */
+            baseUnit: string;
+            /**
+             * @description Ana birim ve tanımlı diğer birimler
+             * @example [
+             *       "metre",
+             *       "makara"
+             *     ]
+             */
+            units: string[];
+            /**
+             * @description 0–1 benzerlik; sıralama içindir, ekranda yüzde olarak gösterilmez
+             * @example 0.82
+             */
+            score: number;
+            /** @description Aday bir alternatif adla bulunduysa o ad */
+            matchedAlias: string | null;
+        };
+        DocumentReadItemDto: {
+            /**
+             * @description Belgede yazdığı gibi; okunamadıysa boş
+             * @example NYM 3x2,5 kablo
+             */
+            name: string | null;
+            /** @description Belgedeki ürün kodu ya da barkod */
+            code: string | null;
+            /**
+             * @description İşlem biçiminde miktar; okunamadıysa boş
+             * @example 250
+             */
+            quantity: string | null;
+            /** @example m */
+            unit: string | null;
+            /** @description Bir alan okunamadı; kullanıcı doldurmadan işlem açılamaz */
+            unreadable: boolean;
+            candidates: components["schemas"]["DocumentProductCandidateDto"][];
+        };
+        DocumentReadResultDto: {
+            /**
+             * Format: uuid
+             * @description Okumanın kaydı; işlem açılırken gönderilir
+             */
+            readId: string;
+            /** @description Görüntü irsaliye değilse false ve kalem yok */
+            isDeliveryNote: boolean;
+            /** @example A-004512 */
+            documentNumber: string | null;
+            /**
+             * @description YYYY-AA-GG
+             * @example 2026-12-01
+             */
+            documentDate: string | null;
+            /** @example ABC Elektrik San. ve Tic. Ltd. Şti. */
+            supplierName: string | null;
+            supplierCandidates: components["schemas"]["DocumentPartyCandidateDto"][];
+            items: components["schemas"]["DocumentReadItemDto"][];
+        };
+        DocumentOperationItemDto: {
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: uuid
+             * @description Malın girdiği depo
+             */
+            warehouseId: string;
+            /**
+             * @description Girilen birimde miktar (ondalık ayırıcı nokta)
+             * @example 250
+             */
+            quantity: string;
+            /**
+             * @description Girilen birim; verilmezse ürünün ana birimi
+             * @example makara
+             */
+            unit?: string;
+            /**
+             * @description Girilen birim başına maliyet
+             * @example 12.50
+             */
+            unitCost?: string;
+        };
+        CreateDocumentOperationDto: {
+            /**
+             * Format: uuid
+             * @description POST /v1/documents/read cevabındaki readId
+             */
+            readId: string;
+            /**
+             * Format: uuid
+             * @description Tedarikçi (cari)
+             */
+            partyId?: string;
+            /** @example İrsaliye A-004512 */
+            note?: string;
+            items: components["schemas"]["DocumentOperationItemDto"][];
         };
     };
     responses: never;
@@ -3001,6 +3156,142 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    DocumentsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadDocumentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReadResultDto"];
+                };
+            };
+            /** @description Şirket seçilmemiş ya da kimlik geçersiz */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Şirkete, role ya da depoya erişim yok */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Model belgeyi okumayı reddetti (DOCUMENT_REFUSED) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Günlük asistan bütçesi doldu (AI_BUDGET_EXCEEDED) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Modelin cevabı kullanılamadı ya da yarım kaldı */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Model şu anda kullanılamıyor */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    DocumentsController_createOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDocumentOperationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationDto"];
+                };
+            };
+            /** @description Şirket seçilmemiş ya da kimlik geçersiz */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Şirkete, role ya da depoya erişim yok */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Okuma bulunamadı, başkasının ya da 24 saatten eski (DOCUMENT_READ_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Kalemlerde ürün, birim ya da depo geçersiz */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
         };
