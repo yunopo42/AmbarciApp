@@ -1,12 +1,14 @@
 # Ambarcı — 8 haftalık plan
 
-Kaynak: `docs/raporlar/hafta-01-arastirma-ve-oneri.md`, bölüm 8 (kapılar) ve bölüm 9 (görevler). Dönem: 5 Ekim – 6 Aralık 2026.
+Kaynak: `docs/raporlar/hafta-01-arastirma-ve-oneri.md`, bölüm 8 (kapılar) ve bölüm 9 (görevler). Dönem: 5 Ekim – 13 Aralık 2026.
 
 **Plan değişikliği (17 Ekim 2026):** 1. hafta işleri 17 Ekim'e uzadı; yetişmeyen 1. hafta maddeleri 2. haftanın başına devredildi. 2. haftanın kapısı 22 Ekim'e alındı, 3. hafta 23–25 Ekim'e sıkıştırıldı. 4. haftanın kapısı ve sonraki haftalar değişmedi.
 
 **Plan değişikliği (1 Kasım 2026):** 2–6 Kasım sınav haftası olduğu için 4. hafta ve sonrası bir hafta kaydırıldı; işlere 7 Kasım'da devam edilir. 4. haftanın kapısı 8 Kasım'a alındı, 5–8. haftalar birer hafta kaydı ve final demo 6 Aralık'a geldi (#63). İlk plan 29 Kasım'da bitiyordu.
 
 **Plan değişikliği (20 Kasım 2026):** 5. haftanın işleri 15 Kasım'a yetişmedi; hafta, kapısıyla birlikte 20 Kasım'da tamamlandı (#84). 6. hafta 21–22 Kasım'a sıkıştırıldı; kapsamı ölçüm (değerlendirme kümesi, Haiku–Sonnet kıyası) ve web onay kuyruğu. Push bildirimleri 7. haftaya alındı: önce outbox'ı okuyan worker'ın (pg-boss), cihaz token'larının ve EAS ayarının kurulması gerekiyor. Sohbetten geri alma (`chat-v3`) ve 5. hafta kapı denemesinin açık bulgusu (fire nedeninin nota yazılmaması) da 7. haftada. 7. ve 8. hafta ile final demo (6 Aralık) değişmedi.
+
+**Plan değişikliği (30 Kasım 2026):** 7. haftanın işleri 30 Kasım'da başladı; 7. ve 8. hafta birer hafta kaydırıldı (#102). 7. hafta 30 Kasım – 6 Aralık; kapsam 6 Aralık'ta donar. 8. hafta 7–13 Aralık; final demo 13 Aralık. 7. haftanın maddelerinde değişenler: cihazda ses tanıma 4. haftada yapılmıştı (#58), işaretlendi; e-irsaliye XML okuma yol haritasına alındı; Tesseract + Haiku kıyası 15–20 belgeyle 8. haftada ölçüm olarak yapılır (#112); irsaliye fotoğrafı sunucuda saklanmaz, inceleme telefonda yapılır ve web belge inceleme ekranı yol haritasına alındı; pilot kullanıcı denemesi 5–6 Aralık'ta.
 
 Her hafta bir GitHub milestone'u, her görev bir issue olarak açılır. Dört kapı vardır: 2., 4., 5. ve 8. hafta. Kapı geçilmeden sonraki faza geçilmez; geçilemezse kapsam daraltılır. Öncelik sırası: sohbet → öneri → onay → stok akışı, sonra irsaliye, sonra ses ve barkod. Son haftada yeni özellik eklenmez.
 
@@ -18,8 +20,8 @@ Her hafta bir GitHub milestone'u, her görev bir issue olarak açılır. Dört k
 | 4 | 26 Ekim – 8 Kasım (2–6 Kasım sınav arası) | Asistan altyapısı | Telefonda canlı stok sorgusu (8 Kasım) |
 | 5 | 9–20 Kasım | Öneri ve onay | Onay stoğu tam bir kez değiştirir (20 Kasım) |
 | 6 | 21–22 Kasım | Ölçüm ve onay kuyruğu | — |
-| 7 | 23–29 Kasım | Belge, ses, barkod; bildirim | — |
-| 8 | 30 Kasım – 6 Aralık | Test, rapor, demo | Final demo ve ölçülmüş sonuçlar |
+| 7 | 30 Kasım – 6 Aralık | Belge, ses, barkod; bildirim | — |
+| 8 | 7–13 Aralık | Test, rapor, demo | Final demo ve ölçülmüş sonuçlar (13 Aralık) |
 
 ## Hafta 1 — Araştırma ve iskelet (5–11 Ekim)
 
@@ -108,26 +110,32 @@ Push bildirimi 7. haftaya alındı (Plan değişikliği, 20 Kasım).
 
 Planda olmayan, eklenen işler: fire nedeninin nota yazılmaması 7. haftadan öne alındı (#86: araç şemasında alan sırası); araç sonuçlarında sayı yazımının düzeltilmesi (#86); prompt sürümünü seçen `CLAUDE_CHAT_PROMPT` ve kayıtlı koşuyu yeniden puanlayan `pnpm eval --rescore` (#86).
 
-## Hafta 7 — Belge, ses, barkod; bildirim (23–29 Kasım)
+## Hafta 7 — Belge, ses, barkod; bildirim (30 Kasım – 6 Aralık)
 
 **Kapı:** —
 
-- [ ] Push bildirimi: onay bekleyen işlem, kritik stok (6. haftadan; önce outbox worker'ı, cihaz token'ları ve EAS ayarı)
-- [ ] Sohbetten geri alma: `propose_reversal` ve son işlemleri listeleyen okuma aracı (`chat-v4`; `chat-v3` 6. haftada değerlendirme bulgularıyla açıldı). Fire nedeninin nota yazılmaması 6. haftada, değerlendirmeyle birlikte ele alındı (#86).
-- [ ] Kamera ile irsaliye çekme, Sonnet ile kalem çıkarma, inceleme ekranı
-- [ ] Tesseract + Haiku ile kıyas deneyi (30–50 belge)
-- [ ] Cihazda ses tanıma ve sohbete bağlama
-- [ ] Barkod okutma (zaman kalırsa e-irsaliye XML okuma)
-- [ ] Pilot kullanıcı denemesi
-- [ ] KVKK aydınlatma metni, gizlilik politikası sayfası ve uygulama içinden hesap silme akışı (mağaza yayını için zorunlu)
+Bir hafta kaydırıldı (Plan değişikliği, 30 Kasım). Öncelik sırası maddelerin sırasıdır.
 
-Not: Hafta sonunda kapsam dondurulur; bu bir kapı değildir.
+- [ ] Mobil yerel modüller (kamera, görüntü, bildirim) ve yeni development build (#103)
+- [ ] Kamera ile irsaliye çekme, Sonnet ile kalem çıkarma, inceleme ekranı (#104). Fotoğraf sunucuda saklanmaz; inceleme telefonda
+- [ ] Sohbetten geri alma: `propose_reversal` ve son işlemleri listeleyen okuma aracı (`chat-v4`, #105; `chat-v3` 6. haftada değerlendirme bulgularıyla açıldı). Fire nedeninin nota yazılmaması 6. haftada, değerlendirmeyle birlikte ele alındı (#86).
+- [ ] Push bildirimi: kritik stok ve onay bekleyen işlem hatırlatması; outbox worker'ı ve cihaz token'ları (#106)
+- [ ] KVKK aydınlatma metni, gizlilik politikası sayfası ve uygulama içinden hesap silme akışı (mağaza yayını için zorunlu, #107)
+- [ ] Barkod okutma (#108). e-irsaliye XML okuma yol haritasına alındı
+- [ ] Pilot kullanıcı denemesi, 5–6 Aralık (#110)
+- [x] Cihazda ses tanıma ve sohbete bağlama — 4. haftada yapıldı (#58: sohbet ekranındaki "Konuş" düğmesi)
+- Tesseract + Haiku ile kıyas deneyi 8. haftaya alındı (#112)
 
-## Hafta 8 — Test, rapor, demo (30 Kasım – 6 Aralık)
+Planda olmayan, eklenen iş: asistanın günlük sınırının token yerine maliyete göre sayılması (#109; 5. hafta kapı denemesinde çalışan hesabı 16 mesajda sınıra takılmıştı).
 
-**Kapı:** Final demo ve ölçülmüş sonuçlar
+Not: Hafta sonunda (6 Aralık) kapsam dondurulur; bu bir kapı değildir.
+
+## Hafta 8 — Test, rapor, demo (7–13 Aralık)
+
+**Kapı:** Final demo ve ölçülmüş sonuçlar (13 Aralık)
 
 - [ ] Final değerlendirme ve işlem süresi deneyi (form vs. asistan)
+- [ ] Belge okuma kıyası: Sonnet 5.5, Haiku 5.5 ve Tesseract + Haiku, 15–20 belge (#112; 7. haftadan, planda 30–50 belgeydi). Yeni özellik değil, ölçüm
 - [ ] Hata düzeltme; yeni özellik yok
 - [ ] Android dahili test yayını veya APK; web canlı adres
 - [ ] Kurulum, mimari ve kullanım dokümantasyonu
