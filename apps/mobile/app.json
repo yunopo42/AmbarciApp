@@ -29,7 +29,24 @@
           ]
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "$(PRODUCT_NAME), irsaliye fotoğrafı çekmek ve barkod okutmak için kamerayı kullanır.",
+          "microphonePermission": "$(PRODUCT_NAME), söylediklerinizi yazıya çevirmek için mikrofonu kullanır.",
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "$(PRODUCT_NAME), irsaliye fotoğrafını galeriden seçmek için fotoğraflarınıza erişir.",
+          "cameraPermission": "$(PRODUCT_NAME), irsaliye fotoğrafı çekmek ve barkod okutmak için kamerayı kullanır.",
+          "microphonePermission": "$(PRODUCT_NAME), söylediklerinizi yazıya çevirmek için mikrofonu kullanır."
+        }
+      ],
+      "expo-notifications"
     ],
     "extra": {
       "router": {},
