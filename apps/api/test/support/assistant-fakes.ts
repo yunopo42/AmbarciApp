@@ -24,11 +24,13 @@ import type { InventoryService } from '../../src/modules/inventory/inventory.ser
 import type { OrganizationContext } from '../../src/modules/organizations/organization-context.js';
 import type { OrganizationsService } from '../../src/modules/organizations/organizations.service.js';
 import type { StockService } from '../../src/modules/stock/stock.service.js';
-import type { OperationActor, OperationsService } from '../../src/modules/operations/operations.service.js';
+import type { OperationActor, OperationsService, RecentOperation } from '../../src/modules/operations/operations.service.js';
 import type { ProposeToolServices } from '../../src/modules/assistant/tools/propose-tools.js';
 import { createProposeTools } from '../../src/modules/assistant/tools/propose-tools.js';
 import type { ReadToolServices } from '../../src/modules/assistant/tools/read-tools.js';
 import { createReadTools } from '../../src/modules/assistant/tools/read-tools.js';
+import type { ReversalToolServices } from '../../src/modules/assistant/tools/reversal-tools.js';
+import { createReversalTools } from '../../src/modules/assistant/tools/reversal-tools.js';
 import { ToolRegistry } from '../../src/modules/assistant/tools/registry.js';
 import type { ToolContext } from '../../src/modules/assistant/tools/registry.js';
 import type { ScriptedAiProvider } from './scripted-ai-provider.js';
@@ -296,18 +298,155 @@ export function fakeProposeServices(): { services: ProposeToolServices; calls: P
   return { services: { operations, catalog } as unknown as ProposeToolServices, calls };
 }
 
-/** Uygulamadaki gibi tam kayıt defteri: önce okuma, sonra öneri araçları (sahte servislerle). */
+/** Geri alma araçlarının (#105) sahte işlemleri: kendi yeni işlemi, süresi geçmiş işlem ve zaten geri alınmış işlem. */
+export const RECENT_OWN = randomUUID();
+export const RECENT_OLD = randomUUID();
+export const RECENT_REVERSED = randomUUID();
+export const REVERSAL = randomUUID();
+
+export interface ReversalCall {
+  kind: 'list' | 'reverse';
+  actor: OperationActor;
+  limit?: number;
+  operationId?: string;
+  sourceMessageId?: string | null;
+}
+
+/**
+ * Geri alma araçları için sahte işlem servisi (#105). Kurallar gerçek servistekilerle aynı sözleşmede: geri
+ * alınamayan işlemde Türkçe hata, aynı işlem için ikinci istekte bekleyen ters kayıt döner (created: false).
+ */
+export function fakeReversalServices(): { services: ReversalToolServices; calls: ReversalCall[] } {
+  const calls: ReversalCall[] = [];
+  let requested = false;
+  const line = (quantity: string, unit: string): RecentOperation['lines'][number] => ({
+    productName: 'NYM kablo 3x2,5 mm²',
+    sku: 'KBL-NYM-25',
+    quantity,
+    unit,
+    warehouseName: 'Merkez Depo',
+    targetWarehouseName: null,
+  });
+  const recent: RecentOperation[] = [
+    {
+      id: RECENT_OWN,
+      type: 'STOCK_OUT',
+      source: 'CHAT',
+      appliedAt: new Date('2026-12-01T09:58:00.000Z'),
+      createdByMe: true,
+      partyName: 'Yıldız Yapı İnşaat',
+      note: null,
+      lines: [line('1250.000', 'metre')],
+      reversible: true,
+      reason: null,
+      pendingReversal: false,
+    },
+    {
+      id: RECENT_OLD,
+      type: 'STOCK_IN',
+      source: 'SCREEN',
+      appliedAt: new Date('2026-12-01T08:00:00.000Z'),
+      createdByMe: true,
+      partyName: null,
+      note: null,
+      lines: [line('2.000', 'koli')],
+      reversible: false,
+      reason: 'İşlem uygulanalı 15 dakikadan fazla oldu; artık yalnızca yönetici geri alabilir.',
+      pendingReversal: false,
+    },
+    {
+      id: RECENT_REVERSED,
+      type: 'WASTE',
+      source: 'CHAT',
+      appliedAt: new Date('2026-12-01T07:00:00.000Z'),
+      createdByMe: true,
+      partyName: null,
+      note: 'kırık geldi',
+      lines: [line('3.000', 'metre')],
+      reversible: false,
+      reason: 'Bu işlem zaten geri alınmış.',
+      pendingReversal: false,
+    },
+  ];
+
+  const operations: Pick<OperationsService, 'listRecentForReversal' | 'requestReversal' | 'preview'> = {
+    async listRecentForReversal(_organizationId, actor, limit) {
+      calls.push({ kind: 'list', actor, limit });
+      return recent.slice(0, limit);
+    },
+    async requestReversal(_organizationId, actor, operationId, options) {
+      calls.push({ kind: 'reverse', actor, operationId, sourceMessageId: options?.sourceMessageId ?? null });
+      const target = recent.find((operation) => operation.id === operationId);
+      if (!target) {
+        throw new ApiException(HttpStatus.NOT_FOUND, 'OPERATION_NOT_FOUND', 'İşlem bulunamadı.');
+      }
+      if (!target.reversible) {
+        throw new ApiException(HttpStatus.FORBIDDEN, 'REVERSAL_FORBIDDEN', target.reason ?? 'Geri alınamaz.');
+      }
+      const created = !requested;
+      requested = true;
+      return { operation: { id: REVERSAL, version: 1 } as Operation, created };
+    },
+    async preview(_organizationId, _actor, operationId): Promise<OperationPreview> {
+      if (operationId !== REVERSAL) {
+        throw new ApiException(HttpStatus.NOT_FOUND, 'OPERATION_NOT_FOUND', 'İşlem bulunamadı.');
+      }
+      return {
+        operationId: REVERSAL,
+        type: 'REVERSAL',
+        status: 'PENDING_CONFIRMATION',
+        version: 1,
+        partyId: null,
+        partyName: null,
+        note: null,
+        createdAt: '2026-12-01T10:00:00.000Z',
+        expiresAt: '2026-12-01T10:30:00.000Z',
+        reversedOperationId: RECENT_OWN,
+        reversal: null,
+        canReverse: false,
+        reversibleUntil: null,
+        lines: [
+          {
+            lineNo: 1,
+            productId: PRODUCT,
+            sku: 'KBL-NYM-25',
+            productName: 'NYM kablo 3x2,5 mm²',
+            baseUnit: 'metre',
+            quantity: '1250.000',
+            unit: null,
+            baseQuantity: '1250.000',
+            unitCost: null,
+            warehouse: { id: MAIN, name: 'Merkez Depo' },
+            targetWarehouse: null,
+            stock: { before: '162.500', after: '1412.500', sufficient: true },
+            targetStock: null,
+          },
+        ],
+      };
+    },
+  };
+  return { services: { operations } as unknown as ReversalToolServices, calls };
+}
+
+/** Uygulamadaki gibi tam kayıt defteri: önce okuma, sonra öneri, en sonda geri alma araçları (sahte servislerle). */
 export function fullRegistry(): {
   registry: ToolRegistry;
   readCalls: ReturnType<typeof fakeReadServices>['calls'];
   proposals: ProposalCall[];
+  reversals: ReversalCall[];
 } {
   const read = fakeReadServices();
   const propose = fakeProposeServices();
+  const reversal = fakeReversalServices();
   return {
-    registry: new ToolRegistry([...createReadTools(read.services), ...createProposeTools(propose.services)]),
+    registry: new ToolRegistry([
+      ...createReadTools(read.services),
+      ...createProposeTools(propose.services),
+      ...createReversalTools(reversal.services),
+    ]),
     readCalls: read.calls,
     proposals: propose.calls,
+    reversals: reversal.calls,
   };
 }
 

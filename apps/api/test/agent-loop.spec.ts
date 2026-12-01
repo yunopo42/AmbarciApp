@@ -166,13 +166,18 @@ describe('Ajan döngüsü', () => {
     expect(rounds).toHaveLength(1);
   });
 
-  it('süren sohbet başladığı prompt sürümüyle devam eder; yeni ya da bilinmeyen sürümde güncel sürüm (chat-v3)', async () => {
+  it('süren sohbet başladığı prompt sürümüyle devam eder; yeni ya da bilinmeyen sürümde güncel sürüm (chat-v4)', async () => {
     const { loop, provider } = setup();
-    provider.push(aiResult(), aiResult(), aiResult(), aiResult());
+    provider.push(aiResult(), aiResult(), aiResult(), aiResult(), aiResult());
     expect((await loop.run(turnInput({ promptVersion: 'chat-v1' }))).promptVersion).toBe('chat-v1');
     expect((await loop.run(turnInput({ promptVersion: 'chat-v2' }))).promptVersion).toBe('chat-v2');
-    expect((await loop.run(turnInput({ promptVersion: 'chat-v0' }))).promptVersion).toBe('chat-v3');
-    expect((await loop.run(turnInput())).promptVersion).toBe('chat-v3');
+    expect((await loop.run(turnInput({ promptVersion: 'chat-v3' }))).promptVersion).toBe('chat-v3');
+    expect((await loop.run(turnInput({ promptVersion: 'chat-v0' }))).promptVersion).toBe('chat-v4');
+    expect((await loop.run(turnInput())).promptVersion).toBe('chat-v4');
+    // chat-v3 sohbeti geri alma araçlarını almaz (araç listesi sürümün parçası, ADR-001); yeni sohbet alır.
+    const toolNames = (index: number): string[] => provider.requests[index]?.tools.map((tool) => tool.name) ?? [];
+    expect(toolNames(2)).not.toContain('propose_reversal');
+    expect(toolNames(4)).toEqual(expect.arrayContaining(['list_recent_operations', 'propose_reversal']));
   });
 
   it('chat-v3 sohbetinde araç şemalarında zorunlu alanlar önce; chat-v2 sohbetinin şeması değişmez (#86)', async () => {

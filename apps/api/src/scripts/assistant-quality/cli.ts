@@ -1,6 +1,6 @@
 // pnpm eval: asistanın değerlendirme kümesini koşar (#85). Ayrıntılar docs/degerlendirme.md'de.
 //
-//   pnpm eval                                  geliştirme kümesi (60 mesaj), .env'deki model ve effort
+//   pnpm eval                                  geliştirme kümesi (67 mesaj), .env'deki model ve effort
 //   pnpm eval --set test                       test kümesi (40 mesaj; yalnızca son ölçümde)
 //   pnpm eval --model claude-sonnet-5-5        başka model (fiyatı pricing.ts'de olmalı)
 //   pnpm eval --effort medium

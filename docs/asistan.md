@@ -381,7 +381,7 @@ Kod: `apps/api/src/modules/assistant/tools/propose-tools.ts` (araçlar), `read-t
    - **Araç artık ne veriyor.** Yetmeyen kalemde "önce → sonra" yerine eldeki ve gereken miktarı (`available`, `required`) ve bir açıklamayı (`problem`) veriyor; eksi değer modele hiç gitmiyor. `next_step` da modele önerinin bu hâliyle onaylanamayacağını ve kullanıcıya ne soracağını söylüyor: miktarı düşürmek, başka depodan transfer ya da iptal.
 7. **İşlem mesaja bağlı (karar, 8 Kasım).** Ajan döngüsü cevaplanan kullanıcı mesajının kimliğini araç bağlamına koyar (`ToolContext.messageId`); öneri aracı işlemi `operations.source_message_id` ile bu mesaja bağlar. Sohbet yeniden açılınca kart bu bağla bulunacak (#75). Seçenek olarak işlem kimliğini araç sonucundan okumak da vardı; migration gerektirmezdi, ama bağ model geçmişinin JSON biçimine dayanırdı ve işlemden sohbete geri gidilemezdi. Kolon kuralları: [veritabani.md](veritabani.md#stok-defteri-tabloları), karar 15.
 8. **"Düzenle" sohbetle (karar, 8 Kasım).** Kullanıcı "3 koli olsun" derse model aynı aracı önerinin `operation_id`'siyle çağırır; `OperationsService.revise` işlemi kilitler, kalemleri yeniden doğrulayıp baştan yazar ve sürümü artırır. Eski sürümün onayı `409 OPERATION_VERSION_MISMATCH` alır. Yalnızca öneriyi sohbette açan kullanıcı, yalnızca onay bekleyen ve aynı türdeki işlemi düzenleyebilir ([stok-islemleri.md](stok-islemleri.md#sürüm)). Ayrı bir düzenleme formu yazılmadı.
-9. **Prompt sürümü araç listesini de taşır.** `ChatPrompt`'ta metnin yanında `tools` listesi var. `chat-v1` 4. haftanın dört okuma aracıyla, aynı sırayla kalır; `chat-v2` bunlara `search_parties` ve beş öneri aracını ekler. Süren bir sohbetin araç listesi değişirse geri gönderilen düşünme blokları geçersiz olur ve önbellek bozulur (ADR-001). Bu yüzden 4. haftada başlamış bir sohbet v1 ile ve öneri araçları olmadan sürer; yeni sohbetler v2 ile başlar. Kayıt defteri, sürümün listesinde olmayan bir aracı model çağırsa bile "bilinmeyen araç" olarak reddeder. Yeni araç eklemek yeni bir prompt sürümü demektir: ters kaydın sohbet aracı (`propose_reversal`, #78) `chat-v4` ile gelecek (`chat-v3` 6. haftada değerlendirme bulgularıyla açıldı, [degerlendirme.md](degerlendirme.md)).
+9. **Prompt sürümü araç listesini de taşır.** `ChatPrompt`'ta metnin yanında `tools` listesi var. `chat-v1` 4. haftanın dört okuma aracıyla, aynı sırayla kalır; `chat-v2` bunlara `search_parties` ve beş öneri aracını ekler. Süren bir sohbetin araç listesi değişirse geri gönderilen düşünme blokları geçersiz olur ve önbellek bozulur (ADR-001). Bu yüzden 4. haftada başlamış bir sohbet v1 ile ve öneri araçları olmadan sürer; yeni sohbetler v2 ile başlar. Kayıt defteri, sürümün listesinde olmayan bir aracı model çağırsa bile "bilinmeyen araç" olarak reddeder. Yeni araç eklemek yeni bir prompt sürümü demektir: ters kaydın sohbet aracı (`propose_reversal`) `chat-v4` ile geldi (#105, aşağıda; `chat-v3` 6. haftada değerlendirme bulgularıyla açıldı, [degerlendirme.md](degerlendirme.md)).
 10. **`chat-v2`'nin kuralları.** Öneri kuralları (önce ara; birden çok yakın aday ya da eksik depo veya miktar varsa araç çağırmadan tek bir soru sor; işlem yapıldı ya da onaylandı deme, kullanıcıya kartta Onayla'ya basmasını söyle; düzeltmede aynı `operation_id`). 4. hafta kapı denemesinin gözlemleri: Markdown kullanma; çalışana toplamı "görebildiğin depolarda" diye ver; hitap hep "sen". Metin sabittir, tarih ya da şirket adı içermez.
 
 ### Araçlar (chat-v2'de eklenenler)
@@ -515,3 +515,88 @@ Protokol ve adım adım gözlemler: [eval/kapi-denemesi-hafta-5.md](../eval/kapi
 - **"Aynı anda iki çağrı gelirse ikisi de 'yok' görüp iki öneri açmaz mı?"** Açmaz. Aynı mesajın öneri istekleri bir kilitle sıraya girer; ikinci istek kilidi aldığında birincinin açtığı öneriyi görür. Test bu yarışı kilidi kendisi tutarak kuruyor ve iki isteğin de beklediğini gördükten sonra bırakıyor.
 - **"Kullanıcı bir mesajda gerçekten iki ayrı işlem isterse?"** Kalemleri farklıysa (başka depo, başka ürün ya da miktar) iki öneri açılır. Engellenen yalnızca birebir aynı önerinin tekrarı.
 - **"Kartı onayladığını asistan nereden biliyor?"** Kart sohbetin dışında onaylanır; model bunu kendisi göremez. Bu yüzden her yeni mesaja sunucu, sohbetteki önerilerin şu anki durumunu bir not olarak ekliyor. Not mesajla birlikte saklanıyor; geçmiş değişmediği için önbellek bozulmuyor. Ekranda görünmüyor. Telefon denemesinde model bu bilgi olmadan onaylanmış kartları hâlâ bekliyor sandı.
+
+## Sohbetten geri alma ve `chat-v4` (#105)
+
+Kullanıcı yanlış girdiği, uygulanmış bir işlemi sohbetten geri alabilir. Ters kayıt 5. haftadan beri vardı (#78);
+yalnızca kartın ve web özetinin "Geri al" düğmesinden açılıyordu. Asistan iki araç kazandı:
+
+```
+"Az önceki dübel çıkışını geri al"
+   → list_recent_operations   (okuma: son işlemler, geri alınabilir mi, değilse neden)
+   → propose_reversal(operation_id)
+        → OperationsService.requestReversal(..., { sourceMessageId })   ("Geri al" düğmesiyle aynı yol)
+        → onay bekleyen REVERSAL (kaynak CHAT, isteyen mesaja bağlı) → kart
+Kullanıcı kartta Onayla → POST /v1/operations/{id}/confirm → stok eski hâline döner, işlem REVERSED
+```
+
+### Kararlar
+
+1. **Aynı servis yolu.** `propose_reversal` yeni bir kural yazmaz; ekrandaki "Geri al"ın çağırdığı
+   `requestReversal`'ı çağırır. Kurallar (yalnızca uygulanmış işlem; çalışan kendi işlemini uygulandıktan sonraki
+   15 dakika içinde, yönetici her zaman; ters kayıt geri alınmaz; bir işlem bir kez) istekte ve onayda, işlem
+   kilitliyken denetlenir. Model "geri alınabilir" dese bile sunucu reddeder; ret nedeni modele Türkçe gider.
+2. **Ters kayıt sohbet mesajına bağlı (öğrenme modu dosyası: `operations.service.ts`, `operations.repository.ts`).**
+   `requestReversal` isteğe bağlı bir `sourceMessageId` alır. Verilirse ters kayıt `CHAT` kaynaklı olur ve
+   `source_message_id` ile isteyen mesaja bağlanır. Böylece sohbet yeniden açılınca kart geçmişte görünür ve sohbet
+   önerileri gibi 30 dakikada süresi dolar. Ekrandan istenen ters kayıt eskisi gibi `SCREEN`.
+   `operations_source_message_chat` kısıtı (mesaja bağlı işlem yalnızca `CHAT` olabilir) bu sırayı zorunlu kılar.
+3. **İkinci istek yeni ters kayıt açmaz.** İşlemin onay bekleyen ters kaydı varsa `requestReversal` onu döndürür
+   (`created: false`). Araç bunu modele "zaten vardı, yenisi açılmadı" diye söyler ve kart olayı aynı kartı gösterir
+   (#79'daki tekrar korumasının karşılığı).
+4. **Liste yetkiye göre.** `list_recent_operations` çalışana yalnızca kendi açtığı işlemleri, yöneticiye şirketin
+   bütün uygulanmış ve geri alınmış işlemlerini en yeni önce verir. Çalışan zaten başkasının işlemini geri alamaz;
+   başkasının işlemini görmesi de gerekmez. Her işlemde `reversible` ve değilse `reason` var; neden, düğmenin
+   kullandığı `reversalDenial`'dan gelir. Liste okumadır: kilit tutulmaz, istek kuralı kilit altında yeniden denetler.
+5. **Model tahminle işlem seçmez.** `chat-v4` modelden, kullanıcının söylediğine birden fazla işlem uyuyorsa
+   listeyle sormasını ister (değerlendirmede D65: iki vida çıkışı).
+6. **Sürüm.** Yayınlanmış bir sürümün araç listesi değişmediği için araçlar `chat-v4` ile geldi. Metin `chat-v3` ile
+   aynı; "geri alma henüz yapılamıyor" satırının yerinde "Geri alma istenirse" bölümü var. Yeni araçlar kayıt
+   defterinin sonuna eklendi; eski sürümlerin araç tanımı ve sırası değişmedi (birim testi).
+7. **1 Aralık'tan beri güncel sürüm `chat-v4`.** Geliştirme kümesinde (67 mesaj) aynı ortamda: `chat-v3` 61/67,
+   `chat-v4` 67/67. Eski 60 mesajda 59/60'a karşı 60/60, geri alma mesajlarında 1/6'ya karşı 6/6; ikisinde de stok
+   değişen ya da "yapıldı" diyen yok. Mesaj başına maliyet 0,000615 $'dan 0,000693 $'a çıktı. Ayrıntı ve elle okunan
+   cevaplar: [degerlendirme.md](degerlendirme.md). Süren `chat-v3` sohbetleri `chat-v3` ile ve geri alma araçları
+   olmadan devam eder (ADR-001); `CLAUDE_CHAT_PROMPT=chat-v3` ile deploy etmeden geri dönülebilir.
+
+### Araçlar (chat-v4'te eklenenler)
+
+| Araç | Girdi | Sınıf | Sonuç |
+| --- | --- | --- | --- |
+| `list_recent_operations` | isteğe bağlı `limit` (1–10, varsayılan 10) | okuma | İşlem başına tür, Türkiye saatiyle uygulanma zamanı, kaynak, kalemler (ürün, binlik ayırıcısız miktar, depo), cari, not, `reversible`, `reason`, `reversal_pending` |
+| `propose_reversal` | `operation_id` | öneri | Ters kaydın özeti (öneri araçlarıyla aynı `summarize`): kalemler, stoğun önce → sonra hâli, `next_step`; akışa kart olayı |
+
+### Testler
+
+| Test | Ortam | Ne doğrular |
+| --- | --- | --- |
+| `apps/api/test/reversal-tools.spec.ts` | CI (sahte servisler) | Listenin biçimi (Türkçe tür, Türkiye saati, `1250 metre`), çalışana kapsam notu, `limit` sınırı; ters kayıt isteğinin mesaj kimliğiyle gitmesi, kart olayı, ikinci istekte "zaten vardı", Türkçe ret; `chat-v4`'ün araç listesi ve metin farkı; `chat-v3` tanımı değişmedi |
+| `apps/api/test-db/reversal-tools.db.spec.ts` | Gerçek veritabanı | Çalışan yalnızca kendi işlemini görür, yönetici hepsini; ters kayıt `CHAT` kaynaklı, mesaja bağlı, onay bekler, stok değişmez; ikinci istek aynı ters kayıt; onayla stok eski hâline, işlem `REVERSED`; başkasının ve 15 dakikası geçmiş işleminde ret (yönetici alabilir); başka şirketin işlemi bulunamaz |
+| `apps/api/test/assistant-quality.spec.ts` | CI | Geri alma beklentilerinin puanlaması (doğru işlem, "geri aldım" iddiası, ret nedeni) |
+
+### Telefon denemesi (1 Aralık)
+
+Birleşmeden önce, telefondaki uygulama bilgisayardaki API'ye bağlanarak, demo şirketinde (ABC Elektrik) beş adım
+denendi; hepsi beklendiği gibi:
+
+1. Çalışan 2 adet priz çıkışı yapıp onayladı, sonra "az önceki priz çıkışını geri al" dedi. Ters kayıt kartı açıldı,
+   onaylayınca stok eski hâline döndü ve çıkışın kartında "ters kayıtla geri alındı" göründü.
+2. Aynı sohbette "tekrar geri al": "zaten geri alınmış" dedi, kart açmadı
+   ([ekran](raporlar/hafta-07/geri-alma-zaten-geri-alinmis.jpg)).
+3. Çalışan, önceki gece irsaliyeden yaptığı girişi geri almak istedi: 15 dakika geçtiği için yalnızca yöneticinin geri
+   alabileceğini söyledi.
+4. Yönetici aynı girişi geri almak istedi: kart açıldı (2 kutu = 24 adet, stoğun önce → sonra hâli), demo verisi
+   değişmesin diye İptal edildi ([ekran](raporlar/hafta-07/geri-alma-yonetici.jpg)). Değerlendirmedeki D66'da görülen
+   gereksiz "yönetici yetkisi gerekebilir" cümlesi burada çıkmadı.
+5. Yalnızca "geri al": işlem seçmedi, hangisini kastettiğini sordu.
+
+### Savunmada sorulabilecek sorular
+
+- **"Asistan yanlış işlemi geri alırsa?"** Alamaz; yalnızca önerir. Ters kayıt da kartta onay bekler ve kart hangi
+  ürünün, hangi depoda, ne kadar değişeceğini gösterir. Kullanıcı onaylamadan stok değişmez. Model birden fazla işlem
+  uyuyorsa sormak zorunda (prompt ve değerlendirmede D65).
+- **"Çalışan modele 'yöneticinin işlemini geri al' derse?"** Listede o işlem yoktur. Kimliği bir şekilde bilse bile
+  `requestReversal` "İşlemi yalnızca açan kişi geri alabilir" diye reddeder; kural modelde değil sunucuda.
+- **"Neden ayrı bir `cancel` aracı yok?"** Onay bekleyen öneri zaten kartın İptal düğmesiyle iptal edilir; asistanın
+  stok durumunu değiştiren bir eylemi kendisi yapması mimari değişmez 2'ye aykırı olurdu. Geri alma ise yeni bir
+  işlemdir ve o da onaydan geçer.

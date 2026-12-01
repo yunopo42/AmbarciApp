@@ -22,6 +22,8 @@ const options = runOptionsFromEnv(process.env);
 const cases = selectCases(loadCases(), options.set, options.only);
 
 async function runCase(env: QualityEnvironment, testCase: QualityCase, baseline: string): Promise<CaseResult> {
+  // Geri alma örneklerinin işlemleri süre içinde kalsın, önceki mesajın önerileri bu mesajı etkilemesin (#105).
+  await env.prepareCase();
   const conversationId = await env.createConversation(testCase.account);
   const answers: ObservedTurn[] = [];
   for (const text of testCase.turns) {

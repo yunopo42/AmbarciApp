@@ -67,6 +67,44 @@ export interface CreateOperationOptions {
 /** Katalogla doğrulanmış içerik: kayda girecek cari, not ve kalemler. */
 type OperationContent = { partyId: string | null; note: string | null; items: Omit<OperationItem, 'lineNo'>[] };
 
+/** Son uygulanmış işlemin bir kalemi, adlarıyla (#105). Miktar girilen birimde, metin olarak (ADR-003). */
+export interface RecentOperationLine {
+  productName: string;
+  sku: string;
+  quantity: string;
+  /** Girilen birim; kalemde birim yoksa ürünün ana birimi. */
+  unit: string;
+  warehouseName: string;
+  targetWarehouseName: string | null;
+}
+
+/**
+ * Kullanıcının geri alabileceği bir işlem ve neden geri alamayacağı (#105, asistanın list_recent_operations aracı).
+ * Geri alınabilirlik "Geri al" düğmesiyle aynı kuraldan gelir (reversalDenial); ters kayıt isteği bunu kilit altında
+ * yeniden denetler.
+ */
+export interface RecentOperation {
+  id: string;
+  type: OperationType;
+  source: ActionSource;
+  appliedAt: Date;
+  createdByMe: boolean;
+  partyName: string | null;
+  note: string | null;
+  lines: RecentOperationLine[];
+  reversible: boolean;
+  /** Geri alınamıyorsa nedeni (Türkçe, kullanıcıya söylenebilir). */
+  reason: string | null;
+  /** İşlemin onay bekleyen bir ters kaydı var: yeni istek yenisini açmaz, onu döndürür. */
+  pendingReversal: boolean;
+}
+
+/** Ters kayıt isteğinde isteğe bağlı bilgiler. */
+export interface ReversalRequestOptions {
+  /** Yalnızca sohbetten (#105): isteyen kullanıcı mesajı. Ters kayıt CHAT kaynaklı olur ve kart sohbette bulunur. */
+  sourceMessageId?: string | null;
+}
+
 /** Sohbetten yeni öneri isteğinin sonucu (#79). */
 export interface ChatProposal {
   operation: Operation;
@@ -282,7 +320,12 @@ export class OperationsService {
     organizationId: string,
     actor: Extract<OperationActor, { kind: 'user' }>,
     operationId: string,
+    options: ReversalRequestOptions = {},
   ): Promise<{ operation: Operation; created: boolean }> {
+    // Sohbetten istenen ters kayıt (#105) CHAT kaynaklıdır: sohbet önerileri gibi 30 dakikada süresi dolar ve kartı
+    // sohbet geçmişinde isteyen mesajla bulunur. Ekrandan istenen SCREEN kalır.
+    const sourceMessageId = options.sourceMessageId ?? null;
+    const source: ActionSource = sourceMessageId ? 'CHAT' : 'SCREEN';
     return this.db.transaction(async (tx) => {
       // Aynı işlem için aynı anda gelen iki istek burada sıraya girer; ikincisi birincinin açtığı ters kaydı bulur.
       const original = await this.repository.lockForUpdate(tx, organizationId, operationId);
@@ -325,10 +368,11 @@ export class OperationsService {
       }
       const operation = await this.repository.insertReversal(tx, {
         organizationId,
-        source: 'SCREEN',
+        source,
         createdBy: actor.userId,
         reversedOperationId: operationId,
         items: reversalLines,
+        sourceMessageId,
       });
       await this.audit.record(tx, {
         organizationId,
@@ -336,7 +380,7 @@ export class OperationsService {
         action: 'operation.created',
         entityType: 'operation',
         entityId: operation.id,
-        source: 'SCREEN',
+        source,
         details: { type: 'REVERSAL', reversedOperationId: operationId, lineCount: operation.items.length },
       });
       return { operation, created: true };
@@ -443,6 +487,71 @@ export class OperationsService {
       page: query.page,
       pageSize: query.pageSize,
     };
+  }
+
+  /**
+   * Kullanıcının geri alabileceği son işlemler (#105, asistanın list_recent_operations aracı): uygulanmış ve geri
+   * alınmış işlemler, en yeni önce. Çalışan yalnızca kendi açtıklarını görür (yalnızca kendi işlemini geri alabilir);
+   * yönetici şirketin bütün işlemlerini. Her işlemde geri alınabilir mi ve değilse neden: "Geri al" düğmesiyle aynı
+   * kural (reversalDenial). Okumadır; kilit tutulmaz, ters kayıt isteği kuralı kilit altında yeniden denetler.
+   */
+  async listRecentForReversal(
+    organizationId: string,
+    actor: Extract<OperationActor, { kind: 'user' }>,
+    limit: number,
+  ): Promise<RecentOperation[]> {
+    const records = await this.repository.listRecentApplied(this.db, organizationId, {
+      createdBy: actor.role === 'ADMIN' ? null : actor.userId,
+      limit,
+    });
+    if (records.length === 0) {
+      return [];
+    }
+    const details = await Promise.all(
+      records.map(async (record) => ({
+        record,
+        items: await this.repository.listItems(this.db, organizationId, record.id),
+        // Ters kaydın kendisinin ters kaydı olmaz.
+        active: record.type === 'REVERSAL' ? null : await this.repository.findActiveReversal(this.db, organizationId, record.id),
+        partyName: record.partyId ? await this.catalog.findPartyName(this.db, organizationId, record.partyId) : null,
+      })),
+    );
+    const allItems = details.flatMap((detail) => detail.items);
+    const [products, warehouses] = await Promise.all([
+      this.catalog.findProductRefs(this.db, organizationId, allItems.map((item) => item.productId)),
+      this.inventory.findWarehouseStatuses(this.db, organizationId, warehousesOf(allItems)),
+    ]);
+    const productOf = new Map(products.map((product) => [product.id, product]));
+    const warehouseName = new Map(warehouses.map((warehouse) => [warehouse.id, warehouse.name]));
+
+    return details.map(({ record, items, active, partyName }) => {
+      const pendingReversal = active !== null && !active.expired && active.status === 'PENDING_CONFIRMATION';
+      const denial = reversalDenial(actor, record);
+      return {
+        id: record.id,
+        type: record.type,
+        source: record.source,
+        // Listede yalnızca uygulanmış ya da geri alınmış işlem var; ikisinde de uygulanma anı doludur (CHECK).
+        appliedAt: record.appliedAt ?? record.createdAt,
+        createdByMe: record.createdBy === actor.userId,
+        partyName,
+        note: record.note,
+        lines: items.map((item) => {
+          const product = productOf.get(item.productId);
+          return {
+            productName: product?.name ?? 'Bilinmeyen ürün',
+            sku: product?.sku ?? '',
+            quantity: item.quantity,
+            unit: item.unit ?? product?.baseUnit ?? '',
+            warehouseName: warehouseName.get(item.warehouseId) ?? '',
+            targetWarehouseName: item.targetWarehouseId ? (warehouseName.get(item.targetWarehouseId) ?? '') : null,
+          };
+        }),
+        reversible: denial === null,
+        reason: denial?.message ?? null,
+        pendingReversal,
+      };
+    });
   }
 
   async get(organizationId: string, operationId: string): Promise<Operation> {

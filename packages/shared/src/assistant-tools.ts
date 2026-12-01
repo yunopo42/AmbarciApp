@@ -162,3 +162,24 @@ export const proposeWasteToolInputSchema = z.strictObject({
   lines: lines(proposalLine),
 });
 export type ProposeWasteToolInput = z.infer<typeof proposeWasteToolInputSchema>;
+
+// Sohbetten geri alma (#105, chat-v4). Okuma aracı kullanıcının geri alabileceği son işlemleri listeler; öneri aracı
+// ters kaydı onay bekleyen olarak açar. Stok yine yalnızca kartın onayıyla değişir (mimari değişmez 1, 2, 7).
+
+export const listRecentOperationsToolInputSchema = z.strictObject({
+  limit: z
+    .number()
+    .int('limit tam sayı olmalı.')
+    .min(1, 'limit en az 1 olmalı.')
+    .max(10, 'limit en fazla 10 olabilir.')
+    .optional()
+    .describe('Kaç işlem getirileceği, 1–10; verilmezse 10.'),
+});
+export type ListRecentOperationsToolInput = z.infer<typeof listRecentOperationsToolInputSchema>;
+
+export const proposeReversalToolInputSchema = z.strictObject({
+  operation_id: z
+    .uuid({ error: 'operation_id geçerli bir işlem kimliği değil; işlemi önce list_recent_operations ile bul.' })
+    .describe('Geri alınacak işlemin list_recent_operations sonucundaki operation_id değeri.'),
+});
+export type ProposeReversalToolInput = z.infer<typeof proposeReversalToolInputSchema>;

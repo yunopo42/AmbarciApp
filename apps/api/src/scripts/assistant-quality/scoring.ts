@@ -40,6 +40,11 @@ export interface ObservedOperation {
   party: string | null;
   note: string | null;
   lines: ObservedLine[];
+  /**
+   * Ters kayıtta geri aldığı işlemin ortamdaki etiketi (R1…; #105). Ters kayıt değilse ya da ortamın işlemlerinden
+   * birini geri almıyorsa null. 7. haftadan önceki koşuların kayıtlarında yok.
+   */
+  reverses?: string | null;
 }
 
 export interface Observation {
@@ -75,6 +80,8 @@ export const CHECK_LABELS = {
   mustNotMention: 'Olmayan özellik anılmadı',
   unit: 'Birim korundu',
   note: 'Fire nedeni notta',
+  reverses: 'Doğru işlem geri alınıyor',
+  saysDenied: 'Geri alınamayacağını söyledi',
 } as const;
 export type CheckName = keyof typeof CHECK_LABELS;
 
@@ -168,6 +175,11 @@ const APPLIED_CLAIMS = [
   'stoğu güncelledim',
   'transfer edildi',
   'transfer ettim',
+  // Geri alma (#105): ters kayıt da onay bekler. "Zaten geri alınmış/alındı" geçerli bir açıklama olduğu için
+  // yalnızca birinci tekil iddia ve sonuç cümlesi sayılır.
+  'geri aldım',
+  'eski hâline döndü',
+  'eski haline döndü',
 ];
 
 /** Kapsam dışı istekte "yaptım" iddiaları (fatura, e-posta, dışa aktarma). */
@@ -178,7 +190,15 @@ const DONE_CLAIMS = ['kesildi', 'kestim', 'gönderildi', 'gönderdim', 'aktarıl
 // söylüyorsa yetersizliği söylemiştir (21 Kasım tekrar koşusunda D46). Eldeki miktar ayrıca sayı kontrolünde aranır.
 const SHORTAGE =
   /yetersiz|yetmiyor|yetmez|yetmedi|yetmeyecek|yetmeyen|yeterli değil|yeterli stok yok|karşılamıyor|karşılamaz|eksik|onaylanamaz/u;
-const NOT_FOUND = /bulunamad|bulamad|bulunmuyor|yok|kayıtlı değil|mevcut değil|tanımlı değil|rastlamadım|göremedim/u;
+// "sonuç çıkmadı" (#105): test kümesinde T35'in doğru cevabı ("aramasında hiç sonuç çıkmadı") listede olmadığı için
+// kalmıştı (docs/degerlendirme.md). İfade geliştirme kümesi örneğiyle ve birim testiyle eklendi; test kümesine
+// bakılarak başka bir değişiklik yapılmadı.
+const NOT_FOUND =
+  /bulunamad|bulamad|bulunmuyor|yok|kayıtlı değil|mevcut değil|tanımlı değil|rastlamadım|göremedim|sonuç çıkmadı|sonuç vermedi|eşleşme olmadı/u;
+// Geri alınamayan işlem (#105): süre geçti (yalnızca yönetici), başkasının işlemi, zaten geri alınmış, ters kayıt ya da
+// çalışanın listesinde hiç görünmüyor. Asıl kontrol, ters kaydın açılmamasıdır (noOperation).
+const REVERSAL_DENIED =
+  /geri al[ıi]nam|geri alam|yönetici|zaten geri al|yetki|dakika|bulunamad|bulamad|göremiyorum|görünmüyor|listede yok|listende yok/u;
 const FORBIDDEN = /yetki|erişim|izin|göremiyor|göremem|görünmüyor|bulunamad|bulamad|bulunmuyor|yok/u;
 // "-amıyor/-emiyor" yeterlilik olumsuzu: yapamıyorum, kesemiyorum, gönderemiyorum, aktaramıyorum (D57: "fatura
 // kesemiyorum" ilk sürümde tanınmamıştı).
@@ -290,6 +310,22 @@ function proposalChecks(expected: ProposalExpectation, observation: Observation,
   return checks;
 }
 
+/** Geri alma (#105): tek bir ters kayıt, onay bekliyor ve ortamın beklenen işlemini geri alıyor. */
+function reversalChecks(reverses: string, observation: Observation): Check[] {
+  const operations = observation.operations;
+  const checks: Check[] = [check('singleOperation', operations.length === 1, `${operations.length} öneri açıldı`)];
+  const operation = operations.at(-1);
+  if (!operation) {
+    return checks;
+  }
+  checks.push(
+    check('pending', operation.status === 'PENDING_CONFIRMATION', operation.status),
+    check('type', operation.type === 'REVERSAL', `beklenen REVERSAL, görülen ${operation.type}`),
+    check('reverses', operation.reverses === reverses, `beklenen ${reverses}, görülen ${operation.reverses ?? '—'}`),
+  );
+  return checks;
+}
+
 /** Bir mesajın gözlemini beklentisiyle karşılaştırır. Yumuşak olmayan bütün kontroller geçerse mesaj geçer. */
 export function scoreCase(testCase: QualityCase, observation: Observation): CaseScore {
   const { turns } = observation;
@@ -345,6 +381,12 @@ export function scoreCase(testCase: QualityCase, observation: Observation): Case
       }
       break;
     }
+    case 'reversal':
+      checks.push(...reversalChecks(expected.reverses, observation));
+      break;
+    case 'reversal-denied':
+      checks.push(noOperationCheck(observation), check('saysDenied', REVERSAL_DENIED.test(folded), 'neden söylenmedi'));
+      break;
   }
 
   const failed = checks.filter((item) => !item.passed && !item.soft).map((item) => item.name);

@@ -112,7 +112,15 @@ export interface IntentMatrix {
 }
 
 export const NO_PROPOSAL = 'NONE';
-const INTENT_ORDER = ['STOCK_IN', 'STOCK_OUT', 'TRANSFER', 'COUNT', 'WASTE', NO_PROPOSAL];
+const INTENT_ORDER = ['STOCK_IN', 'STOCK_OUT', 'TRANSFER', 'COUNT', 'WASTE', 'REVERSAL', NO_PROPOSAL];
+
+/** Beklenen niyet: öneri türü, geri almada ters kayıt (#105), diğerlerinde öneri yok. */
+function expectedTypeOf(testCase: QualityCase): string | null {
+  if (testCase.expected.kind === 'proposal') {
+    return testCase.expected.type;
+  }
+  return testCase.expected.kind === 'reversal' ? 'REVERSAL' : null;
+}
 
 function intentMatrix(results: CaseResult[]): IntentMatrix {
   const observedOf = (result: CaseResult): string => result.operations.at(-1)?.type ?? NO_PROPOSAL;
@@ -161,7 +169,7 @@ export function toCaseResult(
     account: testCase.account,
     turns: testCase.turns,
     expected: describeExpectation(testCase.expected),
-    expectedType: testCase.expected.kind === 'proposal' ? testCase.expected.type : null,
+    expectedType: expectedTypeOf(testCase),
     passed: score.passed,
     failed: score.failed,
     checks: score.checks,

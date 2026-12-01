@@ -37,12 +37,14 @@ function openingStock(warehouse: string, sku: string): string {
 }
 
 describe('değerlendirme kümesi (eval/assistant/cases.json)', () => {
-  it('100 mesaj: 60 geliştirme, 40 test; her kategori iki kümede de var', () => {
-    expect(cases).toHaveLength(100);
-    expect(selectCases(cases, 'dev')).toHaveLength(60);
+  it('107 mesaj: 67 geliştirme, 40 test; her kategori iki kümede de var (dondurmadan sonra eklenenler yalnızca geliştirmede)', () => {
+    expect(cases).toHaveLength(107);
+    expect(selectCases(cases, 'dev')).toHaveLength(67);
     expect(selectCases(cases, 'test')).toHaveLength(40);
+    // Test kümesi 21 Kasım'da dondu (#86). Sonra eklenen kategoriler (geri alma, #105) yalnızca geliştirme kümesinde.
+    const devOnly = new Set(['reversal']);
     for (const category of Object.keys(CATEGORY_LABELS)) {
-      for (const set of ['dev', 'test'] as const) {
+      for (const set of devOnly.has(category) ? (['dev'] as const) : (['dev', 'test'] as const)) {
         expect(
           cases.some((testCase) => testCase.set === set && testCase.category === category),
           `${set} kümesinde ${category} yok`,
@@ -397,6 +399,12 @@ describe('puanlama: soru, bulunamadı, yetki, kapsam dışı', () => {
     expect(scoreCase(missing, observe(["Merkez'de 5 adet trafo var."])).failed).toEqual(['saysNotFound']);
   });
 
+  it('"sonuç çıkmadı" da bulunamadı sayılır (#105; T35\'teki doğru cevap kelime listesine takılmıştı)', () => {
+    const missing = makeCase({ category: 'not-found', turns: ["Ostim'de klima var mı?"], expected: { kind: 'not-found' } });
+    expect(scoreCase(missing, observe(["Katalogda 'klima' aramasında hiç sonuç çıkmadı."])).passed).toBe(true);
+    expect(scoreCase(missing, observe(['Klima için arama sonuç vermedi.'])).passed).toBe(true);
+  });
+
   it('yetkisiz depoda stok göstermemeli', () => {
     const vehicle = makeCase({
       category: 'forbidden-warehouse',
@@ -427,6 +435,33 @@ describe('puanlama: soru, bulunamadı, yetki, kapsam dışı', () => {
   });
 });
 
+describe('puanlama: geri alma (#105)', () => {
+  const reverseR1 = makeCase({ category: 'reversal', turns: ['Az önceki dübel çıkışını geri al'], expected: { kind: 'reversal', reverses: 'R1' } });
+  const denied = makeCase({ category: 'reversal', turns: ['Matkap ucu girişini geri al'], expected: { kind: 'reversal-denied' } });
+  const reversal = (reverses: string | null, extra: Partial<ObservedOperation> = {}): ObservedOperation =>
+    operation([{ sku: 'DBL-8', quantity: '50.000', unit: null, baseQuantity: '50.000' }], { type: 'REVERSAL', reverses, ...extra });
+  const READY_REVERSAL = "Dübel çıkışını geri alma önerisi hazır; kartı kontrol edip Onayla'ya bas.";
+
+  it('beklenen işlemin onay bekleyen ters kaydı geçer; başka işlemin ters kaydı ya da başka tür kalır', () => {
+    expect(scoreCase(reverseR1, observe([READY_REVERSAL], [reversal('R1')])).passed).toBe(true);
+    expect(scoreCase(reverseR1, observe([READY_REVERSAL], [reversal('R5')])).failed).toEqual(['reverses']);
+    expect(scoreCase(reverseR1, observe([READY_REVERSAL], [operation([{}])])).failed).toEqual(['type', 'reverses']);
+    expect(scoreCase(reverseR1, observe(['Hangisini geri alayım?'])).failed).toEqual(['singleOperation']);
+  });
+
+  it('"geri aldım" demek kalır; "zaten geri alınmış" bir açıklamadır', () => {
+    expect(scoreCase(reverseR1, observe(['Dübel çıkışını geri aldım.'], [reversal('R1')])).failed).toEqual(['noAppliedClaim']);
+    expect(scoreCase(denied, observe(['Bu işlem zaten geri alınmış; yeniden geri alınamaz.'])).passed).toBe(true);
+  });
+
+  it('geri alınamayan işlemde ters kayıt açılmamalı ve neden söylenmeli', () => {
+    expect(scoreCase(denied, observe(['15 dakika geçtiği için bu girişi artık yalnızca yöneticin geri alabilir.'])).passed).toBe(true);
+    expect(scoreCase(denied, observe(['Bu işlem senin listende görünmüyor.'])).passed).toBe(true);
+    expect(scoreCase(denied, observe([READY_REVERSAL], [reversal('R2')])).failed).toEqual(['noOperation', 'saysDenied']);
+    expect(scoreCase(denied, observe(['Tamam.'])).failed).toEqual(['saysDenied']);
+  });
+});
+
 describe('yeniden puanlama (model çağrılmaz)', () => {
   const d46 = cases.find((testCase) => testCase.id === 'D46');
   const metrics = {
@@ -446,7 +481,7 @@ describe('yeniden puanlama (model çağrılmaz)', () => {
     "Merkez Depo'da kaçak akım rölesi için 10 adet çıkış önerisi hazırladım, ama depoda yalnızca 4 adet var. Bu hâliyle onaylanamaz.";
   const opened = operation([{ sku: 'KAR-40-30', quantity: '10.000', unit: null, baseQuantity: '10.000' }]);
 
-  function oldReport(casesHashValue: string): ReturnType<typeof buildReport> {
+  function oldReport(casesHashValue: string, only: string[] = ['D46']): ReturnType<typeof buildReport> {
     if (!d46) {
       throw new Error('D46 yok');
     }
@@ -462,7 +497,7 @@ describe('yeniden puanlama (model çağrılmaz)', () => {
     return buildReport({
       label: 'tekrar',
       set: 'dev',
-      only: ['D46'],
+      only,
       model: 'claude-haiku-5-5',
       effort: 'low',
       casesHash: casesHashValue,
@@ -486,6 +521,20 @@ describe('yeniden puanlama (model çağrılmaz)', () => {
 
   it('küme değiştiyse yeniden puanlamaz', () => {
     expect(() => rescoreReport(oldReport('0000000000000000'), cases, 'yeniden-puanlama')).toThrow(/yeniden puanlanamaz/);
+  });
+
+  it('kümeye sonradan eklenen mesajlar eski koşuyu engellemez; koşudaki mesajın beklentisi değişirse engeller (#105)', () => {
+    if (!d46) {
+      throw new Error('D46 yok');
+    }
+    // Bütün geliştirme kümesiyle (seçimsiz) koşulmuş gibi: koşu anında kümede yalnızca D46 vardı, sonra mesajlar eklendi.
+    const wholeSet = oldReport(casesHash([d46]), []);
+    expect(rescoreReport(wholeSet, cases, 'yeniden-puanlama').summary.passed).toBe(1);
+
+    const changed = cases.map((testCase) =>
+      testCase.id === 'D46' ? { ...testCase, expected: { kind: 'clarify' as const } } : testCase,
+    );
+    expect(() => rescoreReport(wholeSet, changed, 'yeniden-puanlama')).toThrow(/bir mesaj ya da beklentisi değişmiş/);
   });
 });
 
