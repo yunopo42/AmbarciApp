@@ -1,7 +1,8 @@
 // Kaydedilmiş bir koşuyu model çağırmadan yeniden puanlar (#86). Puanlama kuralı değişince (ör. bir kelime listesi
 // genişleyince) eski koşular yeni kuralla aynı ölçüte getirilir; cevaplar, öneriler ve ölçümler aynı kalır.
-// Yalnızca aynı kümeyle koşulmuş rapor yeniden puanlanabilir: mesajlar değiştiyse eski cevaplar yeni beklentiye ait
-// değildir, sonuç anlamsız olur.
+// Yalnızca koşudaki mesajlar değişmemişse yeniden puanlanabilir: bir mesaj ya da beklentisi değiştiyse eski cevaplar
+// yeni beklentiye ait değildir, sonuç anlamsız olur. Kümeye sonradan eklenen mesajlar (ör. 1 Aralık'ta D61–D67, #105)
+// eski koşuda yoktur; onlar karşılaştırmaya girmez.
 import { readFileSync } from 'node:fs';
 
 import { casesHash, selectCases } from './cases.js';
@@ -14,13 +15,18 @@ export function readReport(file: string): QualityReport {
   return JSON.parse(readFileSync(file, 'utf8')) as QualityReport;
 }
 
-/** Raporu güncel puanlamayla yeniden kurar. Kümenin özeti rapordakiyle aynı değilse hata verir. */
+/**
+ * Raporu güncel puanlamayla yeniden kurar. Koşudaki mesajların güncel kümedeki hâlinin özeti rapordakiyle aynı
+ * değilse hata verir. Özet, kümenin dosyadaki sırasıyla ve koşudaki kimliklerle hesaplanır: koşu anındaki seçimle
+ * birebir aynı dizi.
+ */
 export function rescoreReport(report: QualityReport, cases: QualityCase[], label: string): QualityReport {
-  const selected = selectCases(cases, report.set, report.only);
+  const ran = new Set(report.results.map((result) => result.id));
+  const selected = selectCases(cases, report.set, report.only).filter((testCase) => ran.has(testCase.id));
   const hash = casesHash(selected);
   if (hash !== report.casesHash) {
     throw new Error(
-      `Raporun kümesi (${report.casesHash}) güncel kümeyle (${hash}) aynı değil: mesajlar değişmiş, yeniden puanlanamaz.`,
+      `Koşudaki mesajlar (${report.casesHash}) güncel kümedeki hâlleriyle (${hash}) aynı değil: bir mesaj ya da beklentisi değişmiş, yeniden puanlanamaz.`,
     );
   }
   const byId = new Map(selected.map((testCase) => [testCase.id, testCase]));

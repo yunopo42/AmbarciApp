@@ -17,6 +17,7 @@ import { ConversationsRepository } from './conversations.repository.js';
 import { ConversationsService } from './conversations.service.js';
 import { createProposeTools } from './tools/propose-tools.js';
 import { createReadTools } from './tools/read-tools.js';
+import { createReversalTools } from './tools/reversal-tools.js';
 import { ToolRegistry } from './tools/registry.js';
 
 /**
@@ -30,7 +31,8 @@ import { ToolRegistry } from './tools/registry.js';
   providers: [
     {
       provide: ToolRegistry,
-      // Sıra sabit: önce okuma, sonra öneri araçları. Her prompt sürümü bu listeden kendi araçlarını seçer.
+      // Sıra sabit: önce okuma, sonra öneri araçları, en sonda geri alma araçları (#105, chat-v4). Her prompt sürümü
+      // bu listeden kendi araçlarını seçer; yeni araçlar sona eklendiği için eski sürümlerin araç sırası değişmez.
       useFactory: (
         catalog: CatalogService,
         stock: StockService,
@@ -41,6 +43,7 @@ import { ToolRegistry } from './tools/registry.js';
         new ToolRegistry([
           ...createReadTools({ catalog, stock, inventory, organizations }),
           ...createProposeTools({ operations, catalog }),
+          ...createReversalTools({ operations }),
         ]),
       inject: [CatalogService, StockService, InventoryService, OrganizationsService, OperationsService],
     },

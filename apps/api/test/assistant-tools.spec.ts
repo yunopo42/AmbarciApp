@@ -56,9 +56,15 @@ describe('Modele giden sayılar (#86)', () => {
 });
 
 describe('Araç kayıt defteri: tanımlar', () => {
-  it('sabit sıra: önce okuma, sonra öneri araçları; strict şemalar desteklenmeyen kural içermez', () => {
+  it('sabit sıra: önce okuma, sonra öneri, en sonda geri alma araçları; strict şemalar desteklenmeyen kural içermez', () => {
     const definitions = registry().registry.definitions();
-    expect(definitions.map((tool) => tool.name)).toEqual([...V1_TOOLS, 'search_parties', ...PROPOSE_TOOLS]);
+    expect(definitions.map((tool) => tool.name)).toEqual([
+      ...V1_TOOLS,
+      'search_parties',
+      ...PROPOSE_TOOLS,
+      'list_recent_operations',
+      'propose_reversal',
+    ]);
     for (const tool of definitions) {
       expect(tool.inputSchema).toMatchObject({ type: 'object', additionalProperties: false });
       expect(Array.isArray(tool.inputSchema.required)).toBe(true);
@@ -148,9 +154,9 @@ describe('Araç kayıt defteri: tanımlar', () => {
     }
   });
 
-  it('sürüm bayrağı: chat-v3 zorunlu-önce sırayı ister; chat-v1 ve chat-v2 tanımları değişmez (süren sohbetler, ADR-001)', () => {
+  it('sürüm bayrağı: chat-v3 ve chat-v4 zorunlu-önce sırayı ister; chat-v1 ve chat-v2 tanımları değişmez (süren sohbetler, ADR-001)', () => {
     const flags = Object.fromEntries(ALL_CHAT_PROMPTS.map((prompt) => [prompt.version, prompt.requiredFieldsFirst === true]));
-    expect(flags).toEqual({ 'chat-v1': false, 'chat-v2': false, 'chat-v3': true });
+    expect(flags).toEqual({ 'chat-v1': false, 'chat-v2': false, 'chat-v3': true, 'chat-v4': true });
   });
 
   it('onaylayan ya da stok yazan araç kayıt defterine eklenemez (mimari değişmez 2)', () => {

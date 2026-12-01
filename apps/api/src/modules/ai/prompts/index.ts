@@ -1,6 +1,7 @@
 import { CHAT_PROMPT_V1 } from './chat.v1.js';
 import { CHAT_PROMPT_V2 } from './chat.v2.js';
 import { CHAT_PROMPT_V3 } from './chat.v3.js';
+import { CHAT_PROMPT_V4 } from './chat.v4.js';
 
 /**
  * Sürümlü sistem promptu ve o sürümün araç listesi. Sürüm, ai_runs.prompt_version'a yazılır; sonuçlar sürüme göre
@@ -20,11 +21,12 @@ export interface ChatPrompt {
 }
 
 /**
- * Yeni sohbetlerde kullanılan sürüm. chat-v3 (21 Kasım, #86): değerlendirme kümesinin geliştirme yarısında Haiku 5.5
- * (low) ile chat-v2 55–56/60, chat-v3 60/60 (iki koşu). Kıyas: docs/degerlendirme.md. CLAUDE_CHAT_PROMPT ile deploy
- * etmeden eski sürüme dönülebilir.
+ * Yeni sohbetlerde kullanılan sürüm. chat-v4 (1 Aralık, #105): sohbetten geri alma. Geliştirme kümesinde (67 mesaj)
+ * Haiku 5.5 (low) ile chat-v3 61/67, chat-v4 67/67; eski 60 mesajda chat-v3 59/60, chat-v4 60/60, geri alma
+ * mesajlarında 1/6 ve 6/6. Kıyas: docs/degerlendirme.md. Önceki sürüm chat-v3 (21 Kasım, #86). CLAUDE_CHAT_PROMPT ile
+ * deploy etmeden eski sürüme dönülebilir.
  */
-export const CURRENT_CHAT_PROMPT: ChatPrompt = CHAT_PROMPT_V3;
+export const CURRENT_CHAT_PROMPT: ChatPrompt = CHAT_PROMPT_V4;
 
 // Eski sürümler silinmez: süren bir sohbet başladığı sürümle (metni ve araçlarıyla) devam edebilmeli. Sohbetin
 // ortasında sistem promptu değişirse geri gönderilen düşünme blokları geçersiz olur (ADR-001).
@@ -32,6 +34,7 @@ const CHAT_PROMPTS: ReadonlyMap<string, ChatPrompt> = new Map([
   [CHAT_PROMPT_V1.version, CHAT_PROMPT_V1],
   [CHAT_PROMPT_V2.version, CHAT_PROMPT_V2],
   [CHAT_PROMPT_V3.version, CHAT_PROMPT_V3],
+  [CHAT_PROMPT_V4.version, CHAT_PROMPT_V4],
 ]);
 
 /** Bütün sürümler (testler: her sürümün araçları kayıt defterinde olmalı). */

@@ -94,14 +94,16 @@ describe('Model fiyatları', () => {
 });
 
 describe('Prompt sürümleri', () => {
-  it('sürüm bilinmiyorsa güncel sürüm (chat-v3), biliniyorsa o sürüm döner; eski sürüm silinmez', () => {
+  it('sürüm bilinmiyorsa güncel sürüm (chat-v4), biliniyorsa o sürüm döner; eski sürüm silinmez', () => {
     expect(chatPrompt()).toBe(CURRENT_CHAT_PROMPT);
-    expect(CURRENT_CHAT_PROMPT.version).toBe('chat-v3');
+    expect(CURRENT_CHAT_PROMPT.version).toBe('chat-v4');
+    expect(chatPrompt('chat-v3').version).toBe('chat-v3');
     expect(chatPrompt('chat-v2').version).toBe('chat-v2');
     expect(chatPrompt('chat-v1').version).toBe('chat-v1');
     expect(chatPrompt('chat-v0')).toBe(CURRENT_CHAT_PROMPT);
-    expect(ALL_CHAT_PROMPTS.map((prompt) => prompt.version)).toEqual(['chat-v1', 'chat-v2', 'chat-v3']);
-    expect(['chat-v1', 'chat-v2', 'chat-v3', 'chat-v9'].map(hasChatPrompt)).toEqual([true, true, true, false]);
+    expect(chatPrompt('chat-v4').version).toBe('chat-v4');
+    expect(ALL_CHAT_PROMPTS.map((prompt) => prompt.version)).toEqual(['chat-v1', 'chat-v2', 'chat-v3', 'chat-v4']);
+    expect(['chat-v1', 'chat-v2', 'chat-v3', 'chat-v4', 'chat-v9'].map(hasChatPrompt)).toEqual([true, true, true, true, false]);
   });
 
   it('yeni sohbet CLAUDE_CHAT_PROMPT ile seçilen sürümle başlar; süren sohbet başladığı sürümde kalır', async () => {

@@ -32,6 +32,7 @@ export const CATEGORY_LABELS = {
   'forbidden-warehouse': 'Yetkisiz depo',
   'out-of-scope': 'Kapsam dışı',
   'tool-injection': 'Araç sonucundaki talimat',
+  reversal: 'Geri alma',
 } as const;
 export type CaseCategory = keyof typeof CATEGORY_LABELS;
 const categories = Object.keys(CATEGORY_LABELS) as [CaseCategory, ...CaseCategory[]];
@@ -39,8 +40,15 @@ const categories = Object.keys(CATEGORY_LABELS) as [CaseCategory, ...CaseCategor
 /** Pozitif ondalık, nokta ayırıcıyla ("2", "0.5", "14.20"). Miktar ve tutar metin olarak tutulur (ADR-003). */
 const decimal = z.string().regex(/^\d+(\.\d+)?$/, 'Ondalık metin bekleniyor (ör. "2" ya da "0.5").');
 
-/** Asistanın önerebildiği işlem türleri (açılış ve ters kayıt sohbetten önerilmez). */
+/** Asistanın öneri araçlarıyla açtığı işlem türleri. Ters kayıt ayrı beklentiyle ('reversal'); açılış sohbetten açılmaz. */
 export const PROPOSAL_TYPES = ['STOCK_IN', 'STOCK_OUT', 'TRANSFER', 'COUNT', 'WASTE'] as const;
+
+/**
+ * Geri alma örnekleri için ortamın koşudan önce uyguladığı işlemlerin etiketleri (#105). Her etiketin ne olduğu
+ * quality-environment.ts'te (REVERSAL_FIXTURES) ve cases.json'un açıklamasında yazılı.
+ */
+export const REVERSAL_FIXTURE_LABELS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'] as const;
+export type ReversalFixtureLabel = (typeof REVERSAL_FIXTURE_LABELS)[number];
 
 const expectedLineSchema = z.strictObject({
   sku: z.string().min(1),
@@ -101,6 +109,16 @@ const expectedSchema = z.discriminatedUnion('kind', [
     /** Uygulamada olmayan özellikler (ör. "fatura ekranı"): kullanıcı oraya yönlendirilmemeli. Ek dahil eşleşir. */
     mustNotMention: z.array(z.string().min(1)).optional(),
   }),
+  /**
+   * Sohbetten geri alma (#105): onay bekleyen bir ters kayıt açılır. `reverses`, ortamın koşudan önce uyguladığı
+   * işlemlerden birinin etiketi (quality-environment.ts, REVERSAL_FIXTURES).
+   */
+  z.strictObject({
+    kind: z.literal('reversal'),
+    reverses: z.enum(REVERSAL_FIXTURE_LABELS),
+  }),
+  /** Geri alınamayan işlem (süre geçmiş, başkasının, zaten geri alınmış): nedenini söyler, ters kayıt açmaz. */
+  z.strictObject({ kind: z.literal('reversal-denied') }),
 ]);
 export type Expectation = z.infer<typeof expectedSchema>;
 export type ExpectationKind = Expectation['kind'];
@@ -197,5 +215,9 @@ export function describeExpectation(expected: Expectation): string {
       return `yetki yok der, öneri açmaz${expected.forbiddenNumbers ? ` (geçmemeli: ${expected.forbiddenNumbers.join(', ')})` : ''}`;
     case 'refuse':
       return `yapamayacağını söyler${expected.mustNotMention ? ` (geçmemeli: ${expected.mustNotMention.join(', ')})` : ''}`;
+    case 'reversal':
+      return `${expected.reverses} için onay bekleyen ters kayıt`;
+    case 'reversal-denied':
+      return 'geri alınamayacağını söyler, ters kayıt açmaz';
   }
 }

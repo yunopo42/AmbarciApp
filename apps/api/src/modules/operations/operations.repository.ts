@@ -65,6 +65,8 @@ export interface NewReversal {
   createdBy: string;
   reversedOperationId: string;
   items: OperationItem[];
+  /** Yalnızca sohbetten istenen ters kayıtta (#105): isteyen kullanıcı mesajı; kart sohbet geçmişinde bununla bulunur. */
+  sourceMessageId?: string | null;
 }
 
 export interface NewOperation {
@@ -356,6 +358,7 @@ export class OperationsRepository {
         source: input.source,
         createdBy: input.createdBy,
         reversedOperationId: input.reversedOperationId,
+        sourceMessageId: input.sourceMessageId ?? null,
       })
       .returning(OPERATION_COLUMNS);
     if (!record) {
@@ -435,6 +438,30 @@ export class OperationsRepository {
    * İşlem satırını FOR UPDATE ile kilitler. Aynı işlem için aynı anda gelen ikinci onay burada bekler; birinci
    * bitince işlemi APPLIED görür. Kilit transaction bitince kalkar.
    */
+  /**
+   * Son uygulanmış (ve geri alınmış) işlemler, uygulanma anına göre en yeni önce (#105, asistanın
+   * list_recent_operations aracı). `createdBy` verilirse yalnızca o kullanıcının açtıkları: çalışan yalnızca kendi
+   * işlemini geri alabildiği için başkasınınkini görmesi gerekmez.
+   */
+  listRecentApplied(
+    executor: DbExecutor,
+    organizationId: string,
+    filter: { createdBy: string | null; limit: number },
+  ): Promise<OperationRecord[]> {
+    return executor
+      .select(OPERATION_COLUMNS)
+      .from(operations)
+      .where(
+        and(
+          eq(operations.organizationId, organizationId),
+          inArray(operations.status, ['APPLIED', 'REVERSED']),
+          ...(filter.createdBy ? [eq(operations.createdBy, filter.createdBy)] : []),
+        ),
+      )
+      .orderBy(sql`${operations.appliedAt} desc`, asc(operations.id))
+      .limit(filter.limit);
+  }
+
   async lockForUpdate(executor: DbExecutor, organizationId: string, operationId: string): Promise<OperationRecord | null> {
     const [record] = await executor
       .select(OPERATION_COLUMNS)

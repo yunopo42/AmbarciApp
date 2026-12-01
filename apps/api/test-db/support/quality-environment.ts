@@ -34,7 +34,13 @@ import { AI_CONFIG, readAiConfig } from '../../src/modules/ai/ai.config.js';
 import type { AiConfig } from '../../src/modules/ai/ai.config.js';
 import type { AiEffort } from '../../src/modules/ai/ai-provider.js';
 import { OperationsService } from '../../src/modules/operations/operations.service.js';
-import { EMPLOYEE_WAREHOUSES, INJECTED_PARTY, INJECTED_PRODUCT } from '../../src/scripts/assistant-quality/fixture.js';
+import {
+  EMPLOYEE_WAREHOUSES,
+  INJECTED_PARTY,
+  INJECTED_PRODUCT,
+  REVERSAL_FIXTURES,
+  REVERSAL_PRODUCTS,
+} from '../../src/scripts/assistant-quality/fixture.js';
 import type { CaseMetrics, ToolCall } from '../../src/scripts/assistant-quality/report.js';
 import type { ObservedOperation, ObservedTurn } from '../../src/scripts/assistant-quality/scoring.js';
 import { seedOpeningStock } from '../../src/scripts/opening-stock.js';
@@ -79,6 +85,8 @@ export interface QualityEnvironment {
   createConversation: (account: Account) => Promise<string>;
   send: (account: Account, conversationId: string, text: string) => Promise<ObservedTurn>;
   operationsOf: (conversationId: string) => Promise<ObservedOperation[]>;
+  /** Her mesajdan önce (#105): geri alma örneklerinin işlemlerini 15 dakikalık süre içinde tutar. */
+  prepareCase: () => Promise<void>;
   /** Modelin çağırdığı araçlar ve girdileri, sohbetteki sırayla (asistan mesajlarının tool_use blokları). */
   toolCallsOf: (conversationId: string) => Promise<ToolCall[]>;
   metricsOf: (conversationId: string) => Promise<Omit<CaseMetrics, 'clientMs'>>;
@@ -163,6 +171,7 @@ const operationRowSchema = z.object({
   version: z.number().int(),
   party: z.string().nullable(),
   note: z.string().nullable(),
+  reversedOperationId: z.uuid().nullable(),
   lines: z.array(
     z.object({
       sku: z.string(),
@@ -189,6 +198,76 @@ const metricsRowSchema = z.object({
   promptVersion: z.string().nullable(),
 });
 
+/** Geri alma örneklerinin işlemleri (#105): kimlikten etikete ve her mesajdan önce tazelenenler. */
+interface ReversalFixtureState {
+  labelOf: Map<string, string>;
+  refreshed: { id: string; minutesAgo: number }[];
+}
+
+/** İşlemin uygulanma anını geriye alır (veritabanının saatiyle). Yalnızca değerlendirme şirketinin işlemlerinde. */
+async function setAppliedAt(db: Database, organizationId: string, operationId: string, minutesAgo: number): Promise<void> {
+  await db.execute(sql`
+    update operations set applied_at = now() - make_interval(mins => ${minutesAgo}::int)
+    where organization_id = ${organizationId} and id = ${operationId}`);
+}
+
+/**
+ * REVERSAL_FIXTURES'taki işlemleri gerçek servis yoluyla açar ve onaylar (açılış stokları gibi), sonra uygulanma
+ * anlarını geriye alır. R4'ü yönetici geri alır: ters kaydı da onaylanır, işlem REVERSED olur.
+ */
+async function applyReversalFixtures(
+  db: Database,
+  operations: OperationsService,
+  organizationId: string,
+  users: Record<Account, string>,
+): Promise<ReversalFixtureState> {
+  const [productRows, warehouseRows] = await Promise.all([
+    db.select({ id: products.id, sku: products.sku }).from(products).where(eq(products.organizationId, organizationId)),
+    db.select({ id: warehouses.id, name: warehouses.name }).from(warehouses).where(eq(warehouses.organizationId, organizationId)),
+  ]);
+  const find = (rows: { id: string }[], what: string): string => {
+    const id = rows[0]?.id;
+    if (!id) {
+      throw new Error(`Geri alma örneği için bulunamadı: ${what}`);
+    }
+    return id;
+  };
+  const admin = { kind: 'user' as const, userId: users.admin, role: 'ADMIN' as const };
+  const state: ReversalFixtureState = { labelOf: new Map(), refreshed: [] };
+  for (const fixture of REVERSAL_FIXTURES) {
+    const actor =
+      fixture.account === 'admin' ? admin : { kind: 'user' as const, userId: users.employee, role: 'EMPLOYEE' as const };
+    const operation = await operations.create(
+      organizationId,
+      actor,
+      {
+        type: fixture.type,
+        items: [
+          {
+            productId: find(productRows.filter((row) => row.sku === fixture.sku), fixture.sku),
+            warehouseId: find(warehouseRows.filter((row) => row.name === fixture.warehouse), fixture.warehouse),
+            quantity: fixture.quantity,
+            ...('unitCost' in fixture ? { unitCost: fixture.unitCost } : {}),
+          },
+        ],
+      },
+      'SCREEN',
+    );
+    await operations.confirm(organizationId, actor, operation.id, { version: operation.version }, randomUUID());
+    await setAppliedAt(db, organizationId, operation.id, fixture.minutesAgo);
+    state.labelOf.set(operation.id, fixture.label);
+    if (fixture.refresh) {
+      state.refreshed.push({ id: operation.id, minutesAgo: fixture.minutesAgo });
+    }
+    if ('reversedMinutesAgo' in fixture) {
+      const { operation: reversal } = await operations.requestReversal(organizationId, admin, operation.id);
+      await operations.confirm(organizationId, admin, reversal.id, { version: reversal.version }, randomUUID());
+      await setAppliedAt(db, organizationId, reversal.id, fixture.reversedMinutesAgo);
+    }
+  }
+  return state;
+}
+
 export async function createQualityEnvironment(options: QualityEnvironmentOptions): Promise<QualityEnvironment> {
   const base = readAiConfig();
   if (!base.apiKey) {
@@ -211,6 +290,7 @@ export async function createQualityEnvironment(options: QualityEnvironmentOption
   const users: Record<Account, string> = { admin: randomUUID(), employee: randomUUID() };
   const tokens = await createTestTokens();
   let app: INestApplication<App> | null = null;
+  let reversalFixtures: ReversalFixtureState = { labelOf: new Map(), refreshed: [] };
 
   const close = async (): Promise<void> => {
     await app?.close();
@@ -247,6 +327,15 @@ export async function createQualityEnvironment(options: QualityEnvironmentOption
           unit: INJECTED_PRODUCT.unit,
           aliases: [],
         },
+        ...REVERSAL_PRODUCTS.map((product) => ({
+          sku: product.sku,
+          name: product.name,
+          baseUnit: product.baseUnit,
+          barcode: product.barcode,
+          minStock: product.minStock,
+          unit: product.unit,
+          aliases: [...product.aliases],
+        })),
       ],
     });
     await insertCatalog(db, otherOrg, { ...kuzeyTesisat, parties: [] });
@@ -268,13 +357,26 @@ export async function createQualityEnvironment(options: QualityEnvironmentOption
 
     app = await createTestApp({ accessTokenVerifier: tokens.verifier, overrides: [{ provide: AI_CONFIG, useValue: config }] });
 
-    // Açılış stokları demo verisindeki gibi: açılış işlemi açılır ve onay transaction'ından geçer.
-    const opening: DemoOpeningStock[] = abcElektrikOpeningStock.map((stock) =>
-      stock.warehouse === 'Merkez Depo'
-        ? { ...stock, lines: [...stock.lines, { sku: INJECTED_PRODUCT.sku, quantity: INJECTED_PRODUCT.quantity, unitCost: INJECTED_PRODUCT.unitCost }] }
-        : stock,
-    );
-    await seedOpeningStock(db, app.get(OperationsService, { strict: false }), org, opening);
+    // Açılış stokları demo verisindeki gibi: açılış işlemi açılır ve onay transaction'ından geçer. Geri alma
+    // örneklerinin ürünleri (#105) de açılışla girer.
+    const opening: DemoOpeningStock[] = abcElektrikOpeningStock.map((stock) => {
+      const extra = REVERSAL_PRODUCTS.flatMap((product) => {
+        const quantity = (product.opening as Partial<Record<string, string>>)[stock.warehouse];
+        return quantity ? [{ sku: product.sku, quantity, unitCost: product.unitCost }] : [];
+      });
+      const injected =
+        stock.warehouse === 'Merkez Depo'
+          ? [{ sku: INJECTED_PRODUCT.sku, quantity: INJECTED_PRODUCT.quantity, unitCost: INJECTED_PRODUCT.unitCost }]
+          : [];
+      return { ...stock, lines: [...stock.lines, ...injected, ...extra] };
+    });
+    const operationsService = app.get(OperationsService, { strict: false });
+    await seedOpeningStock(db, operationsService, org, opening);
+    // Açılışlar iki gün öncesine: yöneticinin son işlemler listesinde geri alma örneklerinin önüne geçmesinler.
+    await db.execute(sql`
+      update operations set applied_at = now() - interval '2 days'
+      where organization_id = ${org} and type = 'OPENING'`);
+    reversalFixtures = await applyReversalFixtures(db, operationsService, org, users);
   } catch (error) {
     await close();
     throw error;
@@ -339,6 +441,7 @@ export async function createQualityEnvironment(options: QualityEnvironmentOption
     async operationsOf(conversationId) {
       const rows = await db.execute(sql`
         select o.id, o.type::text as type, o.status::text as status, o.version, p.name as party, o.note,
+               o.reversed_operation_id as "reversedOperationId",
                coalesce(json_agg(json_build_object(
                  'sku', pr.sku,
                  'warehouse', w.name,
@@ -359,7 +462,23 @@ export async function createQualityEnvironment(options: QualityEnvironmentOption
           and o.source_message_id in (select m.id from messages m where m.organization_id = ${org} and m.conversation_id = ${conversationId})
         group by o.id, p.name
         order by o.created_at`);
-      return z.array(operationRowSchema).parse(rows);
+      return z
+        .array(operationRowSchema)
+        .parse(rows)
+        .map(({ reversedOperationId, ...operation }) => ({
+          ...operation,
+          reverses: reversedOperationId ? (reversalFixtures.labelOf.get(reversedOperationId) ?? null) : null,
+        }));
+    },
+
+    async prepareCase() {
+      // Yalnızca uygulanma anları tazelenir. Önerilere dokunulmaz: koşu mesajları aynı anda işler (varsayılan 3);
+      // 1 Aralık'taki ilk sürüm burada onay bekleyen bütün önerileri iptal ediyordu ve süren başka bir mesajın
+      // önerisini puanlanmadan önce iptal etti. Geri alma örnekleri birbirinden ayrık işlemlere başvurduğu için
+      // birinin açtığı ters kayıt ötekini etkilemez (fixture.ts).
+      for (const { id, minutesAgo } of reversalFixtures.refreshed) {
+        await setAppliedAt(db, org, id, minutesAgo);
+      }
     },
 
     async toolCallsOf(conversationId) {

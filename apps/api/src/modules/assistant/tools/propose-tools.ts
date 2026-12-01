@@ -288,7 +288,7 @@ function shortage(line: OperationPreviewLine): Record<string, string> {
 }
 
 /** Öneri aracının modele dönen sonucu (anahtarlar modele dönük olduğu için snake_case). */
-interface ProposalSummary {
+export interface ProposalSummary {
   operation_id: string;
   version: number;
   [key: string]: unknown;
@@ -298,7 +298,7 @@ interface ProposalSummary {
  * Modele dönen özet: kartta görünecek bilgiler (önizleme ucuyla aynı hesap, SQL'de). İç kimlik yalnızca
  * operation_id'dir (düzenleme için); ürün ve depo adlarıyla verilir.
  */
-function summarize(preview: OperationPreview, { reused = false }: { reused?: boolean } = {}): ProposalSummary {
+export function summarize(preview: OperationPreview, { reused = false }: { reused?: boolean } = {}): ProposalSummary {
   const lines = preview.lines.map((line) => {
     const entered = amount(line.quantity, line.unit ?? line.baseUnit);
     // Yalnızca stoğu azalan depo yetmeyebilir (çıkış, fire, transferin çıkış deposu); giriş ve sayım her zaman yeter.
