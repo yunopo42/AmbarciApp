@@ -51,5 +51,7 @@ import { ToolRegistry } from './tools/registry.js';
     ConversationsRepository,
     ConversationsService,
   ],
+  // Bildirimler (#106): hatırlatmaya dokununca açılacak sohbet.
+  exports: [ConversationsService],
 })
 export class AssistantModule {}

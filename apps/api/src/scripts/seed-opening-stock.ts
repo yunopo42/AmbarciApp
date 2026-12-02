@@ -17,6 +17,8 @@ const envFile = fileURLToPath(new URL('../../../../.env', import.meta.url));
 if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
 }
+// Betik outbox worker'ını ve pg-boss'u açmaz (#106): açılış işlemlerinin olaylarını çalışan API işler.
+process.env.WORKER_ENABLED = 'false';
 
 const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
 try {

@@ -11,6 +11,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { ApiProvider } from '@/api/api-provider';
 import { OrganizationProvider } from '@/api/organization-provider';
 import { AuthProvider, useAuth } from '@/auth/auth-provider';
+import { PushRegistration } from '@/notifications/push-registration';
 import { colors, fonts, typography } from '@/theme';
 
 // Ekran başlıkları da tasarım değerleriyle: card zemin, title-md, primary geri düğmesi, canvas sayfa zemini.
@@ -65,9 +66,13 @@ function RootStack(): JSX.Element {
     return stack;
   }
   // API istemcisi ve önbelleği kullanıcıya bağlı: başka hesapla girilince baştan kurulur, önceki veri görünmez.
+  // Bildirim kaydı (#106) aktif şirketin istemcisiyle çalışır; şirket değişince o da baştan kurulur.
   return (
     <ApiProvider key={session.user.id}>
-      <OrganizationProvider>{stack}</OrganizationProvider>
+      <OrganizationProvider>
+        {stack}
+        <PushRegistration />
+      </OrganizationProvider>
     </ApiProvider>
   );
 }

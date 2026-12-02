@@ -112,12 +112,12 @@ describe("Onay transaction'ı gecikmesi (yerel)", () => {
     console.log(`Kaydedildi: ${writeReport(repoRoot, report)}`);
 
     // Transaction başına sorgu sayısı: BEGIN + işlemi kilitle + kalemler + yetki + birim çevrimi + stok satırlarını
-    // aç + kilitle + hareket başına 1 + APPLIED + denetim + outbox + COMMIT. Transaction'a sorgu eklenirse burası
-    // değişir ve gecikme hesabı yeniden yapılmalıdır.
+    // aç + kilitle + hareket başına 1 + APPLIED + denetim + stok değişimi (önce/sonra, #106) + outbox + COMMIT.
+    // Transaction'a sorgu eklenirse burası değişir ve gecikme hesabı yeniden yapılmalıdır.
     expect(results.map((result) => [result.scenario, result.statements])).toEqual([
-      ['1 kalem giriş', 12],
-      ['5 kalem giriş', 16],
-      ['1 kalem transfer', 13],
+      ['1 kalem giriş', 13],
+      ['5 kalem giriş', 17],
+      ['1 kalem transfer', 14],
     ]);
   });
 });

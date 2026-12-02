@@ -7,6 +7,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { OperationsModule } from './modules/operations/operations.module.js';
 import { OrganizationsModule } from './modules/organizations/organizations.module.js';
 import { ProductImportModule } from './modules/product-import/product-import.module.js';
@@ -25,6 +26,7 @@ import { StockModule } from './modules/stock/stock.module.js';
     ProductImportModule,
     AssistantModule,
     DocumentsModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

@@ -4,21 +4,31 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { useApi } from '@/api/api-provider';
 import { useOrganizations } from '@/api/organization-provider';
 import { useAuth } from '@/auth/auth-provider';
 import { AppText } from '@/components/app-text';
 import { Button, Card } from '@/components/ui';
+import { storedPushToken, storePushToken } from '@/notifications/push';
 import { colors, radius, spacing, touchTarget } from '@/theme';
 
 /** Hesap: giriş yapan kullanıcı, aktif şirket seçimi (birden fazla şirket varsa) ve çıkış. */
 export default function AccountScreen(): JSX.Element {
   const router = useRouter();
   const { session, signOut } = useAuth();
+  const { client } = useApi();
   const { organizations, active, selectOrganization } = useOrganizations();
   const [pending, setPending] = useState(false);
 
   async function handleSignOut(): Promise<void> {
     setPending(true);
+    // Bu telefona artık bu hesabın bildirimi gelmesin (#106). Ağ yoksa kayıt kalır; aynı telefonda başka biri giriş
+    // yapınca kayıt ona geçer.
+    const token = await storedPushToken();
+    if (token) {
+      await client.DELETE('/v1/notifications/push-token', { body: { token } }).catch(() => undefined);
+      await storePushToken(null);
+    }
     await signOut();
     // Çıkıştan sonra giriş ekranına geçişi _layout.tsx'teki korumalı yığın yapar.
   }

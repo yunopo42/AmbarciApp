@@ -14,6 +14,9 @@ export default defineConfig({
     hookTimeout: 60_000,
     env: {
       SUPABASE_URL: 'https://test-project.supabase.co',
+      // Outbox worker'ı ve pg-boss testlerde açılmaz (#106): testler canlı Supabase'i kullanır, açık bir worker başka
+      // şirketlerin olaylarını işleyip gerçek bildirim gönderebilirdi. Testler worker'ı kendi şirketleriyle çağırır.
+      WORKER_ENABLED: 'false',
     },
   },
 });

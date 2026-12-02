@@ -17,6 +17,8 @@ export const colors = {
   border: '#E2E8F0',
   borderStrong: '#CBD5E1',
   divider: '#F1F5F9',
+  // Pencere açıkken arkadaki sayfanın karartması: text rengi %40 saydam (docs/tasarim.md, overlay).
+  overlay: 'rgba(11, 28, 48, 0.4)',
 
   // Durum renkleri: metin, dolgu (nokta, grafik), zemin (soft), kenarlık
   pending: '#D97706',

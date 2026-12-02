@@ -44,14 +44,17 @@ export interface StockFixture {
   /** Şirkete yeni bir üye ekler (kullanıcı kimliğini döner); close() onu da siler. */
   addMember: (role: 'ADMIN' | 'EMPLOYEE') => Promise<string>;
   /** Verilen kullanıcı adına (varsayılan: yönetici) şirkete bağlı istek. Senkron, bkz. confirm. */
-  call: (method: 'get' | 'post' | 'put', path: string, userId?: string) => request.Test;
+  call: (method: 'get' | 'post' | 'put' | 'delete', path: string, userId?: string) => request.Test;
   open: (type: string, items: Item[]) => Promise<Operation>;
   /** Senkron: supertest isteği "thenable"dır; await edilirse .expect() çağrılmadan gönderilir. */
   confirm: (operation: Operation, key?: string) => request.Test;
   apply: (type: string, items: Item[]) => Promise<ConfirmOperationResult>;
   stockOf: (warehouseId: string, productId: string) => Promise<{ quantity: string; averageCost: string } | null>;
   statusOf: (operationId: string) => Promise<string | undefined>;
-  /** Bir işlemin yazılmış hareket, denetim (operation.applied) ve outbox kayıtlarının sayısı. */
+  /**
+   * Bir işlemin yazılmış hareket, denetim (operation.applied) ve outbox (operation.applied) kayıtlarının sayısı.
+   * Sohbet önerisinin açılışta yazdığı operation.proposed olayı (#106) sayılmaz: o stok değişikliği değildir.
+   */
   writtenFor: (operationId: string) => Promise<{ movements: number; audits: number; events: number }>;
   close: () => Promise<void>;
 }
@@ -82,7 +85,7 @@ export async function createStockFixture(options: StockFixtureOptions): Promise<
   const app = await createTestApp({ accessTokenVerifier: tokens.verifier, overrides: options.overrides });
 
   const tokenOf = new Map<string, string>([[admin, token]]);
-  const call = (method: 'get' | 'post' | 'put', path: string, userId: string = admin): request.Test => {
+  const call = (method: 'get' | 'post' | 'put' | 'delete', path: string, userId: string = admin): request.Test => {
     const agent = request(app.getHttpServer());
     return agent[method](path).set('Authorization', `Bearer ${tokenOf.get(userId) ?? ''}`).set(ORGANIZATION_HEADER, org);
   };
@@ -138,7 +141,8 @@ export async function createStockFixture(options: StockFixtureOptions): Promise<
         select (select count(*)::int from inventory_movements where operation_id = ${operationId}) as movements,
                (select count(*)::int from audit_logs
                 where entity_id = ${operationId} and action = 'operation.applied') as audits,
-               (select count(*)::int from outbox_events where payload->>'operationId' = ${operationId}) as events`);
+               (select count(*)::int from outbox_events
+                where payload->>'operationId' = ${operationId} and event_type = 'operation.applied') as events`);
       return row ?? { movements: -1, audits: -1, events: -1 };
     },
     async close() {
@@ -159,6 +163,8 @@ export async function createStockFixture(options: StockFixtureOptions): Promise<
         'products',
         'parties',
         'user_warehouse_access',
+        // Bildirim token'ları (#106): üyeliğe bağlı, üyelikten önce.
+        'push_tokens',
         'organization_users',
         'warehouses',
       ]) {

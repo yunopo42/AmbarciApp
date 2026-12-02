@@ -12,6 +12,7 @@ import type {
   MovementFilter,
   PreviewedEffect,
   ProductWarehouseStockRow,
+  StockChange,
   StockLevelRow,
 } from './stock-ledger.repository.js';
 import { reversalEffectsOf, stockEffectsOf } from './stock-preview.js';
@@ -70,6 +71,11 @@ export class InventoryService {
   /** İşlemin yazılmış hareketleri, kalem ve yazılma sırasıyla (ters kaydın kaynağı, #78). */
   listMovements(executor: DbExecutor, organizationId: string, operationId: string): Promise<Movement[]> {
     return this.ledger.listByOperation(executor, organizationId, operationId);
+  }
+
+  /** İşlemin depo-ürün başına önceki ve sonraki miktarı (#106, kritik stok kontrolünün girdisi). */
+  stockChangesOf(executor: DbExecutor, organizationId: string, operationId: string): Promise<StockChange[]> {
+    return this.ledger.stockChangesOf(executor, organizationId, operationId);
   }
 
   stockLevels(

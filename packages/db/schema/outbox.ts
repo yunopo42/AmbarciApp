@@ -5,9 +5,10 @@ import { createdAtOnly } from './common.ts';
 import { organizations } from './organizations.ts';
 
 /**
- * Outbox: stok transaction'ıyla aynı anda yazılan olaylar (ör. operation.applied). Bildirim, kritik stok
- * kontrolü gibi yan etkileri bu tabloyu okuyan worker yapar (5–6. hafta); stok kodu doğrudan bildirim
- * göndermez. Olay yalnızca transaction başarılı olursa vardır; transaction geri alınırsa olay da yazılmamış olur.
+ * Outbox: stok transaction'ıyla aynı anda yazılan olaylar (operation.applied, operation.proposed). Bildirim, kritik
+ * stok kontrolü gibi yan etkileri bu tabloyu okuyan worker yapar (#106, apps/api/.../notifications/outbox-worker.ts);
+ * stok kodu doğrudan bildirim göndermez. Olay yalnızca transaction başarılı olursa vardır; transaction geri alınırsa
+ * olay da yazılmamış olur.
  *
  * İstemcilere tamamen kapalıdır: okuma politikası yoktur, okuma yetkisi de 0004 migration'ında geri alınır.
  */
@@ -25,6 +26,9 @@ export const outboxEvents = pgTable(
     processedAt: timestamp('processed_at', { withTimezone: true }),
     attempts: integer('attempts').notNull().default(0),
     lastError: text('last_error'),
+    // Olayın en erken işlenebileceği an (#106). Yazılınca hemen; hata olursa worker bir sonraki denemeyi ileri atar
+    // (artan bekleme). Böylece hata veren olay her turda yeniden denenip tekrar hakkını hemen tüketmez.
+    availableAt: timestamp('available_at', { withTimezone: true }).notNull().defaultNow(),
     ...createdAtOnly,
   },
   (t) => [

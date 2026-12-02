@@ -10,6 +10,8 @@ export default defineConfig({
     hookTimeout: 600_000,
     env: {
       SUPABASE_URL: 'https://test-project.supabase.co',
+      // Değerlendirmede outbox worker'ı ve pg-boss açılmaz (#106): koşu gerçek bildirim göndermemeli.
+      WORKER_ENABLED: 'false',
     },
   },
 });

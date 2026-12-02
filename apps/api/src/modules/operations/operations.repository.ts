@@ -13,6 +13,16 @@ import { Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
+/** Onay bekleyen sohbet önerisi (#106, hatırlatma). */
+export interface PendingChatProposal {
+  id: string;
+  type: OperationType;
+  createdBy: string | null;
+  sourceMessageId: string | null;
+  /** Onaylanabileceği son an (son değişiklik + 30 dakika). */
+  expiresAt: Date;
+}
+
 /** İşlem satırı (kalemsiz); onay sırasında FOR UPDATE ile okunur. */
 export interface OperationRecord {
   id: string;
@@ -420,6 +430,38 @@ export class OperationsRepository {
       .where(and(eq(operations.organizationId, organizationId), eq(operations.id, operationId)))
       .limit(1);
     return record ?? null;
+  }
+
+  /**
+   * Hatırlatma için (#106): işlem hâlâ onay bekleyen ve süresi dolmamış bir sohbet önerisiyse açan kişi, tür ve
+   * isteyen mesaj; değilse (onaylanmış, iptal edilmiş, süresi dolmuş) null. Süre aşımı EXPIRED ifadesiyle, veritabanının
+   * saatiyle hesaplanır.
+   */
+  async findPendingChatProposal(
+    executor: DbExecutor,
+    organizationId: string,
+    operationId: string,
+  ): Promise<PendingChatProposal | null> {
+    const [row] = await executor
+      .select({
+        id: operations.id,
+        type: operations.type,
+        createdBy: operations.createdBy,
+        sourceMessageId: operations.sourceMessageId,
+        expiresAt: sql<Date>`${operations.updatedAt} + ${TTL}`.mapWith(operations.updatedAt),
+      })
+      .from(operations)
+      .where(
+        and(
+          eq(operations.organizationId, organizationId),
+          eq(operations.id, operationId),
+          eq(operations.source, 'CHAT'),
+          eq(operations.status, 'PENDING_CONFIRMATION'),
+          sql`not ${EXPIRED}`,
+        ),
+      )
+      .limit(1);
+    return row ?? null;
   }
 
   async findById(executor: DbExecutor, organizationId: string, operationId: string): Promise<Operation | null> {

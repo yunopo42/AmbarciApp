@@ -28,6 +28,7 @@
     "@nestjs/swagger": "^12.0.2",
     "drizzle-orm": "catalog:",
     "jose": "^6.2.12",
+    "pg-boss": "^12.40.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "catalog:"

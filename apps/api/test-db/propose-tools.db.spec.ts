@@ -68,7 +68,8 @@ describe('Asistanın öneri araçları (gerçek veritabanı)', () => {
     const [row] = await fx.db.execute<{ operations: number; movements: number; events: number; inventoryRows: number }>(sql`
       select (select count(*)::int from operations where organization_id = ${fx.org}) as operations,
              (select count(*)::int from inventory_movements where organization_id = ${fx.org}) as movements,
-             (select count(*)::int from outbox_events where organization_id = ${fx.org}) as events,
+             (select count(*)::int from outbox_events
+              where organization_id = ${fx.org} and event_type = 'operation.applied') as events,
              (select count(*)::int from inventory where organization_id = ${fx.org}) as "inventoryRows"`);
     if (!row) {
       throw new Error('Sayım okunamadı.');
@@ -154,6 +155,10 @@ describe('Asistanın öneri araçları (gerçek veritabanı)', () => {
     const [audit] = await fx.db.execute<{ source: string }>(sql`
       select source from audit_logs where entity_id = ${proposal.operation_id} and action = 'operation.created'`);
     expect(audit?.source).toBe('CHAT');
+    // Hatırlatma için (#106): önerinin transaction'ında tek bir operation.proposed olayı.
+    const proposed = await fx.db.execute<{ payload: unknown }>(sql`
+      select payload from outbox_events where event_type = 'operation.proposed' and payload->>'operationId' = ${proposal.operation_id}`);
+    expect(proposed).toEqual([{ payload: { operationId: proposal.operation_id, type: 'STOCK_OUT' } }]);
   });
 
   it('stok yalnızca kartın onayıyla değişir, bir kez: aynı anahtarla tekrar gelen onay stoğu yeniden değiştirmez', async () => {
