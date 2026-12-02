@@ -143,6 +143,21 @@ export class OrganizationsRepository {
   }
 
   /** Üyeler, e-postaları (Supabase Auth) ve depo yetkileri. */
+  /** Şirketin aktif üyelerinin kullanıcı kimlikleri; rol verilirse yalnızca o roldekiler (#106, bildirim alıcıları). */
+  async activeMemberUserIds(organizationId: string, role?: OrganizationRole): Promise<string[]> {
+    const rows = await this.db
+      .select({ userId: organizationUsers.userId })
+      .from(organizationUsers)
+      .where(
+        and(
+          eq(organizationUsers.organizationId, organizationId),
+          eq(organizationUsers.isActive, true),
+          role ? eq(organizationUsers.role, role) : undefined,
+        ),
+      );
+    return rows.map((row) => row.userId);
+  }
+
   async listMembers(organizationId: string): Promise<Member[]> {
     const rows = await this.db
       .select({

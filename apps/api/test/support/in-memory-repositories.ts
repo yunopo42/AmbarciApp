@@ -75,6 +75,11 @@ export function inMemoryOrganizationsRepository(store: InMemoryStore): Organizat
       const row = membershipOf(userId, organizationId);
       return row?.isActive ? { id: row.id, role: row.role } : null;
     },
+    async activeMemberUserIds(organizationId, role) {
+      return store.memberships
+        .filter((row) => row.organizationId === organizationId && row.isActive && (!role || row.role === role))
+        .map((row) => row.userId);
+    },
     async createWithAdmin(name, userId): Promise<OrganizationMembership> {
       const id = store.addOrganization(name);
       store.addMember(id, userId, 'ADMIN');

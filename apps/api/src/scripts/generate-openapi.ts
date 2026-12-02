@@ -14,6 +14,8 @@ import { configureApp, createOpenApiDocument } from '../app.setup.js';
 
 process.env.DATABASE_URL = 'postgresql://openapi:openapi@127.0.0.1:1/openapi';
 process.env.SUPABASE_URL = 'https://openapi.invalid';
+// Outbox worker'ı ve pg-boss açılmaz (#106).
+process.env.WORKER_ENABLED = 'false';
 delete process.env.WEB_ORIGIN;
 
 // Derlenmiş dosya apps/api/dist/scripts/ altında çalışır; dört üst klasör depo köküdür.

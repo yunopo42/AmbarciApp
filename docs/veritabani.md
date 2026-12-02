@@ -38,7 +38,28 @@ Bu belge `packages/db` altındaki şemanın ve RLS politikalarının neden böyl
 | `messages` | Sohbetin mesajları: sıra, rol, Claude'un içerik blokları, istemci kimliği, cevap durumu | (sohbet, sıra) ve (sohbet, `client_message_id`) benzersiz; içerik boş olmayan blok dizisi |
 | `ai_runs` | Her model çağrısı: model, prompt sürümü, effort, araçlar, token ve önbellek sayıları, süre, maliyet | Yalnızca yönetici okur; hesap silinince kişi ve mesaj bağlantısı boşalır, kayıt kalır |
 
-Belge ve `push_tokens` tabloları ilgili haftalarda yeni migration'larla eklenir.
+7. haftada bildirim tablosu eklendi (#106, `0009_push_tokens.sql`; akış: [bildirimler.md](bildirimler.md)):
+
+| Tablo | Ne tutar | Öne çıkan kurallar |
+| --- | --- | --- |
+| `push_tokens` | Telefonun Expo bildirim token'ı, şirket üyeliğine bağlı | (şirket, token) benzersiz; yalnızca sahibi okur; üyelik silinince silinir |
+
+Aynı migration `outbox_events`'e `available_at` kolonunu ekler: worker hata veren olayı artan beklemeyle yeniden dener.
+
+**Token neye bağlı: şirket üyeliğine (karar, 1 Aralık).** Satırda `organization_id` ve `user_id` var; ikisi birlikte
+`organization_users (organization_id, user_id)`'ye bileşik yabancı anahtarla bağlı (`on delete cascade`).
+
+- **Neden üyelik, kullanıcı değil:** bildirimler şirkete özel (kritik stok o şirketin yöneticilerine gider) ve her
+  tabloda `organization_id` kuralı (karar 3) bunu ister. Uygulama token'ı aktif şirket için kaydeder; birden fazla
+  şirketi olan kullanıcı her şirket için ayrı satır alır.
+- Üyelik pasife alınınca (kişi şirketten çıkarıldı) gönderimde süzülür, o şirketin bildirimi ona gitmez. Hesap
+  silinince (KVKK) üyelikle birlikte token da silinir.
+- Aynı telefonda aynı şirkette başka biri giriş yaparsa satır yeni kullanıcıya geçer; önceki kullanıcının bildirimi
+  o telefona gitmez. Çıkışta uygulama token'ı siler.
+- Alternatif "kullanıcıya bağla" seçeneğinde tabloda `organization_id` olmazdı ve her gönderimde üyelik ayrıca
+  süzülmek zorunda kalırdı.
+
+Belge tablosu yok: irsaliye fotoğrafı saklanmıyor (#104).
 
 ## Tasarım kararları
 
@@ -121,7 +142,7 @@ operations → APPLIED
 
 11. **Denetim kaydını yalnızca yönetici okur.** `audit_logs` için `adminCanRead` politikası kullanılır (davet kodlarındaki gibi). `details` alanına kişisel veri (telefon, e-posta, VKN/TCKN) ve mesaj içeriği yazılmaz. `action` alanı `nesne.eylem` biçimindedir (`operation.applied`); biçim CHECK ile denetlenir.
 
-12. **Outbox istemcilere tamamen kapalı.** `outbox_events` için hiç okuma politikası yok, ayrıca `0004_outbox_grants.sql` ile anon ve authenticated rollerinin bütün yetkileri geri alındı. Politika yanlışlıkla eklense bile istemci tabloyu okuyamaz. Olayları API'nin içindeki worker okur (5–6. hafta). Bekleyen olaylar için kısmi indeks (`WHERE processed_at IS NULL`) var; işlenmiş olaylar indekse girmez. Supabase'in güvenlik denetimi bu tablo için "RLS açık ama politika yok" bilgisini (INFO) verir; bu bilinçli bir tercih.
+12. **Outbox istemcilere tamamen kapalı.** `outbox_events` için hiç okuma politikası yok, ayrıca `0004_outbox_grants.sql` ile anon ve authenticated rollerinin bütün yetkileri geri alındı. Politika yanlışlıkla eklense bile istemci tabloyu okuyamaz. Olayları API'nin içindeki worker okur (7. hafta, #106; [bildirimler.md](bildirimler.md)). Bekleyen olaylar için kısmi indeks (`WHERE processed_at IS NULL`) var; işlenmiş olaylar indekse girmez. Supabase'in güvenlik denetimi bu tablo için "RLS açık ama politika yok" bilgisini (INFO) verir; bu bilinçli bir tercih.
 
 13. **"Yalnızca eklenir" kuralı nasıl korunuyor?** Hareket ve denetim kayıtları güncellenmez, silinmez. İstemcilerin bu tablolara yazma yetkisi yok (testle doğrulandı); API'de de güncelleme ya da silme yolu yazılmayacak. Veritabanında bir tetikleyiciyle (trigger) güncelleme ve silmeyi tamamen engellemek de düşünüldü. Ama gerçek veritabanı testleri kendi verisini siliyor, KVKK hesap silme akışı (7. hafta) da kayıt silebilir; tetikleyici bu ikisini karmaşıklaştırırdı. Bu yüzden şimdilik eklenmedi; gerekirse ayrı bir migration'la eklenebilir.
 
@@ -242,6 +263,10 @@ Asistanın ürün arama aracı (`search_products`, #56) için. Sahada ürün ad�
 | `0006_conversations_and_ai_runs.sql` | 3 enum, asistanın 3 tablosu, kısıtlar, indeksler, 3 okuma politikası; ürün adı ve alternatif ad trigram indeksleri | `drizzle-kit generate` (bir yabancı anahtar elle düzeltildi, aşağıda) |
 | `0007_operation_source_message.sql` | `operations.source_message_id`, mesaja bileşik yabancı anahtar, indeks, CHECK (#74) | `drizzle-kit generate` (yabancı anahtar elle düzeltildi, aşağıda) |
 | `0008_reversal_partial_unique.sql` | Ters kaydın tekillik kısıtı kısmi benzersiz indekse çevrildi: iptal edilen ya da süresi dolan ters kayıttan sonra işlem yeniden geri alınabilir (#78; Stok defteri tabloları, karar 6) | `drizzle-kit generate` |
+| `0009_push_tokens.sql` | `push_tokens` tablosu (üyeliğe bileşik yabancı anahtar, okuma politikası), `outbox_events.available_at` (#106) | `drizzle-kit generate` (başa açıklama yorumu eklendi) |
+
+pg-boss'un tabloları (`pgboss` şeması) bu migration'larda değildir: şemayı pg-boss uygulama ilk açılırken kendisi kurar
+ve sürüm yükseltmelerini kendisi yapar ([bildirimler.md](bildirimler.md)).
 
 Sıra önemlidir: politikalar fonksiyonları, fonksiyonlar da tabloları kullanır. RLS ilk migration'da açılır; politikalar gelene kadar tablolar herkese kapalıdır, açık kalmaz.
 
@@ -322,6 +347,11 @@ Supabase projesi eu-west-1 (İrlanda), API Render'da Frankfurt'tadır (20 Ekim k
 | 1 kalem giriş | 12 |
 | 5 kalem giriş | 16 |
 | 1 kalem transfer (iki hareket) | 13 |
+
+**#106'dan beri bir sorgu fazla (13, 17, 14):** outbox olayına depo-ürün başına önceki ve sonraki miktar yazılır;
+bu miktarlar hareketlerden SQL'le okunur ([bildirimler.md](bildirimler.md)). Aşağıdaki ölçümler bu değişiklikten
+öncedir; gecikme yeniden ölçülmedi. Etkisi bir gidiş-dönüştür: aşağıdaki "sorguları birleştirmek" tahminine göre
+Render'dan sorgu başına yaklaşık 20–25 ms kilit süresi.
 
 **Bulgu: her sorgu iki gidiş-dönüş sürüyordu.** İlk yerel ölçümde 1 kalemli onay 1.794 ms sürdü. Yalın gidiş-dönüş (`select 1`) 80 ms olduğuna göre 12 sorgu için ~960 ms beklenirdi; ölçülen bunun iki katıydı. Nedeni: Drizzle'ın postgres.js sürücüsü sorguları hazırlanmamış (`prepare: false`) gönderir. postgres.js hazırlanmamış parametreli sorguda önce parametre tiplerini sorar, cevabı bekler, sonra sorguyu çalıştırır. Ayrı bir denemede parametreli sorgu hazırlanmış olarak 81 ms, hazırlanmamış olarak 159 ms sürdü. `packages/db/src/client.ts` içindeki `preparedByDefault` sarmalayıcısı sorguları hazırlanmış ifade (prepared statement) olarak gönderir. İfade bağlantı başına önbelleğe alınır ve aynı sorgunun sonraki çalıştırmaları tek gidiş-dönüş sürer.
 

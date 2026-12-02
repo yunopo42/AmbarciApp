@@ -33,6 +33,7 @@
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",
     "drizzle-orm": "catalog:",
+    "pg": "^8.23.1",
     "postgres": "^3.4.9"
   }
 }

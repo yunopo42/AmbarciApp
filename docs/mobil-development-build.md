@@ -70,6 +70,10 @@ altında durur.
    `app.config.js` derleme sırasında dosyanın yolunu bu değişkenden alır; `eas.json`'daki `development` profili
    `development` ortamını kullanır. Önizleme ya da mağaza build'i alınırken aynı değişken o ortama da eklenir.
 
+6. Hizmet hesabının mesaj gönderme yetkisini kontrol et: [Google Cloud IAM](https://console.cloud.google.com/iam-admin/iam)
+   sayfasında `firebase-adminsdk-…` hesabı **Firebase Cloud Messaging API Admin** rolüyle listede olmalı. Yoksa **Grant
+   access** ile eklenir. Adı benzeyen "Firebase Cloud Messaging Admin" farklı bir roldür; Owner ya da Editor verilmez.
+
 Kontrol: `eas credentials --platform android` özetinde "Push Notifications (FCM V1)" altında anahtar görünür;
 `eas env:list development` çıktısında `GOOGLE_SERVICES_JSON` vardır.
 
@@ -155,5 +159,6 @@ pnpm --filter @ambarci/mobile exec expo start --tunnel
 | "Mikrofon izni verilmedi" | Telefon ayarları > Uygulamalar > Ambarcı > İzinler > Mikrofon. |
 | Yeni modül eklendikten sonra ses tanıma "mikrofon izni" hatası veriyor | `expo-camera` ya da `expo-image-picker` eklentisinde `microphonePermission: false` verilmiş olabilir; bu ayar `RECORD_AUDIO` iznini manifestten siler (ADR-006). |
 | Build "google-services.json" ya da "Could not find google-services" hatasıyla duruyor | `eas env:list development` çıktısında `GOOGLE_SERVICES_JSON` var mı; `eas.json`'daki profilde `"environment": "development"` duruyor mu? |
+| Push bildirimi gelmiyor, API günlüğünde "Expo … kabul etti. Bilet: …" var | Biletin makbuzunu sor (`docs/bildirimler.md`, Sınırlar). `PERMISSION_DENIED` ve `cloudmessaging.messages.create` yazıyorsa hizmet hesabının rolü eksik (Firebase kurulumu, 6. adım). Rol verildikten sonra yeni build gerekmez. 3 Aralık'ta #106 denemesinde görüldü. |
 | Hata: `language-not-supported` | Telefonun ses tanıma servisinde Türkçe yok; Google uygulamasını güncelle. |
 | Hata: `network` | İnternet bağlantısını kontrol et. |

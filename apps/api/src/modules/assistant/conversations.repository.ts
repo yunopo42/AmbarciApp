@@ -123,6 +123,16 @@ export class ConversationsRepository {
   }
 
   /** Sohbetteki kullanıcı mesajlarının kimlikleri (işlemler bu mesajlara bağlıdır, #74). İçerik okunmaz. */
+  /** Mesajın sohbeti (#106: hatırlatma bildirimine dokununca önerinin açıldığı sohbet açılır); yoksa null. */
+  async conversationIdOfMessage(executor: DbExecutor, organizationId: string, messageId: string): Promise<string | null> {
+    const [row] = await executor
+      .select({ conversationId: messages.conversationId })
+      .from(messages)
+      .where(and(eq(messages.organizationId, organizationId), eq(messages.id, messageId)))
+      .limit(1);
+    return row?.conversationId ?? null;
+  }
+
   async listUserMessageIds(executor: DbExecutor, organizationId: string, conversationId: string): Promise<string[]> {
     const rows = await executor
       .select({ id: messages.id })

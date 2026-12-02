@@ -3,7 +3,16 @@ import type { Party, PartyType, Product, ProductInput, ProductList, ProductListQ
 import { Inject, Injectable } from '@nestjs/common';
 
 import { CatalogRepository } from './catalog.repository.js';
-import type { ProductSummary, ProductWithMinStock, UnitConversion, UnitConversionInput } from './catalog.repository.js';
+import type {
+  ProductSummary,
+  ProductWithMinStock,
+  StockChangeInput,
+  ThresholdCrossing,
+  UnitConversion,
+  UnitConversionInput,
+} from './catalog.repository.js';
+
+export type { StockChangeInput, ThresholdCrossing } from './catalog.repository.js';
 import { PartiesRepository } from './parties.repository.js';
 import { ProductsRepository } from './products.repository.js';
 import type { SimilarProduct } from './products.repository.js';
@@ -61,6 +70,11 @@ export class CatalogService {
   /** Kritik stok eşiği tanımlı aktif ürünler (gösterge panelinin kritik stok listesi). */
   listProductsWithMinStock(executor: DbExecutor, organizationId: string): Promise<ProductWithMinStock[]> {
     return this.repository.listProductsWithMinStock(executor, organizationId);
+  }
+
+  /** Kritik stok eşiğini aşağı geçen satırlar (#106, kritik stok bildirimi); karşılaştırma SQL'de. */
+  findThresholdCrossings(executor: DbExecutor, organizationId: string, changes: StockChangeInput[]): Promise<ThresholdCrossing[]> {
+    return this.repository.findThresholdCrossings(executor, organizationId, changes);
   }
 
   /** Ürünlerin kodu, adı ve ana birimi (son hareketler listesi); bu şirkette olmayan kimlik dönmez. */

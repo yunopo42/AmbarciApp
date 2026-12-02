@@ -30,13 +30,15 @@ import type { OrganizationContext } from '../organizations/organization-context.
 import { OrganizationsService } from '../organizations/organizations.service.js';
 import { canTransition } from './operation-state.js';
 import { OperationsRepository, toOperation } from './operations.repository.js';
-import type { MessageOperation, OperationRecord } from './operations.repository.js';
+import type { MessageOperation, OperationRecord, PendingChatProposal } from './operations.repository.js';
 
 /**
  * İşlemi kim yapıyor: oturumdaki kullanıcı (rolü, OrganizationGuard'ın doğruladığı) ya da sistem (açılış stoğu
  * betiği). Şirket ve kullanıcı kimliği her zaman oturumdan gelir, istek gövdesinden alınmaz.
  */
 export type OperationActor = { kind: 'user'; userId: string; role: OrganizationRole } | { kind: 'system' };
+
+export type { PendingChatProposal } from './operations.repository.js';
 
 /** Kalem doğrulama hatası; 422 OPERATION_LINES_INVALID cevabının details listesine girer. */
 export interface LineError {
@@ -230,7 +232,27 @@ export class OperationsService {
       source,
       details: { type: operation.type, lineCount: operation.items.length },
     });
+    if (source === 'CHAT') {
+      await this.enqueueProposed(executor, organizationId, operation.id, operation.type);
+    }
     return operation;
+  }
+
+  /**
+   * Sohbet önerisi açıldı (#106): olay önerinin transaction'ında yazılır, öneri geri alınırsa olay da yoktur. Worker
+   * olayı okuyunca 10. dakikaya hatırlatma işi kurar; bildirimi burası göndermez (mimari değişmez 8).
+   */
+  private enqueueProposed(executor: DbExecutor, organizationId: string, operationId: string, type: OperationType): Promise<void> {
+    return this.outbox.enqueue(executor, {
+      organizationId,
+      eventType: 'operation.proposed',
+      payload: { operationId, type },
+    });
+  }
+
+  /** Hatırlatmanın son kontrolü (#106): öneri hâlâ onay bekliyor ve süresi dolmadıysa bilgileri, değilse null. */
+  findPendingChatProposal(organizationId: string, operationId: string): Promise<PendingChatProposal | null> {
+    return this.repository.findPendingChatProposal(this.db, organizationId, operationId);
   }
 
   /**
@@ -383,6 +405,9 @@ export class OperationsService {
         source,
         details: { type: 'REVERSAL', reversedOperationId: operationId, lineCount: operation.items.length },
       });
+      if (source === 'CHAT') {
+        await this.enqueueProposed(tx, organizationId, operation.id, 'REVERSAL');
+      }
       return { operation, created: true };
     });
   }
@@ -743,11 +768,12 @@ export class OperationsService {
       await this.outbox.enqueue(tx, {
         organizationId,
         eventType: 'operation.applied',
-        // Worker (kritik stok kontrolü, bildirim) güncel miktarı kendisi okur; olay yalnızca neyin değiştiğini söyler.
+        // Depo-ürün başına onaydan önceki ve sonraki miktar (#106). Worker kritik stok eşiğinin geçilip geçilmediğine
+        // bunlarla, SQL'de NUMERIC olarak bakar; o andaki stoğu yeniden okumaz (arada başka işlem olmuş olabilir).
         payload: {
           operationId,
           type: record.type,
-          stock: movements.map(({ warehouseId, productId }) => ({ warehouseId, productId })),
+          stock: await this.inventory.stockChangesOf(tx, organizationId, operationId),
         },
       });
       return { operation: toOperation(applied, items), movements };

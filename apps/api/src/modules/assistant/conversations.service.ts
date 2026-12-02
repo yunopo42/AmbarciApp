@@ -139,6 +139,11 @@ export class ConversationsService {
     @Inject(OperationsService) private readonly operations: OperationsService,
   ) {}
 
+  /** Mesajın sohbeti; yoksa null (#106, hatırlatma bildiriminin açacağı sohbet). */
+  conversationIdOfMessage(organizationId: string, messageId: string): Promise<string | null> {
+    return this.repository.conversationIdOfMessage(this.db, organizationId, messageId);
+  }
+
   create(organization: OrganizationContext, userId: string): Promise<Conversation> {
     return this.repository.create(this.db, organization.id, userId);
   }

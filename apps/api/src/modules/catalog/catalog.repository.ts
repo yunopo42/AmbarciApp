@@ -14,6 +14,26 @@ export interface UnitConversionInput {
   unitCost: string | null;
 }
 
+/** Bir depo-ürün satırındaki değişim (#106, operation.applied yükü); eski olaylarda miktarlar yoktur. */
+export interface StockChangeInput {
+  warehouseId: string;
+  productId: string;
+  before?: string | null | undefined;
+  after?: string | null | undefined;
+}
+
+// interface değil type: Drizzle'ın execute<T>() satır tipi indeks imzası ister.
+/** Kritik stok eşiğinin altına düşen satır (#106). Miktarlar metin (NUMERIC). */
+export type ThresholdCrossing = {
+  productId: string;
+  warehouseId: string;
+  sku: string;
+  name: string;
+  baseUnit: string;
+  minStock: string;
+  after: string;
+};
+
 // interface değil type: Drizzle'ın execute<T>() satır tipi indeks imzası ister.
 export type UnitConversion = {
   lineNo: number;
@@ -97,6 +117,37 @@ export class CatalogRepository {
       .where(and(eq(products.organizationId, organizationId), eq(products.isActive, true), isNotNull(products.minStock)))
       .orderBy(asc(products.sku));
     return rows.flatMap((row) => (row.minStock === null ? [] : [{ ...row, minStock: row.minStock }]));
+  }
+
+  /**
+   * Kritik stok eşiğini aşağı doğru geçen depo-ürün satırları (#106): önce eşikte ya da üstünde, sonra altında.
+   * Karşılaştırma SQL'de NUMERIC ile yapılır (ADR-003); miktarlar olay yükünden metin gelir. Eşik ürünün şu anki
+   * eşiğidir. Önceki ya da sonraki miktarı olmayan satır (3. haftadan kalma eski olay biçimi) hiç eşleşmez: NULL ile
+   * karşılaştırma doğru dönmez, yani eski olaylar bildirim üretmez.
+   */
+  async findThresholdCrossings(
+    executor: DbExecutor,
+    organizationId: string,
+    changes: StockChangeInput[],
+  ): Promise<ThresholdCrossing[]> {
+    if (changes.length === 0) {
+      return [];
+    }
+    const rows = JSON.stringify(
+      changes.map((change) => ({
+        warehouse_id: change.warehouseId,
+        product_id: change.productId,
+        before: change.before ?? null,
+        after: change.after ?? null,
+      })),
+    );
+    return executor.execute<ThresholdCrossing>(sql`
+      select c.product_id as "productId", c.warehouse_id as "warehouseId", p.sku, p.name, p.base_unit as "baseUnit",
+             p.min_stock::text as "minStock", c.after::text as "after"
+      from jsonb_to_recordset(${rows}::jsonb) as c(warehouse_id uuid, product_id uuid, before numeric, after numeric)
+      join ${products} p on p.id = c.product_id and p.organization_id = ${organizationId}
+      where p.is_active and p.min_stock is not null and c.before >= p.min_stock and c.after < p.min_stock
+      order by p.sku, c.warehouse_id`);
   }
 
   /** Kimlikleri verilen ürünlerin kodu, adı ve ana birimi (pasifler dahil); bu şirkette olmayan kimlik dönmez. */

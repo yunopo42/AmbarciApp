@@ -1,7 +1,7 @@
 import { randomUuid } from '@ambarci/api-client';
 import type { ChatRow } from '@ambarci/api-client';
 import { MESSAGE_TEXT_MAX_LENGTH } from '@ambarci/shared';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import { FlatList, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
@@ -35,8 +35,21 @@ interface ChatSession {
 export default function ChatScreen(): JSX.Element {
   const router = useRouter();
   const { active } = useOrganizations();
-  const [session, setSession] = useState<ChatSession>(() => ({ key: randomUuid(), conversationId: null }));
+  // Hatırlatma bildirimine dokununca (#106) önerinin açıldığı sohbet gelir.
+  const { conversationId: openConversation, opened } = useLocalSearchParams<{ conversationId?: string; opened?: string }>();
+  const [session, setSession] = useState<ChatSession>(() =>
+    openConversation ? { key: openConversation, conversationId: openConversation } : { key: randomUuid(), conversationId: null },
+  );
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Ekran açıkken bir hatırlatmaya dokunulursa `opened` (dokunulan bildirim) değişir: o sohbete geçilir. Sohbet kimliğine
+  // bakılmaz, aynı sohbetin ikinci hatırlatması da olabilir (React'in "önceki değeri sakla" kalıbı; render sırasında).
+  const [handledOpened, setHandledOpened] = useState(opened);
+  if (opened !== handledOpened) {
+    setHandledOpened(opened);
+    if (openConversation && openConversation !== session.conversationId) {
+      setSession({ key: openConversation, conversationId: openConversation });
+    }
+  }
 
   const handleCreated = useCallback((conversationId: string) => {
     setSession((current) => ({ ...current, conversationId }));

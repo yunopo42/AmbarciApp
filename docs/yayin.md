@@ -34,6 +34,9 @@ ve Render eski sürümü yayında tutar (#17'de `SUPABASE_URL` için yaşandı).
 | `CLAUDE_CHAT_MODEL`, `CLAUDE_CHAT_EFFORT` | Yerel `.env`, Render (isteğe bağlı) | Vercel, mobil | #55'ten beri okunur. Tanımsızsa ADR-001 seçimi (`claude-haiku-5-5`, `low`); **geçersiz değer API'nin açılmasını engeller** |
 | `AI_DAILY_TOKEN_LIMIT_USER`, `AI_DAILY_TOKEN_LIMIT_ORG` | Yerel `.env`, Render (isteğe bağlı) | Vercel, mobil | Tanımsızsa 500.000 ve 2.000.000 token/gün (`docs/asistan.md`) |
 | `CLAUDE_DOC_MODEL`, `CLAUDE_DOC_EFFORT` | Yerel `.env`, Render (isteğe bağlı) | Vercel, mobil | #104'ten beri okunur (irsaliye okuma, `docs/belge-okuma.md`). Tanımsızsa `claude-sonnet-5-5`, `low`; **geçersiz değer ya da fiyatı tanımsız model API'nin açılmasını engeller** |
+| `WORKER_ENABLED` | Yerel `.env`, Render (isteğe bağlı) | Vercel, mobil | #106'dan beri okunur (`docs/bildirimler.md`). Tanımsızsa açık (testlerde kapalı): outbox worker'ı ve pg-boss API süreciyle birlikte çalışır. Render'da tanımlamaya gerek yok. Yerelde `false` yapılırsa yerel API bildirim göndermez; **geçersiz değer API'nin açılmasını engeller** |
+| `OUTBOX_POLL_SECONDS` | Yerel `.env`, Render (isteğe bağlı) | Vercel, mobil | Outbox'ın kaç saniyede bir okunacağı (1–300); tanımsızsa 5 |
+| `EXPO_ACCESS_TOKEN` | Render (isteğe bağlı) | Vercel, mobil | Yalnızca Expo hesabında "push security" açıksa. Kapalıysa gerekmez; Android bildirimi için Firebase anahtarı EAS'te durur (#103), API'de değil |
 
 - Service role anahtarı RLS'yi atlar; `DATABASE_URL` veritabanına tam erişim verir. İkisi ve Claude anahtarı
   yalnızca backend'de durur. `NEXT_PUBLIC_` ve `EXPO_PUBLIC_` önekli değişkenler web ve mobil paketine gömülür

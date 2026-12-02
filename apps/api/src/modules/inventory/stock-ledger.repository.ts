@@ -14,6 +14,12 @@ export type StockKey = {
   productId: string;
 };
 
+/** Bir işlemin bir stok satırında yaptığı değişim: önceki ve sonraki miktar (metin, NUMERIC). */
+export type StockChange = StockKey & {
+  before: string;
+  after: string;
+};
+
 export type LockedStockRow = StockKey & {
   quantity: string;
   averageCost: string;
@@ -249,6 +255,22 @@ export class StockLedgerRepository {
       from ${inventoryMovements}
       where organization_id = ${organizationId} and operation_id = ${operationId}
       order by line_no, created_at`);
+  }
+
+  /**
+   * İşlemin depo-ürün başına stok değişimi (#106, operation.applied olayının yükü): ilk hareketten önceki ve son
+   * hareketten sonraki miktar. Aynı üründen iki kalem olabilir; önce ilk kalemin, sonra son kalemin satırından alınır.
+   * Çıkarma SQL'de NUMERIC ile yapılır (ADR-003); miktarlar metin döner.
+   */
+  async stockChangesOf(executor: DbExecutor, organizationId: string, operationId: string): Promise<StockChange[]> {
+    return executor.execute<StockChange>(sql`
+      select warehouse_id as "warehouseId", product_id as "productId",
+             ((array_agg(quantity_after - quantity_change order by line_no))[1])::text as "before",
+             ((array_agg(quantity_after order by line_no desc))[1])::text as "after"
+      from ${inventoryMovements}
+      where organization_id = ${organizationId} and operation_id = ${operationId}
+      group by warehouse_id, product_id
+      order by warehouse_id, product_id`);
   }
 
   /**

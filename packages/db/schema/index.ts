@@ -5,6 +5,7 @@ export * from './audit.ts';
 export * from './catalog.ts';
 export * from './common.ts';
 export * from './inventory.ts';
+export * from './notifications.ts';
 export * from './operations.ts';
 export * from './organizations.ts';
 export * from './outbox.ts';

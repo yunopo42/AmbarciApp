@@ -9,6 +9,8 @@ export default defineConfig({
     hookTimeout: 120_000,
     env: {
       SUPABASE_URL: 'https://test-project.supabase.co',
+      // Ölçümde outbox worker'ı ve pg-boss açılmaz (#106).
+      WORKER_ENABLED: 'false',
     },
   },
 });

@@ -28,6 +28,11 @@ export function normalizeInvitationCode(input: string): string {
 export class OrganizationsService {
   constructor(@Inject(OrganizationsRepository) private readonly repository: OrganizationsRepository) {}
 
+  /** Şirketin aktif üyelerinin kullanıcı kimlikleri; rol verilirse yalnızca o roldekiler (#106, bildirim alıcıları). */
+  activeMemberUserIds(organizationId: string, role?: OrganizationRole): Promise<string[]> {
+    return this.repository.activeMemberUserIds(organizationId, role);
+  }
+
   findActiveMembership(userId: string, organizationId: string): Promise<{ id: string; role: OrganizationRole } | null> {
     return this.repository.findActiveMembership(userId, organizationId);
   }
