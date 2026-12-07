@@ -23,12 +23,12 @@ describe('Asistan ayarları (ortam değişkenleri)', () => {
       chatPromptVersion: null,
       documentModel: 'claude-sonnet-5-5',
       documentEffort: 'low',
-      dailyTokenLimitPerUser: 500_000,
-      dailyTokenLimitPerOrganization: 2_000_000,
+      dailyCostLimitPerUserUsd: '0.25',
+      dailyCostLimitPerOrganizationUsd: '1.00',
     };
     expect(readAiConfig({})).toEqual(expected);
     expect(
-      readAiConfig({ ANTHROPIC_API_KEY: '', CLAUDE_CHAT_MODEL: ' ', CLAUDE_CHAT_EFFORT: '', CLAUDE_CHAT_PROMPT: ' ', AI_DAILY_TOKEN_LIMIT_USER: '' }),
+      readAiConfig({ ANTHROPIC_API_KEY: '', CLAUDE_CHAT_MODEL: ' ', CLAUDE_CHAT_EFFORT: '', CLAUDE_CHAT_PROMPT: ' ', AI_DAILY_COST_LIMIT_USER_USD: '' }),
     ).toEqual(expected);
   });
 
@@ -41,8 +41,8 @@ describe('Asistan ayarları (ortam değişkenleri)', () => {
         CLAUDE_CHAT_PROMPT: 'chat-v2',
         CLAUDE_DOC_MODEL: 'claude-haiku-5-5',
         CLAUDE_DOC_EFFORT: 'medium',
-        AI_DAILY_TOKEN_LIMIT_USER: '1000',
-        AI_DAILY_TOKEN_LIMIT_ORG: '5000',
+        AI_DAILY_COST_LIMIT_USER_USD: ' 0.5 ',
+        AI_DAILY_COST_LIMIT_ORG_USD: '2.12345678',
       }),
     ).toEqual({
       apiKey: 'sk-ant-test',
@@ -51,8 +51,8 @@ describe('Asistan ayarları (ortam değişkenleri)', () => {
       chatPromptVersion: 'chat-v2',
       documentModel: 'claude-haiku-5-5',
       documentEffort: 'medium',
-      dailyTokenLimitPerUser: 1000,
-      dailyTokenLimitPerOrganization: 5000,
+      dailyCostLimitPerUserUsd: '0.5',
+      dailyCostLimitPerOrganizationUsd: '2.12345678',
     });
   });
 
@@ -60,8 +60,11 @@ describe('Asistan ayarları (ortam değişkenleri)', () => {
     expect(() => readAiConfig({ CLAUDE_CHAT_EFFORT: 'none' })).toThrow(/CLAUDE_CHAT_EFFORT/);
     expect(() => readAiConfig({ CLAUDE_DOC_EFFORT: 'çok' })).toThrow(/CLAUDE_DOC_EFFORT/);
     expect(() => readAiConfig({ CLAUDE_DOC_MODEL: 'claude-bilinmeyen' })).toThrow(/CLAUDE_DOC_MODEL=claude-bilinmeyen için fiyat tanımlı değil/);
-    expect(() => readAiConfig({ AI_DAILY_TOKEN_LIMIT_USER: '0' })).toThrow(/AI_DAILY_TOKEN_LIMIT_USER/);
-    expect(() => readAiConfig({ AI_DAILY_TOKEN_LIMIT_ORG: 'çok' })).toThrow(/AI_DAILY_TOKEN_LIMIT_ORG/);
+    // Bütçe dolar tutarıdır: sıfır, eksi, virgüllü, bilimsel gösterim ve 8'den fazla ondalık reddedilir.
+    for (const value of ['0', '0.00', '-1', '0,25', '1e2', '0.123456789', 'çok']) {
+      expect(() => readAiConfig({ AI_DAILY_COST_LIMIT_USER_USD: value }), value).toThrow(/AI_DAILY_COST_LIMIT_USER_USD/);
+    }
+    expect(() => readAiConfig({ AI_DAILY_COST_LIMIT_ORG_USD: '0' })).toThrow(/AI_DAILY_COST_LIMIT_ORG_USD/);
     // Tanımsız prompt sürümü sessizce güncel sürüme düşmez; API açılmaz.
     expect(() => readAiConfig({ CLAUDE_CHAT_PROMPT: 'chat-v9' })).toThrow(/CLAUDE_CHAT_PROMPT/);
     // Fiyatı bilinmeyen modelin maliyeti yazılamaz.

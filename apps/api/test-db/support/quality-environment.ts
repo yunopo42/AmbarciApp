@@ -279,8 +279,8 @@ export async function createQualityEnvironment(options: QualityEnvironmentOption
     chatEffort: options.effort ?? base.chatEffort,
     chatPromptVersion: options.prompt ?? base.chatPromptVersion,
     // Koşu 100 mesaja kadar sürer; günlük bütçe yarıda kesmesin (bu şirket ve kullanıcılar yalnızca koşu için var).
-    dailyTokenLimitPerUser: 100_000_000,
-    dailyTokenLimitPerOrganization: 100_000_000,
+    dailyCostLimitPerUserUsd: '1000',
+    dailyCostLimitPerOrganizationUsd: '1000',
   };
 
   const connection = createDatabase(databaseUrl(), { maxConnections: 3 });

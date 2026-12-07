@@ -26,20 +26,29 @@ export interface AiConfig {
    */
   documentModel: string;
   documentEffort: AiEffort;
-  /** Kullanıcı başına günlük token bütçesi (giriş, çıkış ve önbellek tokenları toplamı). */
-  dailyTokenLimitPerUser: number;
-  /** Şirket başına günlük token bütçesi. */
-  dailyTokenLimitPerOrganization: number;
+  /**
+   * Kullanıcı başına günlük bütçe, dolar (#109). Sohbet ve belge okuma aynı bütçeden harcar; harcama ai_runs.cost_usd
+   * toplamıdır. Metin olarak tutulur ve SQL'de NUMERIC olarak karşılaştırılır (ADR-003).
+   */
+  dailyCostLimitPerUserUsd: string;
+  /** Şirket başına günlük bütçe, dolar. */
+  dailyCostLimitPerOrganizationUsd: string;
 }
 
 export const AI_CONFIG = Symbol('AI_CONFIG');
 
 // Boş bırakılmış değişken (ANTHROPIC_API_KEY=) tanımsız sayılır.
 const optionalText = z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? undefined : value), z.string().trim().optional());
-const tokenLimit = (fallback: number): z.ZodType<number> =>
+// Dolar tutarı: ondalık ayırıcı nokta, en fazla 8 hane (ai_runs.cost_usd'nin ölçeği), sıfırdan büyük. Sayıya
+// çevrilmez: karşılaştırma SQL'de NUMERIC ile yapılır.
+const costLimit = (fallback: string): z.ZodType<string> =>
   z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() !== '' ? Number(value) : undefined),
-    z.number().int().positive().default(fallback),
+    (value) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined),
+    z
+      .string()
+      .regex(/^\d{1,6}(\.\d{1,8})?$/)
+      .refine((value) => !/^0+(\.0+)?$/.test(value))
+      .default(fallback),
   );
 
 const effort = (fallback: AiEffort): z.ZodType<AiEffort> =>
@@ -57,9 +66,11 @@ const envSchema = z.object({
   // hataları görülürse medium (#104, docs/belge-okuma.md).
   CLAUDE_DOC_EFFORT: effort('low'),
   CLAUDE_CHAT_PROMPT: optionalText.refine((value) => value === undefined || hasChatPrompt(value)),
-  // Kullanıcı başına ~55 mesaj, şirket başına ~220 mesaj (2. hafta denemesinde mesaj başına ~9.000 token).
-  AI_DAILY_TOKEN_LIMIT_USER: tokenLimit(500_000),
-  AI_DAILY_TOKEN_LIMIT_ORG: tokenLimit(2_000_000),
+  // Varsayılanlar ai_runs'taki gerçek kullanıma göre (7 Aralık): sohbet mesajı ortalama 0,00107 $, irsaliye okuma
+  // 0,0114 $, en yoğun kullanıcı-günü 0,073 $. Kullanıcı 0,25 $ ≈ 230 mesaj ya da 22 okuma; şirket 1 $ ≈ dört yoğun
+  // kullanıcı. Gerekçe: docs/asistan.md.
+  AI_DAILY_COST_LIMIT_USER_USD: costLimit('0.25'),
+  AI_DAILY_COST_LIMIT_ORG_USD: costLimit('1.00'),
 });
 
 /**
@@ -91,7 +102,7 @@ export function readAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
     chatPromptVersion: parsed.data.CLAUDE_CHAT_PROMPT ?? null,
     documentModel,
     documentEffort: parsed.data.CLAUDE_DOC_EFFORT,
-    dailyTokenLimitPerUser: parsed.data.AI_DAILY_TOKEN_LIMIT_USER,
-    dailyTokenLimitPerOrganization: parsed.data.AI_DAILY_TOKEN_LIMIT_ORG,
+    dailyCostLimitPerUserUsd: parsed.data.AI_DAILY_COST_LIMIT_USER_USD,
+    dailyCostLimitPerOrganizationUsd: parsed.data.AI_DAILY_COST_LIMIT_ORG_USD,
   };
 }

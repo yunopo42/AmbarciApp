@@ -24,8 +24,8 @@ const CONFIG: AiConfig = {
   chatPromptVersion: null,
   documentModel: 'claude-sonnet-5-5',
   documentEffort: 'low',
-  dailyTokenLimitPerUser: 10_000,
-  dailyTokenLimitPerOrganization: 25_000,
+  dailyCostLimitPerUserUsd: '0.10',
+  dailyCostLimitPerOrganizationUsd: '0.25',
 };
 
 const REQUEST: AiTurnRequest = { system: 'Sen saha stok asistanısın.', tools: [], messages: [] };
@@ -172,14 +172,22 @@ describe('ai modülü (gerçek veritabanı)', () => {
     expect(await runOf(6)).toBeUndefined();
   });
 
-  describe('günlük token bütçesi (kullanıcı 10.000, şirket 25.000)', () => {
+  describe('günlük bütçe, dolar (kullanıcı 0,10, şirket 0,25; #109)', () => {
     const other = randomUUID();
 
-    /** Bütçe sayımı için doğrudan ai_runs satırı (giriş tokenı olarak). */
-    const addUsage = (organizationId: string, userId: string, tokens: number, yesterday = false): Promise<unknown> =>
+    /**
+     * Bütçe sayımı için doğrudan ai_runs satırı. Maliyet metin (NUMERIC); token sayıları sayılmaz, bu yüzden çok
+     * tokenlı ama ucuz bir çağrı sınırı doldurmaz.
+     */
+    const addUsage = (
+      organizationId: string,
+      userId: string | null,
+      costUsd: string,
+      options: { yesterday?: boolean; promptVersion?: string; tokens?: number } = {},
+    ): Promise<unknown> =>
       fx.db.execute(sql`insert into ai_runs (organization_id, user_id, round_no, model, prompt_version, input_tokens, duration_ms, cost_usd, created_at)
-        values (${organizationId}, ${userId}, 1, 'claude-haiku-5-5', 'chat-v1', ${tokens}, 1000, 0,
-                ${yesterday ? sql`date_trunc('day', now() at time zone 'Europe/Istanbul') at time zone 'Europe/Istanbul' - interval '1 minute'` : sql`now()`})`);
+        values (${organizationId}, ${userId}, 1, 'claude-haiku-5-5', ${options.promptVersion ?? 'chat-v4'}, ${options.tokens ?? 0}, 1000, ${costUsd},
+                ${options.yesterday ? sql`date_trunc('day', now() at time zone 'Europe/Istanbul') at time zone 'Europe/Istanbul' - interval '1 minute'` : sql`now()`})`);
 
     const budgetError = (organizationId: string, userId: string): Promise<{ status: number; code: string; message: string } | null> =>
       service.assertWithinBudget(organizationId, userId).then(
@@ -202,32 +210,40 @@ describe('ai modülü (gerçek veritabanı)', () => {
       await fx.db.execute(sql`delete from organizations where id = ${other}`);
     });
 
-    it('dünkü kullanım ve başka şirketteki kullanım sayılmaz', async () => {
-      await addUsage(fx.org, fx.admin, 50_000, true);
-      await addUsage(other, fx.admin, 1_000_000);
-      await addUsage(fx.org, fx.admin, 8_000);
+    it('dünkü kullanım ve başka şirketteki kullanım sayılmaz; token sayısı değil maliyet sayılır', async () => {
+      await addUsage(fx.org, fx.admin, '5.00000000', { yesterday: true });
+      await addUsage(other, fx.admin, '100.00000000');
+      // Eski token sınırına (500.000) takılacak kadar önbellek okuması, ama maliyeti düşük.
+      await addUsage(fx.org, fx.admin, '0.01000000', { tokens: 600_000 });
       expect(await budgetError(fx.org, fx.admin)).toBeNull();
     });
 
-    it('kullanıcı kendi sınırına ulaşınca 429 AI_BUDGET_EXCEEDED alır; aynı şirketteki başka kullanıcı etkilenmez', async () => {
-      await addUsage(fx.org, fx.admin, 2_500);
+    it('sohbet ve belge okuma aynı bütçeden: sınırın hemen altı geçer, sınıra ulaşınca 429', async () => {
+      // 0,01 + 0,08999999 = 0,09999999: sınırın (0,10) bir kuruşun milyonda biri altı.
+      await addUsage(fx.org, fx.admin, '0.08999999', { promptVersion: 'document-v1' });
+      expect(await budgetError(fx.org, fx.admin)).toBeNull();
+      await addUsage(fx.org, fx.admin, '0.00000001');
       expect(await budgetError(fx.org, fx.admin)).toMatchObject({
         status: 429,
         code: 'AI_BUDGET_EXCEEDED',
         scope: 'user',
-        limit: 10_000,
-        used: 10_500,
+        limitUsd: '0.10',
+        usedUsd: '0.1000',
       });
-      await addUsage(fx.org, employee, 9_000);
+    });
+
+    it('aynı şirketteki başka kullanıcı kendi sınırıyla sayılır', async () => {
+      await addUsage(fx.org, employee, '0.09');
       expect(await budgetError(fx.org, employee)).toBeNull();
     });
 
-    it('şirketin toplamı sınıra ulaşınca bütün kullanıcılar şirket mesajını alır', async () => {
-      await addUsage(fx.org, employee, 6_000);
-      const forAdmin = await budgetError(fx.org, fx.admin);
-      expect(forAdmin).toMatchObject({ status: 429, code: 'AI_BUDGET_EXCEEDED', scope: 'organization', used: 25_500 });
-      expect(forAdmin?.message).toMatch(/Şirketinizin/);
-      expect(await budgetError(fx.org, employee)).toMatchObject({ scope: 'organization' });
+    it('şirketin toplamı sınıra ulaşınca bütün kullanıcılar şirket mesajını alır; hesabı silinmiş kişinin harcaması da sayılır', async () => {
+      // Şirket: 0,10 + 0,09 + 0,06 (hesabı silinmiş, user_id boş) = 0,25.
+      await addUsage(fx.org, null, '0.06');
+      const forEmployee = await budgetError(fx.org, employee);
+      expect(forEmployee).toMatchObject({ status: 429, code: 'AI_BUDGET_EXCEEDED', scope: 'organization', limitUsd: '0.25', usedUsd: '0.2500' });
+      expect(forEmployee?.message).toMatch(/Şirketinizin/);
+      expect(await budgetError(fx.org, fx.admin)).toMatchObject({ scope: 'organization' });
     });
   });
 });
