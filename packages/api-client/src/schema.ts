@@ -169,7 +169,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ürünler; ad, SKU, barkod ya da alternatif adda arama ve sayfalama */
+        /** Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama ve sayfalama */
         get: operations["ProductsController_list"];
         put?: never;
         /** Ürün ekler (yalnızca yönetici) */

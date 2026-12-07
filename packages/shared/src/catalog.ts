@@ -5,7 +5,10 @@ import { isZeroQuantity, quantitySchema } from './operations.js';
 // Katalog: ürün (stok kartı), ek birimleri, sahadaki adları ve cariler. Sayısal alanlar metin olarak taşınır ve
 // sayıya çevrilmez (ADR-003); hane sınırları veritabanı kolonlarıyla aynıdır.
 
-/** Barkod: harf, rakam, tire ve nokta (EAN-13, iç kodlar). Biçim kontrolü okutma sırasında yapılır (7. hafta). */
+/**
+ * Barkod: harf, rakam, tire ve nokta (EAN-13, iç kodlar). Telefon okuttuğu kodu da bu şemayla denetler (#108): uymayan
+ * kod katalogda olamaz, sunucuya sorulmaz.
+ */
 export const barcodeSchema = z
   .string()
   .trim()

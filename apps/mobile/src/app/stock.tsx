@@ -4,22 +4,26 @@ import { Link, Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import type { JSX } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApi } from '@/api/api-provider';
 import { useWarehouses } from '@/api/use-warehouses';
+import { BarcodeScanner } from '@/barcode/barcode-scanner';
 import { AppText } from '@/components/app-text';
 import { OrganizationGate } from '@/components/organization-gate';
-import { Card, Chip, HeaderTextButton, StateMessage, StatusBadge, TextField } from '@/components/ui';
+import { Button, Card, Chip, HeaderTextButton, StateMessage, StatusBadge, TextField } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
+import { useKeyboardVisible } from '@/lib/use-keyboard-visible';
 import { colors, radius, spacing, touchTarget } from '@/theme';
 
 const PAGE_SIZE = 25;
 
 /**
  * Stok listesi (docs/tasarim/2-mobil-stok-listesi.png): depo seçimi, ad/SKU/alternatif ad araması, kritik stok
- * rozeti. Miktarlar sunucudan gelen metinle gösterilir, uygulamada hesaplanmaz. Barkod okutma 7. haftada. Sohbet
- * ekranından (ana ekran) açılır.
+ * rozeti. Miktarlar sunucudan gelen metinle gösterilir, uygulamada hesaplanmaz. Altta sabit "Barkod okut" (#108;
+ * docs/tasarim.md: sık kullanılan işlemler alt kısımda sabit): okunan ürünün ekranı açılır. Sohbet ekranından (ana
+ * ekran) açılır.
  */
 export default function StockScreen(): JSX.Element {
   return (
@@ -81,7 +85,42 @@ function StockBrowser(): JSX.Element {
 
   // Depo ya da arama değişince sorgu anahtarı değişir ve liste ilk sayfadan yüklenir. Liste yeniden kurulmaz:
   // kurulsaydı başlıktaki arama kutusu her aramada klavye odağını kaybederdi.
-  return <StockList warehouseId={selected.id} warehouseName={selected.name} search={debouncedSearch} header={header} />;
+  return (
+    <View style={styles.flex}>
+      <StockList warehouseId={selected.id} warehouseName={selected.name} search={debouncedSearch} header={header} />
+      <ScanBar />
+    </View>
+  );
+}
+
+/**
+ * Alttaki sabit "Barkod okut". Ürün ya da birim barkodu eşleşirse ürün ekranı (depolara göre stok) açılır. Klavye
+ * açıkken gizlenir: kullanıcı o sırada yazarak arıyordur ve düğme listenin görünen kısmını daraltırdı.
+ */
+function ScanBar(): JSX.Element {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
+  const [scanning, setScanning] = useState(false);
+
+  return (
+    <>
+      {keyboardVisible ? null : (
+        <View style={[styles.scanBar, { paddingBottom: spacing.md + insets.bottom }]}>
+          <Button label="Barkod okut" accessibilityHint="Kamerayla barkod okutup ürünün stoğunu açar" onPress={() => setScanning(true)} />
+        </View>
+      )}
+      <BarcodeScanner
+        visible={scanning}
+        hint="Ürünün depolara göre stoğu açılır."
+        onClose={() => setScanning(false)}
+        onFound={(match) => {
+          setScanning(false);
+          router.push({ pathname: '/products/[productId]', params: { productId: match.product.id } });
+        }}
+      />
+    </>
+  );
 }
 
 function StockList({
@@ -267,6 +306,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+  },
+  scanBar: {
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.card,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   arrow: {
     width: touchTarget,

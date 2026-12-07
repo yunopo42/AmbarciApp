@@ -869,7 +869,7 @@
             "organization": []
           }
         ],
-        "summary": "Ürünler; ad, SKU, barkod ya da alternatif adda arama ve sayfalama",
+        "summary": "Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama ve sayfalama",
         "tags": [
           "products"
         ]

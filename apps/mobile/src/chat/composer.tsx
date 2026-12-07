@@ -3,6 +3,7 @@ import type { JSX, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { TextInput } from 'react-native';
 
+import { BarcodeButton } from '@/barcode/barcode-button';
 import { AppText } from '@/components/app-text';
 import { Button, TextField } from '@/components/ui';
 import { colors, spacing } from '@/theme';
@@ -12,12 +13,14 @@ import type { SpeechInput } from './use-speech-input';
 /**
  * Mesaj kutusu ve tek eylem düğmesi (tasarımdaki gibi sağda tek ana düğme): kutu boşken "Konuş", dinlerken "Dur",
  * kutuda metin varken "Gönder". Sesle tanınan metin kutuya yazılır; kullanıcı düzeltip "Gönder"e basar, mesaj
- * kendiliğinden gitmez.
+ * kendiliğinden gitmez. Solda barkod düğmesi (#108): okunan ürünün adı kutuya eklenir, mesaj yine gönderilmez.
  */
 export function Composer({
   value,
   onChangeText,
   onSend,
+  onScanBarcode,
+  notice = null,
   busy,
   speech,
   bottomInset,
@@ -27,6 +30,9 @@ export function Composer({
   value: string;
   onChangeText: (text: string) => void;
   onSend: () => void;
+  onScanBarcode: () => void;
+  /** Barkodla eklenemeyen ürün gibi kutuyla ilgili uyarı; yoksa null. */
+  notice?: string | null;
   /** Önceki mesajın cevabı sürüyor: gönderilemez, ama yazılabilir ve konuşulabilir. */
   busy: boolean;
   speech: SpeechInput;
@@ -51,6 +57,9 @@ export function Composer({
     onSend();
   };
 
+  // Ses uyarısı önce gelir: kullanıcının son yaptığı iş odur.
+  const warning = speech.error ?? notice;
+
   let action: JSX.Element;
   if (speech.listening) {
     action = <Button label="Dur" accessibilityHint="Dinlemeyi bitirir" onPress={speech.stop} />;
@@ -69,9 +78,9 @@ export function Composer({
 
   return (
     <View style={[styles.container, { paddingBottom: spacing.sm + bottomInset }]}>
-      {speech.error ? (
+      {warning ? (
         <AppText variant="labelMd" tone="critical" accessibilityRole="alert">
-          {speech.error}
+          {warning}
         </AppText>
       ) : null}
       {speech.listening ? (
@@ -80,6 +89,11 @@ export function Composer({
         </AppText>
       ) : null}
       <View style={styles.row}>
+        <BarcodeButton
+          disabled={speech.listening}
+          accessibilityHint="Kamerayla barkod okutur, ürünün adını mesaj kutusuna yazar"
+          onPress={onScanBarcode}
+        />
         <TextField
           ref={inputRef}
           value={value}

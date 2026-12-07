@@ -75,6 +75,36 @@ describe('Katalog yönetimi (gerçek veritabanı)', () => {
     expect(page.items).toHaveLength(1);
   });
 
+  it('barkod araması ürün barkodunu da birim barkodunu da bulur; başka şirketin barkodu bulunmaz (#108)', async () => {
+    await createProduct({
+      sku: 'SIG-C16',
+      name: 'Otomatik sigorta C16',
+      baseUnit: 'adet',
+      barcode: '8690000000016',
+      units: [{ unit: 'koli', factor: '12', barcode: '8690000000123' }],
+    });
+    await other
+      .call('post', '/v1/products')
+      .send({
+        sku: 'B-BARKOD',
+        name: 'B şirketinin sigortası',
+        baseUnit: 'adet',
+        barcode: '8690000000993',
+        units: [{ unit: 'koli', factor: '10', barcode: '8690000000887' }],
+      })
+      .expect(201);
+
+    // Telefon okuttuğu kodla bu aramayı yapar (pasif ürün de bulunsun diye status=all) ve tam eşleşeni seçer.
+    const skusFor = async (code: string): Promise<string[]> =>
+      productListSchema
+        .parse((await fx.call('get', `/v1/products?search=${code}&status=all`, employee).expect(200)).body)
+        .items.map((item) => item.sku);
+    expect(await skusFor('8690000000016')).toEqual(['SIG-C16']);
+    expect(await skusFor('8690000000123')).toEqual(['SIG-C16']);
+    expect(await skusFor('8690000000993')).toEqual([]);
+    expect(await skusFor('8690000000887')).toEqual([]);
+  });
+
   it('aynı SKU ya da barkod şirket içinde ikinci kez kullanılamaz; başka şirkette kullanılabilir', async () => {
     const sku = await fx.call('post', '/v1/products').send({ sku: 'PRZ-TOP-B', name: 'Başka', baseUnit: 'adet' }).expect(409);
     expect(errorCode(sku.body)).toBe('PRODUCT_SKU_TAKEN');

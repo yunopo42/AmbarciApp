@@ -29,7 +29,7 @@ export class ProductsController {
 
   @Get()
   @OrganizationScoped()
-  @ApiOperation({ summary: 'Ürünler; ad, SKU, barkod ya da alternatif adda arama ve sayfalama' })
+  @ApiOperation({ summary: 'Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama ve sayfalama' })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'status', required: false, enum: ['active', 'inactive', 'all'] })
   @ApiQuery({ name: 'page', required: false, type: Number })

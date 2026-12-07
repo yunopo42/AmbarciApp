@@ -1,4 +1,4 @@
-import { randomUuid } from '@ambarci/api-client';
+import { appendToDraft, barcodeDraftText, randomUuid } from '@ambarci/api-client';
 import type { ChatRow } from '@ambarci/api-client';
 import { MESSAGE_TEXT_MAX_LENGTH } from '@ambarci/shared';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,6 +9,8 @@ import type { TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useOrganizations } from '@/api/organization-provider';
+import { BarcodeScanner } from '@/barcode/barcode-scanner';
+import type { ScannedMatch } from '@/barcode/barcode-scanner';
 import { ChatRowView, EmptyChat } from '@/chat/chat-parts';
 import { Composer } from '@/chat/composer';
 import { ConversationPicker } from '@/chat/conversation-picker';
@@ -135,6 +137,22 @@ function ChatView({
     setEditing(false);
   }
 
+  // Barkod (#108): okunan ürünün adı (birim barkoduysa birimi de) kutudaki taslağın sonuna eklenir; mesaj gönderilmez,
+  // kullanıcı miktarı ve işlemi yazıp tamamlar. Model barkodu görmez, ürünü adıyla arar.
+  const [scanning, setScanning] = useState(false);
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
+  function handleBarcode(match: ScannedMatch): void {
+    setScanning(false);
+    const next = appendToDraft(draft, barcodeDraftText(match), MESSAGE_TEXT_MAX_LENGTH);
+    if (next === null) {
+      setScanNotice('Mesaj kutusu dolu; ürün adı eklenmedi.');
+      return;
+    }
+    setScanNotice(null);
+    setDraft(next);
+    inputRef.current?.focus();
+  }
+
   let content: JSX.Element;
   if (chat.isLoading) {
     content = <StateMessage loading message="Sohbet yükleniyor…" />;
@@ -168,8 +186,13 @@ function ChatView({
         <View style={styles.flex}>{content}</View>
         <Composer
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(text) => {
+            setScanNotice(null);
+            setDraft(text);
+          }}
           onSend={handleSend}
+          onScanBarcode={() => setScanning(true)}
+          notice={scanNotice}
           busy={chat.busy}
           speech={speech}
           bottomInset={keyboardVisible ? 0 : insets.bottom}
@@ -177,6 +200,12 @@ function ChatView({
           placeholder={editing ? 'Neyi değiştirelim? (ör. 3 koli olsun)' : undefined}
         />
       </KeyboardAvoidingView>
+      <BarcodeScanner
+        visible={scanning}
+        hint="Ürünün adı mesaj kutusuna yazılır."
+        onClose={() => setScanning(false)}
+        onFound={handleBarcode}
+      />
     </View>
   );
 }

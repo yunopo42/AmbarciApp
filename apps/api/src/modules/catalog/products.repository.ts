@@ -62,11 +62,24 @@ export class ProductsRepository {
             containsText(productAliases.alias, search),
           ),
         );
+      // Birim barkodu (#108): kolinin üzerindeki barkod okutulunca da ürün bulunur. Telefon sonuçlardan tam eşleşeni
+      // seçer (packages/api-client/src/barcode.ts); arama burada ürün barkodundaki gibi "içerir" biçiminde kalır.
+      const byUnitBarcode = this.db
+        .select({ one: sql`1` })
+        .from(productUnits)
+        .where(
+          and(
+            eq(productUnits.organizationId, organizationId),
+            eq(productUnits.productId, products.id),
+            containsText(productUnits.barcode, search),
+          ),
+        );
       const matches = or(
         containsText(products.name, search),
         containsText(products.sku, search),
         containsText(products.barcode, search),
         sql`exists (${byAlias})`,
+        sql`exists (${byUnitBarcode})`,
       );
       if (matches) {
         conditions.push(matches);
