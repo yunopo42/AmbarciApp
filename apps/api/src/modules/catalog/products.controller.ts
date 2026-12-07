@@ -17,7 +17,7 @@ import { ApiErrorDto } from '../../common/api-error.dto.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { OrganizationContext } from '../organizations/organization-context.js';
 import { CurrentOrganization, OrganizationScoped } from '../organizations/organization.decorators.js';
-import { ProductDto, ProductInputDto, ProductListDto } from './catalog.dto.js';
+import { ProductDto, ProductInputDto, ProductListWithStockDto } from './catalog.dto.js';
 import { ProductsService } from './products.service.js';
 
 /** Ürün (stok kartı), ek birimleri ve sahadaki adları. Okuma her üyeye, değiştirme yalnızca yöneticiye açık. */
@@ -29,17 +29,20 @@ export class ProductsController {
 
   @Get()
   @OrganizationScoped()
-  @ApiOperation({ summary: 'Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama ve sayfalama' })
+  @ApiOperation({
+    summary:
+      'Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama ve sayfalama. Her ürünün görünen depolardaki stok toplamı ve kritik eşik durumu da gelir; çalışan yalnızca yetkili olduğu depoları görür',
+  })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'status', required: false, enum: ['active', 'inactive', 'all'] })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'pageSize', required: false, type: Number, description: 'En fazla 100' })
-  @ApiOkResponse({ type: ProductListDto })
+  @ApiOkResponse({ type: ProductListWithStockDto })
   list(
     @CurrentOrganization() organization: OrganizationContext,
     @Query(new ZodValidationPipe(productListQuerySchema)) query: ProductListQuery,
-  ): Promise<ProductListDto> {
-    return this.products.list(organization.id, query);
+  ): Promise<ProductListWithStockDto> {
+    return this.products.listWithStock(organization, query);
   }
 
   @Get(':productId')

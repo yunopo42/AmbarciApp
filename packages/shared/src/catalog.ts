@@ -120,6 +120,26 @@ export const productListSchema = z.object({
 });
 export type ProductList = z.infer<typeof productListSchema>;
 
+/**
+ * GET /v1/products cevabının satırı (#124): ürün ve kullanıcının görebildiği depolardaki stoğu. Yönetici bütün
+ * depoları, çalışan yalnızca yetkili olduğu depoları görür. Toplam ve eşik karşılaştırması SQL'de.
+ */
+export const productListItemSchema = productSchema.extend({
+  /** Görünen depoların toplamı, ana birimde; hiç hareketi olmayan ürün için 0. */
+  stockTotal: z.string(),
+  /**
+   * Eşik tanımlı ve en az bir aktif depoda eşiğin altında. Kritik stok listesiyle aynı kural: yalnızca stok satırı
+   * olan depo sayılır.
+   */
+  belowMinimum: z.boolean(),
+});
+export type ProductListItem = z.infer<typeof productListItemSchema>;
+
+export const productListWithStockSchema = productListSchema.extend({
+  items: z.array(productListItemSchema),
+});
+export type ProductListWithStock = z.infer<typeof productListWithStockSchema>;
+
 export const partyTypeSchema = z.enum(['SUPPLIER', 'CUSTOMER']);
 export type PartyType = z.infer<typeof partyTypeSchema>;
 

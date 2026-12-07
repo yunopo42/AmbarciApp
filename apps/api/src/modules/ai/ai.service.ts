@@ -1,4 +1,5 @@
 import type { Database } from '@ambarci/db';
+import type { AssistantUsage } from '@ambarci/shared';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 
 import { ApiException } from '../../common/api-exception.js';
@@ -8,6 +9,7 @@ import type { AiConfig } from './ai.config.js';
 import { AIProvider, AiProviderError } from './ai-provider.js';
 import type { AiProviderErrorCode, AiTurnRequest, AiTurnResult, AiUsage } from './ai-provider.js';
 import { AiRunsRepository } from './ai-runs.repository.js';
+import type { BudgetLimits } from './ai-runs.repository.js';
 import { pricesFor } from './pricing.js';
 
 /** Bir model çağrısının kime ve hangi mesaja ait olduğu. Şirket ve kullanıcı oturumdan gelir, modelden asla. */
@@ -62,10 +64,7 @@ export class AiService {
    * kesilmemesi için. Sınır en fazla bir cevabın ya da bir okumanın maliyeti kadar aşılabilir.
    */
   async assertWithinBudget(organizationId: string, userId: string): Promise<void> {
-    const limits = {
-      userUsd: this.config.dailyCostLimitPerUserUsd,
-      organizationUsd: this.config.dailyCostLimitPerOrganizationUsd,
-    };
+    const limits = this.budgetLimits();
     const budget = await this.runs.dailyBudget(this.db, organizationId, userId, limits);
     // Önce şirket: şirketin sınırı dolduysa kullanıcıya kendi sınırı dolmuş gibi görünmesin.
     if (budget.organization.exceeded) {
@@ -84,6 +83,26 @@ export class AiService {
         { scope: 'user', limitUsd: limits.userUsd, usedUsd: budget.user.usedUsd },
       );
     }
+  }
+
+  /**
+   * Kullanıcının ve şirketin bugünkü harcaması ve günlük sınırları (gösterge paneli, #124). Harcama, bütçe
+   * denetimindeki sorguyla aynı yerden okunur; ekranda görünen ile asistanı durduran tutar ayrışmaz.
+   */
+  async dailyUsage(organizationId: string, userId: string): Promise<AssistantUsage> {
+    const limits = this.budgetLimits();
+    const budget = await this.runs.dailyBudget(this.db, organizationId, userId, limits);
+    return {
+      user: { usedUsd: budget.user.usedUsd, limitUsd: limits.userUsd },
+      organization: { usedUsd: budget.organization.usedUsd, limitUsd: limits.organizationUsd },
+    };
+  }
+
+  private budgetLimits(): BudgetLimits {
+    return {
+      userUsd: this.config.dailyCostLimitPerUserUsd,
+      organizationUsd: this.config.dailyCostLimitPerOrganizationUsd,
+    };
   }
 
   /**

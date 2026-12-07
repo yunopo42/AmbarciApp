@@ -19,6 +19,7 @@ import { createProposeTools } from './tools/propose-tools.js';
 import { createReadTools } from './tools/read-tools.js';
 import { createReversalTools } from './tools/reversal-tools.js';
 import { ToolRegistry } from './tools/registry.js';
+import { AssistantUsageController } from './usage.controller.js';
 
 /**
  * Asistan: sohbet uçları ve cevabın akışı (SSE), ajan döngüsü ve araç kayıt defteri. Sohbet ve mesaj tabloları bu
@@ -27,7 +28,7 @@ import { ToolRegistry } from './tools/registry.js';
  */
 @Module({
   imports: [AiModule, CatalogModule, InventoryModule, OperationsModule, OrganizationsModule, StockModule],
-  controllers: [ConversationsController],
+  controllers: [ConversationsController, AssistantUsageController],
   providers: [
     {
       provide: ToolRegistry,

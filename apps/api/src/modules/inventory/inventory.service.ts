@@ -11,9 +11,11 @@ import type {
   BelowMinimumRow,
   MovementFilter,
   PreviewedEffect,
+  ProductTotalRow,
   ProductWarehouseStockRow,
   StockChange,
   StockLevelRow,
+  StockSummaryRow,
 } from './stock-ledger.repository.js';
 import { reversalEffectsOf, stockEffectsOf } from './stock-preview.js';
 import type { PreviewLine } from './stock-preview.js';
@@ -117,6 +119,20 @@ export class InventoryService {
     filter: MovementFilter,
   ): Promise<{ items: BelowMinimumRow[]; total: number }> {
     return this.ledger.listBelowMinimum(this.db, organizationId, products, filter);
+  }
+
+  /** Görünen depolardaki stok değeri ve bugünkü hareket sayısı (gösterge paneli, #124). */
+  stockSummary(organizationId: string, warehouseIds: string[] | null): Promise<StockSummaryRow> {
+    return this.ledger.stockSummary(this.db, organizationId, warehouseIds);
+  }
+
+  /** Ürünlerin görünen depolardaki toplam stoğu ve kritik eşik durumu (ürün listesi, #124). */
+  productTotals(
+    organizationId: string,
+    products: { productId: string; minStock: string | null }[],
+    warehouseIds: string[] | null,
+  ): Promise<ProductTotalRow[]> {
+    return this.ledger.productTotals(this.db, organizationId, products, warehouseIds);
   }
 
   productHasMovements(organizationId: string, productId: string): Promise<boolean> {

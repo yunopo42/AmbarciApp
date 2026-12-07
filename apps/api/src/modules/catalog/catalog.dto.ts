@@ -1,4 +1,12 @@
-import type { Party, PartyList, PartyType, Product, ProductList, ProductUnit } from '@ambarci/shared';
+import type {
+  Party,
+  PartyList,
+  PartyType,
+  Product,
+  ProductListItem,
+  ProductListWithStock,
+  ProductUnit,
+} from '@ambarci/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 // Swagger için sınıf karşılıkları; alanlar packages/shared/src/catalog.ts içindeki şemalarla aynı kalmak zorunda.
@@ -83,9 +91,23 @@ export class ProductDto implements Product {
   aliases!: string[];
 }
 
-export class ProductListDto implements ProductList {
-  @ApiProperty({ type: [ProductDto] })
-  items!: ProductDto[];
+export class ProductListItemDto extends ProductDto implements ProductListItem {
+  @ApiProperty({
+    example: '640.000',
+    description: 'Görünen depoların toplamı, ana birimde; çalışan yalnızca yetkili olduğu depoları görür',
+  })
+  stockTotal!: string;
+
+  @ApiProperty({
+    description:
+      'Eşik tanımlı aktif ürün ve en az bir aktif depoda eşiğin altında (kritik stok listesiyle aynı kural)',
+  })
+  belowMinimum!: boolean;
+}
+
+export class ProductListWithStockDto implements ProductListWithStock {
+  @ApiProperty({ type: [ProductListItemDto] })
+  items!: ProductListItemDto[];
 
   @ApiProperty({ description: 'Süzgece uyan toplam kayıt' })
   total!: number;
