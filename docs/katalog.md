@@ -8,7 +8,7 @@ Okuma şirketin her aktif üyesine, ekleme ve değiştirme yalnızca yöneticiye
 
 | Uç nokta | Ne yapar |
 | --- | --- |
-| `GET /v1/products?search=&status=&page=&pageSize=` | Ürünler; ad, SKU, barkod ya da alternatif adda arama. `status`: `active` (varsayılan), `inactive`, `all`. Sayfa en fazla 100 kayıt |
+| `GET /v1/products?search=&status=&page=&pageSize=` | Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama (birim barkodu #108'de eklendi). `status`: `active` (varsayılan), `inactive`, `all`. Sayfa en fazla 100 kayıt |
 | `GET /v1/products/{id}` | Ürün, birimleri ve alternatif adları |
 | `POST /v1/products`, `PUT /v1/products/{id}` | Ürünü birimleri ve adlarıyla ekler ya da günceller (tek transaction) |
 | `GET /v1/parties?search=&type=&status=&page=&pageSize=`, `GET /v1/parties/{id}` | Cariler; ad içinde ya da vergi numarasının başında arama, türe göre süzme |
@@ -52,6 +52,18 @@ Kodlar: `apps/api/src/modules/catalog/` (ürün ve cari), `apps/api/src/modules/
 - **Kayıttan sonra:** Liste sorguları geçersiz sayılır ve sunucudan yeniden okunur. Depo değişince üyelerin depo yetkisi tablosu da güncellenir.
 - **Tablo:** TanStack Table 9 (`apps/web/components/ui/data-table.tsx`). Sayfalama elle (`manualPagination`): tablo, API'nin döndüğü sayfayı çizer, sayfa sayısını `total`'dan hesaplar.
 
+## Mobil barkod okutma (#108)
+
+Telefonda iki yerde: stok ekranının altındaki sabit "Barkod okut" düğmesi ve sohbet kutusunun solundaki barkod düğmesi. İkisi de aynı pencereyi açar (`apps/mobile/src/barcode/barcode-scanner.tsx`).
+
+1. **Okuma.** `expo-camera`'nın barkod tarayıcısı yalnızca EAN-13, EAN-8 ve Code 128 arar; QR gibi başka kodlar okunmaz. Kamera aynı kodu art arda birkaç kez bildirir; ilk bildirimden sonra arama bitene kadar ötekiler atlanır.
+2. **Arama sunucuda, kullanıcının şirketinde.** Okunan kod önce barkod şemasıyla (`barcodeSchema`: 4–64 karakter harf, rakam, tire, nokta) denetlenir. Uymayan kod katalogda olamayacağı için sunucuya sorulmadan "Bu barkod kayıtlı değil" denir. Uyan kod ürün listesinde aranır: `GET /v1/products?search=<kod>&status=all`. Pasif ürün de bulunur; ürün ekranı "pasif" uyarısını zaten gösterir.
+3. **Tam eşleşme telefonda seçilir.** Liste araması "içerir" biçiminde çalışır. Kodla birebir eşleşen ürün sonuçlardan seçilir (`packages/api-client/src/barcode.ts`). Ürün barkodu birim barkodundan önce gelir: ikisi ayrı benzersizlik kısıtında olduğu için aynı kod bir üründe ürün, başka üründe birim barkodu olabilir. Ayrı bir "barkodla bul" ucu açılmadı: liste araması birim barkodunu da bulunca aynı iş tek uçla yapılıyor, web panelinin arama kutusu da koli barkodunu buluyor.
+4. **Eşleşince.** Stok ekranında ürün ekranı (depolara göre stok) açılır. Sohbette ürünün adı, birim barkoduysa birimi de ("Otomatik sigorta C16 (koli)") mesaj kutusundaki taslağın sonuna eklenir. Mesaj gönderilmez, kullanıcı miktarı ve işlemi yazıp tamamlar. Model barkodu görmez; ürünü adıyla arar. Taslak mesaj sınırını aşacaksa ad eklenmez ve uyarı çıkar: kesik bir ad yanlış ürünü buldurabilir.
+5. **Eşleşmezse.** "Bu barkod kayıtlı değil", okunan kod ve "Yeniden okut". Barkodu yönetici web panelindeki ürün formundan ekler.
+6. **Kamera izni.** İlk açılışta sistem sorar. Reddedilirse açıklama ve "Kameraya izin ver"; Android ikinci retten sonra sormaz, o zaman "Ayarları aç" (`Linking.openSettings`) gelir. Ayarlardan dönünce izin yeniden okunur. Kamera yalnızca önizleme ve barkod için açılır, fotoğraf çekilmez; sunucuya yalnızca okunan kod gider.
+7. **Yeni build gerekmedi.** `expo-camera` ve `barcodeScannerEnabled` #103'teki development build'de vardı (ADR-006).
+
 ## Excel/CSV ile içe aktarma
 
 Karar ve gerekçe: [ADR-004](kararlar/ADR-004-excel-csv-ice-aktarma.md). Web: `/products/import` (yalnızca yönetici). API: `POST /v1/products/import`.
@@ -71,7 +83,8 @@ Karar ve gerekçe: [ADR-004](kararlar/ADR-004-excel-csv-ice-aktarma.md). Web: `/
 | `apps/api/test/catalog.e2e.spec.ts` | CI | Depo ekleme, güncelleme, aynı ad (409), başka şirketin deposu (404); çalışanın ürün, cari ve depo değiştiremediği (403); şema hataları |
 | `apps/api/test/product-import-rules.spec.ts` | CI | İçe aktarma şeması: dosya içi tekrar (satır numarasıyla), satır sınırı, başlangıç stoku için depo, maliyetin stoksuz girilmemesi |
 | `apps/api/test-db/product-import.db.spec.ts` | Gerçek veritabanı (`pnpm db:test`) | Birimler ve adlarla içe aktarma; açılış işleminin onay beklemesi ve onayla stoğa girmesi; şirkette kullanılan SKU/barkod (satır numarasıyla, hiçbir şey yazılmaz); başka şirketin deposu; çalışan; 1.001 satır; 100 KB üstü 1.000 satır ve 10 açılış işlemi |
-| `apps/api/test-db/catalog.db.spec.ts` | Gerçek veritabanı (`pnpm db:test`) | Ürün birimleri ve adlarıyla; arama (Türkçe dahil) ve sayfalama; aynı SKU/barkod/VKN; başka şirketin kaydı; pasife alma; kullanılmış birim, ana birim kilidi ve katsayı değişikliği |
+| `apps/api/test-db/catalog.db.spec.ts` | Gerçek veritabanı (`pnpm db:test`) | Ürün birimleri ve adlarıyla; arama (Türkçe dahil) ve sayfalama; barkod araması (ürün barkodu, birim barkodu, başka şirketin barkodu); aynı SKU/barkod/VKN; başka şirketin kaydı; pasife alma; kullanılmış birim, ana birim kilidi ve katsayı değişikliği |
+| `packages/api-client/test/barcode.spec.ts` | CI | Okutulan kodun biçimi; tam eşleşmenin seçilmesi (ürün barkodu önce, "içeren" kod eşleşme sayılmaz); sohbet kutusuna eklenen metin ve mesaj sınırı |
 
 ## Savunmada sorulabilecek sorular
 
@@ -79,3 +92,5 @@ Karar ve gerekçe: [ADR-004](kararlar/ADR-004-excel-csv-ice-aktarma.md). Web: `/
 - **"Aynı SKU'yu iki kişi aynı anda eklerse?"** Benzersizlik veritabanında. İkinci ekleme kısıt ihlaliyle reddedilir ve API `409 PRODUCT_SKU_TAKEN` döner. Uygulamada önceden "var mı" diye sormak bu yarışı kapatmazdı.
 - **"Koli 12 adetken 10 adete düşürülürse geçmiş stok bozulur mu?"** Hayır. Stok ana birimde tutulur ve her hareket onay anındaki katsayıyı saklar. Yeni katsayı yalnızca yeni işlemlerde kullanılır. Ama işlemde kullanılmış bir birim silinemez, ana birim de hareket varsa değişmez.
 - **"Türkçe karakterli arama nasıl çalışıyor?"** I/İ/ı/i farkı ve büyük/küçük harf, hem aranan metinde hem kolonda aynı biçime getirilerek giderilir.
+- **"Barkod neden asistana gönderilmiyor?"** Barkod aramasının sonucu belli: ya tam eşleşen ürün var ya yok. Bunu veritabanı kesin olarak söyler; modele sormak hem maliyet hem yanlış eşleşme riski demek. Model yalnızca ürünün adını görür.
+- **"Başka şirketin barkodu okutulursa?"** Arama kullanıcının şirketiyle sınırlı. Başka şirkette kayıtlı barkod "kayıtlı değil" çıkar; testi `catalog.db.spec.ts`'te.
