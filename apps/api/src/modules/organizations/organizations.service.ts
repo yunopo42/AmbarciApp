@@ -5,6 +5,7 @@ import { randomInt } from 'node:crypto';
 
 import { ApiException } from '../../common/api-exception.js';
 import { OrganizationsRepository } from './organizations.repository.js';
+import type { DeletedMembership } from './organizations.repository.js';
 
 // Davet kodu: karıştırılabilecek karakterler (0/O, 1/I/L) çıkarılmış 31 harf ve rakam; 10 karakter ~50 bit.
 // Kullanıcı kodu elle girebilir; büyük/küçük harf ve tire/boşluk farkı yok sayılır.
@@ -31,6 +32,16 @@ export class OrganizationsService {
   /** Şirketin aktif üyelerinin kullanıcı kimlikleri; rol verilirse yalnızca o roldekiler (#106, bildirim alıcıları). */
   activeMemberUserIds(organizationId: string, role?: OrganizationRole): Promise<string[]> {
     return this.repository.activeMemberUserIds(organizationId, role);
+  }
+
+  /** Hesap silme (#107): kullanıcının üyelikleri; şirketleri transaction sonuna kadar silmeye karşı kilitler. */
+  lockForAccountDeletion(executor: DbExecutor, userId: string): Promise<DeletedMembership[]> {
+    return this.repository.lockForAccountDeletion(executor, userId);
+  }
+
+  /** Kullanıcının tek yöneticisi olduğu ve başka üyesi olan şirketler (#107). */
+  soleAdminOrganizations(executor: DbExecutor, userId: string): Promise<{ id: string; name: string }[]> {
+    return this.repository.soleAdminOrganizations(executor, userId);
   }
 
   findActiveMembership(userId: string, organizationId: string): Promise<{ id: string; role: OrganizationRole } | null> {

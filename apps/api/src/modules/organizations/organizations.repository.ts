@@ -12,6 +12,13 @@ export type AcceptInvitationResult =
   | { kind: 'accepted'; organization: OrganizationMembership }
   | { kind: 'not_found' | 'used' | 'expired' | 'already_member' };
 
+/** Hesapla birlikte silinecek üyelik (#107, denetim kaydı için). */
+export interface DeletedMembership {
+  id: string;
+  organizationId: string;
+  role: OrganizationRole;
+}
+
 export type GrantAccessResult = 'granted' | 'member_not_found' | 'warehouse_not_found';
 
 /**
@@ -142,7 +149,39 @@ export class OrganizationsRepository {
     });
   }
 
-  /** Üyeler, e-postaları (Supabase Auth) ve depo yetkileri. */
+  /**
+   * Hesap silmeden önce (#107): kullanıcının bütün üyelikleri (pasifler dahil; hepsi silinecek) ve o şirketlerin danışma
+   * kilidi. Kilit transaction bitene kadar sürer; şirket kimliği sırasıyla alınır ki iki silme birbirini kilitlemesin.
+   */
+  async lockForAccountDeletion(executor: DbExecutor, userId: string): Promise<DeletedMembership[]> {
+    const memberships = await executor
+      .select({ id: organizationUsers.id, organizationId: organizationUsers.organizationId, role: organizationUsers.role })
+      .from(organizationUsers)
+      .where(eq(organizationUsers.userId, userId))
+      .orderBy(asc(organizationUsers.organizationId));
+    for (const membership of memberships) {
+      await executor.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`account-deletion:${membership.organizationId}`}, 0))`,
+      );
+    }
+    return memberships;
+  }
+
+  /** Kullanıcının tek aktif yönetici olduğu ve başka aktif üyesi olan şirketler (#107): hesap silinirse yönetilemezler. */
+  async soleAdminOrganizations(executor: DbExecutor, userId: string): Promise<{ id: string; name: string }[]> {
+    return executor.execute<{ id: string; name: string }>(sql`
+      select o.id, o.name
+      from organization_users me
+      join organizations o on o.id = me.organization_id
+      where me.user_id = ${userId} and me.is_active and me.role = 'ADMIN'
+        and exists (select 1 from organization_users other
+                    where other.organization_id = me.organization_id and other.user_id <> me.user_id and other.is_active)
+        and not exists (select 1 from organization_users admin
+                        where admin.organization_id = me.organization_id and admin.user_id <> me.user_id
+                          and admin.is_active and admin.role = 'ADMIN')
+      order by o.name`);
+  }
+
   /** Şirketin aktif üyelerinin kullanıcı kimlikleri; rol verilirse yalnızca o roldekiler (#106, bildirim alıcıları). */
   async activeMemberUserIds(organizationId: string, role?: OrganizationRole): Promise<string[]> {
     const rows = await this.db
@@ -158,6 +197,7 @@ export class OrganizationsRepository {
     return rows.map((row) => row.userId);
   }
 
+  /** Üyeler, e-postaları (Supabase Auth) ve depo yetkileri. */
   async listMembers(organizationId: string): Promise<Member[]> {
     const rows = await this.db
       .select({

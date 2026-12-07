@@ -2,11 +2,14 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+import { PRIVACY_PATH } from '@/lib/privacy';
 import { getSupabaseConfig } from '@/lib/supabase/config';
 
 const LOGIN_PATH = '/login';
 // Oturumsuz açılabilen sayfalar; oturum varken açılırsa ana sayfaya yönlendirilir.
 const PUBLIC_PATHS = new Set([LOGIN_PATH, '/register']);
+// Oturum olsa da olmasa da açılan sayfalar (#107): yönlendirme yapılmaz.
+const OPEN_PATHS = new Set([PRIVACY_PATH]);
 
 /**
  * Her sayfa isteğinden önce çalışır: oturumu doğrular, süresi dolmak üzere olan token'ı yeniler ve
@@ -42,6 +45,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   const isPublicPage = PUBLIC_PATHS.has(pathname);
 
+  if (OPEN_PATHS.has(pathname)) {
+    return response;
+  }
   if (!isLoggedIn && !isPublicPage) {
     const loginUrl = new URL(LOGIN_PATH, request.url);
     loginUrl.searchParams.set('next', pathname + search);

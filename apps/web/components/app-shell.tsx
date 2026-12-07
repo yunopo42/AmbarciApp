@@ -10,6 +10,7 @@ import { Brand } from '@/components/brand';
 import { CHAT_PANEL_ID, ChatPanel } from '@/components/chat/chat-panel';
 import { useChatPanelOpen } from '@/components/chat/use-chat-panel-open';
 import { useOrganizations } from '@/components/organization-provider';
+import { PrivacyLink } from '@/components/privacy-link';
 import { SignOutButton } from '@/components/sign-out-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -124,6 +125,7 @@ export function AppShell({ email, children }: { email: string | null; children: 
             {active ? <span className="text-label-md font-normal text-text-muted">{ROLE_LABELS[active.role]}</span> : null}
           </div>
           <SignOutButton />
+          <PrivacyLink />
         </div>
       </aside>
 

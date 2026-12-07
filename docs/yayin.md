@@ -28,7 +28,7 @@ ve Render eski sürümü yayında tutar (#17'de `SUPABASE_URL` için yaşandı).
 | --- | --- | --- | --- |
 | `DATABASE_URL` | Yerel `.env`, Render | Vercel, mobil | #18 birleşmeden önce (API açılışta ister) |
 | `SUPABASE_URL` | Yerel `.env`, Render | — | Eklendi (#17) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yerel `.env`; Render'a yalnızca API kullanacaksa | Vercel, mobil | Gerekirse |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yerel `.env`, Render | Vercel, mobil | #107 birleşmeden önce (hesap silme, [kvkk.md](kvkk.md)). API açılışta istemez: yoksa yalnızca hesap silme `503 ACCOUNT_DELETION_NOT_CONFIGURED` döner. RLS'yi aşar; log'a ve istemciye girmez |
 | `SUPABASE_ANON_KEY` | Yerel `.env` (testler) | — | Gerekmez |
 | `ANTHROPIC_API_KEY` | Yerel `.env`, Render | Vercel, mobil | Sohbet uçları (#57) birleşmeden önce. API açılışta istemez: boşsa asistan kapalıdır, sohbet isteği `503 AI_NOT_CONFIGURED` alır |
 | `CLAUDE_CHAT_MODEL`, `CLAUDE_CHAT_EFFORT` | Yerel `.env`, Render (isteğe bağlı) | Vercel, mobil | #55'ten beri okunur. Tanımsızsa ADR-001 seçimi (`claude-haiku-5-5`, `low`); **geçersiz değer API'nin açılmasını engeller** |

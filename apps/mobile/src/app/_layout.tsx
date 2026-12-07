@@ -55,6 +55,7 @@ function RootStack(): JSX.Element {
         <Stack.Screen name="stock" options={{ title: 'Stok' }} />
         <Stack.Screen name="products/[productId]" options={{ title: 'Ürün' }} />
         <Stack.Screen name="account" options={{ title: 'Hesap' }} />
+        <Stack.Screen name="delete-account" options={{ title: 'Hesabımı sil' }} />
         <Stack.Screen name="documents/new" options={{ title: 'İrsaliye' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isLoggedIn}>

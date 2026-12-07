@@ -2,8 +2,9 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import type { ExpoSpeechRecognitionErrorCode } from 'expo-speech-recognition';
 import { useCallback, useEffect, useState } from 'react';
 
-// Ses tanıma cihazda yapılır (telefonun ses tanıma servisi, tr-TR); ses dosyası sunucuya gitmez, saklanmaz. Tanınan
-// metin kutuya yazılır; kullanıcı düzeltip kendisi gönderir (1. hafta denemesi: eval/ses-denemesi.md).
+// Sesi telefonun ses tanıma servisi metne çevirir (tr-TR); ses Ambarcı sunucusuna gitmez, saklanmaz. Cihazda tanıma
+// zorunlu değil (requiresOnDeviceRecognition kapalı): servis (çoğu Android'de Google) sesi kendi sunucusuna
+// gönderebilir. Gizlilik sayfası da böyle yazar (#107). Tanınan metin kutuya yazılır; kullanıcı düzeltip kendisi gönderir (1. hafta denemesi: eval/ses-denemesi.md).
 
 const LOCALE = 'tr-TR';
 

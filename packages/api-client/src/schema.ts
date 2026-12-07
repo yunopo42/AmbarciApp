@@ -15,7 +15,8 @@ export interface paths {
         get: operations["AuthController_me"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Oturumdaki kullanıcının hesabını kalıcı olarak siler; stok kayıtları kalır, kişi bağlantısı boşalır */
+        delete: operations["AccountController_deleteMe"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1390,6 +1391,13 @@ export interface components {
              */
             token: string;
         };
+        DeleteAccountDto: {
+            /**
+             * @description Kullanıcının yazdığı onay metni.
+             * @enum {string}
+             */
+            confirmation: "HESABIMI SİL";
+        };
     };
     responses: never;
     parameters: never;
@@ -1418,6 +1426,54 @@ export interface operations {
             };
             /** @description Token yok, geçersiz veya süresi dolmuş */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AccountController_deleteMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Başka üyesi olan bir şirketin tek yöneticisi (LAST_ADMIN) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Supabase hesabı silemedi (ACCOUNT_DELETION_FAILED) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Service role anahtarı yok (ACCOUNT_DELETION_NOT_CONFIGURED) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
