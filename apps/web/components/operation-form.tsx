@@ -214,7 +214,7 @@ function OperationFormBody(): JSX.Element {
   if (options.length === 0) {
     return (
       <Alert>
-        İşlem yapabileceğin aktif bir depo yok. Yöneticin Üyeler ekranından sana depo yetkisi vermeli ya da bir depo
+        İşlem yapabileceğin aktif bir depo yok. Yöneticin Ekip ekranından sana depo yetkisi vermeli ya da bir depo
         eklemeli.
       </Alert>
     );

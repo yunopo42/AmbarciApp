@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 import { StockList } from '@/components/stock-list';
 
 export const metadata: Metadata = {
-  title: 'Stok · Ambarcı',
+  title: 'Stok durumu · Ambarcı',
 };
 
 export default function StockPage(): JSX.Element {

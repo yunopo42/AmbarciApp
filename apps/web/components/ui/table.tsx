@@ -5,9 +5,14 @@ import { cn } from '@/lib/utils';
 // shadcn/ui tablo parçaları, tasarım değerleriyle: tablo kutusu kart gibi (border, köşe 12 px, gölge 1); başlık
 // label-sm ve büyük harf; satır en az 56 px, dikey 14 px iç boşluk, divider ayırıcı (docs/tasarim.md).
 
+// Kutu `relative`: başlıklardaki sr-only metinler mutlak konumludur; kutu konumlu olmazsa dar ekranda kaydırma kutusundan
+// kaçıp bütün sayfayı yatay kaydırır.
 export function Table({ className, ...props }: ComponentProps<'table'>): JSX.Element {
   return (
-    <div data-slot="table-container" className="w-full overflow-x-auto rounded-lg border border-border bg-card shadow-1">
+    <div
+      data-slot="table-container"
+      className="relative w-full overflow-x-auto rounded-lg border border-border bg-card shadow-1"
+    >
       <table data-slot="table" className={cn('w-full border-collapse text-left text-body-md', className)} {...props} />
     </div>
   );

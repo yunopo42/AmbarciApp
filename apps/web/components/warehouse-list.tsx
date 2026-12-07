@@ -53,7 +53,7 @@ export function WarehouseList(): JSX.Element {
   return (
     <>
       <PageHeader
-        title="Depolar"
+        title="Depolar ve araçlar"
         description="Depo, şube ve araç depoları. Asistan depoyu adıyla bulur."
         actions={
           canEdit ? (

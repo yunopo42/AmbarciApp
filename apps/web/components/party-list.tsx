@@ -6,6 +6,7 @@ import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
 import type { PaginationState } from '@tanstack/react-table';
 import { Pencil, Plus } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { FormEvent, JSX } from 'react';
 
@@ -56,6 +57,8 @@ export function PartyList(): JSX.Element {
   const { active } = useOrganizations();
   const canEdit = active?.role === 'ADMIN';
   const [editing, setEditing] = useState<Editing>(null);
+  // Ctrl K aramasındaki cari sonucu sayfayı ?search=<ad> ile açar. Adres değişince tablo o aramayla baştan kurulur.
+  const initialSearch = useSearchParams().get('search') ?? '';
 
   return (
     <>
@@ -74,7 +77,7 @@ export function PartyList(): JSX.Element {
       <OrganizationGate>
         {() => (
           <>
-            <PartyTable canEdit={canEdit} onEdit={setEditing} />
+            <PartyTable key={initialSearch} initialSearch={initialSearch} canEdit={canEdit} onEdit={setEditing} />
             {canEdit ? (
               <Dialog
                 open={editing !== null}
@@ -96,9 +99,17 @@ export function PartyList(): JSX.Element {
   );
 }
 
-function PartyTable({ canEdit, onEdit }: { canEdit: boolean; onEdit: (party: Party) => void }): JSX.Element {
+function PartyTable({
+  initialSearch,
+  canEdit,
+  onEdit,
+}: {
+  initialSearch: string;
+  canEdit: boolean;
+  onEdit: (party: Party) => void;
+}): JSX.Element {
   const { $api } = useApi();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [type, setType] = useState<PartyTypeFilter>('');
   const [status, setStatus] = useState<RecordStatusFilter>('active');
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
