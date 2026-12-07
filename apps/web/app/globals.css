@@ -18,6 +18,8 @@
   --color-primary-action: #1d4ed8;
   --color-on-primary: #ffffff;
   --color-primary-soft: #eff4ff;
+  --color-primary-border: #93c5fd;
+  --color-primary-on-dark: #bfdbfe;
   --color-text: #0b1c30;
   --color-text-muted: #444651;
   --color-text-subtle: #757682;
@@ -29,16 +31,17 @@
   --color-border-strong: #cbd5e1;
   --color-divider: #f1f5f9;
 
-  /* Durum renkleri: metin, dolgu (nokta, grafik), zemin (soft), kenarlık */
-  --color-pending: #d97706;
+  /* Durum renkleri: metin, dolgu (nokta, grafik), zemin (soft), kenarlık. Metin tonları 7 Aralık 2026'da
+     koyulaştırıldı; kendi zeminlerinde en az 4,5:1 karşıtlık (docs/tasarim.md). */
+  --color-pending: #92400e;
   --color-pending-fill: #f59e0b;
   --color-pending-soft: #fef3c7;
   --color-pending-border: #fde68a;
-  --color-applied: #059669;
+  --color-applied: #047857;
   --color-applied-fill: #10b981;
   --color-applied-soft: #ecfdf5;
   --color-applied-border: #a7f3d0;
-  --color-critical: #dc2626;
+  --color-critical: #b91c1c;
   --color-critical-fill: #dc2626;
   --color-critical-soft: #fef2f2;
   --color-critical-border: #fecaca;
