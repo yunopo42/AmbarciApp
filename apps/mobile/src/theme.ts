@@ -8,6 +8,8 @@ export const colors = {
   primaryAction: '#1D4ED8',
   onPrimary: '#FFFFFF',
   primarySoft: '#EFF4FF',
+  primaryBorder: '#93C5FD',
+  primaryOnDark: '#BFDBFE',
   text: '#0B1C30',
   textMuted: '#444651',
   textSubtle: '#757682',
@@ -20,16 +22,17 @@ export const colors = {
   // Pencere açıkken arkadaki sayfanın karartması: text rengi %40 saydam (docs/tasarim.md, overlay).
   overlay: 'rgba(11, 28, 48, 0.4)',
 
-  // Durum renkleri: metin, dolgu (nokta, grafik), zemin (soft), kenarlık
-  pending: '#D97706',
+  // Durum renkleri: metin, dolgu (nokta, grafik), zemin (soft), kenarlık. Metin tonları 7 Aralık 2026'da
+  // koyulaştırıldı; kendi zeminlerinde en az 4,5:1 karşıtlık (docs/tasarim.md).
+  pending: '#92400E',
   pendingFill: '#F59E0B',
   pendingSoft: '#FEF3C7',
   pendingBorder: '#FDE68A',
-  applied: '#059669',
+  applied: '#047857',
   appliedFill: '#10B981',
   appliedSoft: '#ECFDF5',
   appliedBorder: '#A7F3D0',
-  critical: '#DC2626',
+  critical: '#B91C1C',
   criticalFill: '#DC2626',
   criticalSoft: '#FEF2F2',
   criticalBorder: '#FECACA',

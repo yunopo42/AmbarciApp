@@ -12,6 +12,24 @@ Kaynak: `docs/raporlar/hafta-01-arastirma-ve-oneri.md`, bölüm 8 (kapılar) ve 
 
 **Plan değişikliği (7 Aralık 2026):** 7. haftanın son üç işi (#107, #108, #109) 7 Aralık'ta birleşti. 7. hafta 9 Aralık'a uzatıldı: 30 Kasım – 9 Aralık; kapsam 9 Aralık'ta donar. 8. hafta 10–13 Aralık; final demo 13 Aralık, değişmedi. Pilot kullanıcı denemesi (#110) final demodan önce yapılmayacak, proje bittikten sonra katılımcılarla denenecek; 7. haftadan çıkarıldı. 8. haftanın ölçümleri değerlendirme kümesi ve belge okuma kıyasıyla (#112) yapılır.
 
+**Plan değişikliği (7 Aralık 2026, akşam):** 8–9 Aralık'ta, 8. haftadan önce web ve mobil arayüz yenilenir (#122 ve sonraki issue'lar).
+- **Neden:** Arayüz kullanılabilirlik açısından zayıf bulundu ve uygulamanın bir SaaS ürünü gibi kullanılabilmesi isteniyor.
+- **Yön:** Claude ile hazırlanan 11 ekranlık tıklanabilir maketle belirlendi (`docs/tasarim.md`).
+- **Eklenen bilgi:** Dört yeni bilgi eklenir; hepsi salt okunurdur ve yalnızca okuma yapan uçlarla gelir. Stok yazan kod ve veritabanı şeması değişmez.
+  - stok değeri;
+  - bugünkü hareket sayısı;
+  - günlük asistan kullanımı;
+  - ürün listesinde tüm depolardaki stok toplamı.
+- **Sıra:**
+  1. tasarım değerleri;
+  2. okuma uçları;
+  3. web: kenar menüsü, gösterge paneli, onay kuyruğu, ürünler;
+  4. mobil: sekme çubuğu, asistan, stok ve tarama, işlemler.
+
+  Her adım ayrı bir PR'dır; sorun çıkarsa o adımın birleştirmesi `git revert` ile geri alınır. Dönüş noktası `hafta-7` etiketidir.
+- **Bitiş:** Tasarım 9 Aralık akşamı donar. 8. haftadaki form ile asistan süre deneyi son arayüzle yapılır. Yetişmeyen ekran eski tasarımıyla kalır.
+- **8. hafta:** "yeni özellik yok" kuralı değişmez.
+
 Her hafta bir GitHub milestone'u, her görev bir issue olarak açılır. Dört kapı vardır: 2., 4., 5. ve 8. hafta. Kapı geçilmeden sonraki faza geçilmez; geçilemezse kapsam daraltılır. Öncelik sırası: sohbet → öneri → onay → stok akışı, sonra irsaliye, sonra ses ve barkod. Son haftada yeni özellik eklenmez.
 
 | Hafta | Tarih | Odak | Kapı |

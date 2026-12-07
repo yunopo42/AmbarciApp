@@ -5,6 +5,9 @@ Mobil ve web ekranları yazılırken renk, yazı tipi, boşluk, köşe ve gölge
 - **Kaynak:** Google Stitch ile üretilen beş ekran ve Stitch'in tasarım sistemi notu (21 Ekim 2026).
 - **Görseller:** Yalnızca görsel referanstır. Stitch'in ürettiği HTML kodu depoya alınmadı ve uygulamada kullanılmaz.
 - **Ekranlar arası çelişkiler:** Stitch çıktısında üç değer ekranlar arasında farklıydı (ana renk, hata kırmızısı, zemin); bu dosyadaki değerler 21 Ekim'de seçildi.
+- **Arayüz yenilemesi (7 Aralık 2026):** Claude ile hazırlanan 11 ekranlık tıklanabilir maket. Web ve mobil arayüz kullanılabilirlik açısından zayıf bulunduğu için hazırlandı. Maket de yalnızca görsel referanstır.
+  - Maketteki ölçüler elle çizildi. Ekranlar yazılırken bu dosyadaki en yakın değere yuvarlanır ve ölçek dışı yeni değer eklenmez. Örneğin maketteki 12 px rozet yazısı `label-sm`, 28 px KPI sayısı `headline-lg` olur.
+  - Maketten bu dosyaya giren değerler, 7 Aralık tarihli notla işaretlendi.
 
 ## Ekranlar
 
@@ -17,6 +20,12 @@ Mobil ve web ekranları yazılırken renk, yazı tipi, boşluk, köşe ve gölge
 | Web belge (irsaliye) inceleme | [5-web-belge-inceleme.png](tasarim/5-web-belge-inceleme.png) | 7 |
 
 Ekranlardaki kişi adları, sayılar ve ürün kodları örnektir.
+
+Yenileme maketinin ekranları:
+- **Mobil:** Asistan, Stok, Tara, İşlemler, Hesap.
+- **Web:** Gösterge paneli, Onay kuyruğu, Ürünler, İşlem ayrıntısı, Ekip ve davet, Kayıt ve şirket kurulumu.
+
+Uygulama sırası `docs/plan.md`'deki 7 Aralık plan değişikliğinde yazılı.
 
 ## Renkler
 
@@ -33,6 +42,8 @@ Uygulamada renkler aşağıdaki **anlamsal adlarla** kullanılır; bileşen içi
 | `text` | `#0B1C30` | Ana metin |
 | `text-muted` | `#444651` | İkincil metin, etiketler, açıklamalar |
 | `text-subtle` | `#757682` | Yer tutucu metin, pasif ikonlar |
+| `primary-border` | `#93C5FD` | Seçili seçenek kartının kenarlığı (davette rol; kurulumda şirket kur ya da katıl) *(7 Aralık 2026)* |
+| `primary-on-dark` | `#BFDBFE` | Koyu zeminli bildirim şeridindeki eylem düğmesi ("Geri al") *(7 Aralık 2026)* |
 
 ### Zeminler ve kenarlıklar
 
@@ -50,9 +61,19 @@ Her durumun metin, dolgu, zemin ve kenarlık tonu birlikte kullanılır (örneğ
 
 | Durum | Metin | Dolgu (nokta, grafik) | Zemin | Kenarlık | Nerede |
 | --- | --- | --- | --- | --- | --- |
-| Onay bekliyor | `#D97706` | `#F59E0B` | `#FEF3C7` | `#FDE68A` | Önerilen işlem, onay kuyruğu, süre uyarısı |
-| Uygulandı / yeterli | `#059669` | `#10B981` | `#ECFDF5` | `#A7F3D0` | Onaylanmış işlem, yeterli stok |
-| Kritik / hata | `#DC2626` | `#DC2626` | `#FEF2F2` | `#FECACA` | Kritik stok, eksi stok, hata mesajı, iptal ve reddet düğmeleri |
+| Onay bekliyor | `#92400E` | `#F59E0B` | `#FEF3C7` | `#FDE68A` | Önerilen işlem, onay kuyruğu, süre uyarısı |
+| Uygulandı / yeterli | `#047857` | `#10B981` | `#ECFDF5` | `#A7F3D0` | Onaylanmış işlem, yeterli stok |
+| Kritik / hata | `#B91C1C` | `#DC2626` | `#FEF2F2` | `#FECACA` | Kritik stok, eksi stok, hata mesajı, iptal ve reddet düğmeleri |
+
+*(7 Aralık 2026'da metin tonları koyulaştırıldı.)* Eski metin tonları kendi zeminlerinde okunurluk sınırının altındaydı. WCAG AA küçük metin için en az 4,5:1 karşıtlık ister:
+
+| Durum | Eski ton | Yeni ton |
+| --- | --- | --- |
+| Onay bekliyor | 2,9:1 | 6,4:1 |
+| Uygulandı | 3,6:1 | 5,2:1 |
+| Kritik | 4,4:1 | 5,9:1 |
+
+Dolgu tonları (nokta, grafik, dolu düğme zemini) değişmedi.
 
 Grafiklerde **giriş** `primary` (`#1E3A8A`), **çıkış** bekliyor dolgusu (`#F59E0B`) ile gösterilir; gösterge panelindeki "Son 14 gün" grafiğinde olduğu gibi.
 
@@ -94,7 +115,11 @@ Renk tek başına anlam taşımaz: her durum rengi yanında metin ya da ikonla b
 | `space-xl` | 32 px |
 
 - **Mobil:** Kenar boşluğu 16 px, öğeler arası 16 px. Barkod ve hızlı işlem düğmeleri gibi sık kullanılan işlemler alt kısımda sabit durur.
+  - *(7 Aralık 2026)* Ana ekranlar arasında geçiş alttaki sekme çubuğuyla yapılır: Asistan, Stok, Tara, İşlemler, Hesap.
+  - Ürün ayrıntısı, irsaliye ve hesap silme gibi ekranlar sekmenin üstüne açılır ve geri düğmesiyle kapanır.
 - **Web:** İçerik en fazla 1280 px genişlikte ortalanır, kenar boşluğu 32 px. Sol menü sabit, içerik sağda.
+  - *(7 Aralık 2026)* Sol menü 248 px genişliğindedir.
+  - Dar ekranda menü içeriğin üstüne geçer.
 - **Dokunma hedefi:** Mobilde her dokunulabilir öğe en az **48 × 48 px**. Saha çalışanı acele ediyor ya da eldiven takıyor olabilir.
 
 ## Köşe yarıçapı
@@ -134,6 +159,20 @@ Pencere (dialog) açıkken arkasındaki sayfa `overlay` ile karartılır: `text`
 | Onay kutusu | Görünen kutu 22 px, dokunma alanı 48 px, köşe 4 px, seçiliyken `primary` dolgu |
 | İşlem kartı (sohbet) | Başlıkta işlem türü ve "Onay bekliyor" rozeti; ürün, miktar (girilen birim ve ana birim), depo, cari ve stok değişimi (önce → sonra); "Onayla" ana düğme, "Düzenle" ve "İptal" ikincil; altında "Onaylamadan stok değişmez." notu |
 
+Aşağıdaki bileşenler 7 Aralık 2026'da yenileme maketinden eklendi.
+
+| Bileşen | Kural |
+| --- | --- |
+| Kenar menüsü (web) | Zemin `card`, sağda `border` çizgi. Yukarıdan aşağı: logo, şirket seçici, arama (Ctrl K), menü grupları (Genel, Stok, Ticari, Yönetim), en altta kullanıcı. Grup başlığı `label-sm`, `text-subtle`, büyük harf. Menü satırı en az 40 px, ikon 18 px, `body-md-medium`; seçili satır `primary-soft` zemin ve `primary` metin. Bekleyen sayısı satırın sağında rozetle. Sayfası olmayan menü öğesi gösterilmez |
+| Sekme çubuğu (mobil) | 5 sekme, 68 px yükseklik ve altta telefonun güvenli alanı. Zemin `card`, üstte `border` çizgi. Seçili sekmenin ikonu 56 × 28 px `primary-soft` hap içinde; ikon ve yazı `primary`, diğer sekmeler `text-muted`. Yazı `label-sm`. İşlemler sekmesinde bekleyen öneri sayısı rozetle. Her sekme 48 px dokunma hedefini sağlar |
+| Gösterge kartı (KPI) | Kart kuralı. Üstte başlık `body-md-medium` `text-muted`, altında sayı `headline-lg` `tabular-nums`, en altta tek satır açıklama `body-md` `text-muted`. Sayı ölçülmüş veriden gelir; uydurma ya da örnek sayı gösterilmez |
+| Yan panel (web) | Sağdan açılır, 400–440 px genişlik, `card` zemin, solda `border`, gölge seviye 3. Kapat düğmesi ve Esc ile kapanır. Ürün ayrıntısı ve asistan için |
+| Bildirim şeridi (web) | Sayfanın altında; zemin `text`, metin `on-primary`, `body-md`, köşe 8 px, gölge seviye 3. En fazla bir eylem taşır (ör. onaydan sonra "Geri al"); eylem yazısı `primary-on-dark`. Ekran okuyucuya `role="status"` ile duyurulur |
+| Boş durum | Ortada `text-subtle` ikon, başlık `title-md`, bir cümle açıklama `body-md` `text-muted`; varsa tek ikincil düğme ("Kuyruk boş", "Bu aramaya uyan ürün yok") |
+| Bölümlü seçim | 2–4 seçenek (Aktif / Pasif / Tümü). Web: 40 px yükseklikte `divider` zeminli kutu; seçili seçenek `card` zemin, gölge seviye 1, `label-md`. Mobilde filtre çipi kullanılır (hap biçimi, 48 px dokunma hedefi) |
+| Seçenek kartı | Tek seçimli kart (davette rol, kurulumda şirket kur ya da katıl). Kenarlık `border-strong`; seçiliyken `primary-border` kenarlık ve `primary-soft` zemin. Başlık `body-md-medium`, açıklama `body-md` `text-muted` |
+| Kısayol etiketi | Klavye kısayolu ("Ctrl K"): `label-sm`, `card` zemin, `border-strong` kenarlık, köşe 4 px |
+
 ## Tasarımdan alınmayacaklar
 
 Stitch bazı ekranlara projenin kapsamı dışında kalan ya da mimarisiyle çelişen ögeler ekledi. Ekranlar yazılırken bunlar uygulanmaz:
@@ -159,7 +198,7 @@ Stitch bazı ekranlara projenin kapsamı dışında kalan ya da mimarisiyle çel
 
 | Değer | Tailwind sınıfı |
 | --- | --- |
-| Renkler | Tablodaki adla: `bg-primary`, `hover:bg-primary-action`, `text-on-primary`, `bg-primary-soft`, `text-text`, `text-text-muted`, `text-text-subtle`, `bg-canvas`, `bg-card`, `border-border`, `border-border-strong`, `border-divider`, `bg-overlay` |
+| Renkler | Tablodaki adla: `bg-primary`, `hover:bg-primary-action`, `text-on-primary`, `bg-primary-soft`, `border-primary-border`, `text-primary-on-dark`, `text-text`, `text-text-muted`, `text-text-subtle`, `bg-canvas`, `bg-card`, `border-border`, `border-border-strong`, `border-divider`, `bg-overlay` |
 | Durum renkleri | Onay bekliyor `pending`, uygulandı/yeterli `applied`, kritik/hata `critical`; metin adın kendisi, dolgu `-fill`, zemin `-soft`, kenarlık `-border` (ör. `text-pending`, `bg-pending-soft`, `border-pending-border`) |
 | Yazı | Ölçekteki adla; boyut, satır yüksekliği, ağırlık ve harf aralığı birlikte gelir: `text-headline-lg`, `text-body-md`, `text-label-sm`… Sayılar `tabular-nums` |
 | Boşluk | Tailwind'in 4 px'lik adımı: `space-xs` = 1, `space-sm` = 2, `space-md` = 4, `space-lg` = 6, `space-xl` = 8 (ör. `p-4` = 16 px, `gap-6` = 24 px) |
