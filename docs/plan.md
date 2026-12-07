@@ -10,6 +10,8 @@ Kaynak: `docs/raporlar/hafta-01-arastirma-ve-oneri.md`, bölüm 8 (kapılar) ve 
 
 **Plan değişikliği (30 Kasım 2026):** 7. haftanın işleri 30 Kasım'da başladı; 7. ve 8. hafta birer hafta kaydırıldı (#102). 7. hafta 30 Kasım – 6 Aralık; kapsam 6 Aralık'ta donar. 8. hafta 7–13 Aralık; final demo 13 Aralık. 7. haftanın maddelerinde değişenler: cihazda ses tanıma 4. haftada yapılmıştı (#58), işaretlendi; e-irsaliye XML okuma yol haritasına alındı; Tesseract + Haiku kıyası 15–20 belgeyle 8. haftada ölçüm olarak yapılır (#112); irsaliye fotoğrafı sunucuda saklanmaz, inceleme telefonda yapılır ve web belge inceleme ekranı yol haritasına alındı; pilot kullanıcı denemesi 5–6 Aralık'ta.
 
+**Plan değişikliği (7 Aralık 2026):** 7. haftanın son üç işi (#107, #108, #109) 7 Aralık'ta birleşti. 7. hafta 9 Aralık'a uzatıldı: 30 Kasım – 9 Aralık; kapsam 9 Aralık'ta donar. 8. hafta 10–13 Aralık; final demo 13 Aralık, değişmedi. Pilot kullanıcı denemesi (#110) final demodan önce yapılmayacak, proje bittikten sonra katılımcılarla denenecek; 7. haftadan çıkarıldı. 8. haftanın ölçümleri değerlendirme kümesi ve belge okuma kıyasıyla (#112) yapılır.
+
 Her hafta bir GitHub milestone'u, her görev bir issue olarak açılır. Dört kapı vardır: 2., 4., 5. ve 8. hafta. Kapı geçilmeden sonraki faza geçilmez; geçilemezse kapsam daraltılır. Öncelik sırası: sohbet → öneri → onay → stok akışı, sonra irsaliye, sonra ses ve barkod. Son haftada yeni özellik eklenmez.
 
 | Hafta | Tarih | Odak | Kapı |
@@ -20,8 +22,8 @@ Her hafta bir GitHub milestone'u, her görev bir issue olarak açılır. Dört k
 | 4 | 26 Ekim – 8 Kasım (2–6 Kasım sınav arası) | Asistan altyapısı | Telefonda canlı stok sorgusu (8 Kasım) |
 | 5 | 9–20 Kasım | Öneri ve onay | Onay stoğu tam bir kez değiştirir (20 Kasım) |
 | 6 | 21–22 Kasım | Ölçüm ve onay kuyruğu | — |
-| 7 | 30 Kasım – 6 Aralık | Belge, ses, barkod; bildirim | — |
-| 8 | 7–13 Aralık | Test, rapor, demo | Final demo ve ölçülmüş sonuçlar (13 Aralık) |
+| 7 | 30 Kasım – 9 Aralık | Belge, ses, barkod; bildirim | — |
+| 8 | 10–13 Aralık | Test, rapor, demo | Final demo ve ölçülmüş sonuçlar (13 Aralık) |
 
 ## Hafta 1 — Araştırma ve iskelet (5–11 Ekim)
 
@@ -110,27 +112,27 @@ Push bildirimi 7. haftaya alındı (Plan değişikliği, 20 Kasım).
 
 Planda olmayan, eklenen işler: fire nedeninin nota yazılmaması 7. haftadan öne alındı (#86: araç şemasında alan sırası); araç sonuçlarında sayı yazımının düzeltilmesi (#86); prompt sürümünü seçen `CLAUDE_CHAT_PROMPT` ve kayıtlı koşuyu yeniden puanlayan `pnpm eval --rescore` (#86).
 
-## Hafta 7 — Belge, ses, barkod; bildirim (30 Kasım – 6 Aralık)
+## Hafta 7 — Belge, ses, barkod; bildirim (30 Kasım – 9 Aralık)
 
 **Kapı:** —
 
-Bir hafta kaydırıldı (Plan değişikliği, 30 Kasım). Öncelik sırası maddelerin sırasıdır.
+Bir hafta kaydırıldı (Plan değişikliği, 30 Kasım); 9 Aralık'a uzatıldı (Plan değişikliği, 7 Aralık). Öncelik sırası maddelerin sırasıdır.
 
-- [ ] Mobil yerel modüller (kamera, görüntü, bildirim) ve yeni development build (#103)
-- [ ] Kamera ile irsaliye çekme, Sonnet ile kalem çıkarma, inceleme ekranı (#104). Fotoğraf sunucuda saklanmaz; inceleme telefonda
-- [ ] Sohbetten geri alma: `propose_reversal` ve son işlemleri listeleyen okuma aracı (`chat-v4`, #105; `chat-v3` 6. haftada değerlendirme bulgularıyla açıldı). Fire nedeninin nota yazılmaması 6. haftada, değerlendirmeyle birlikte ele alındı (#86).
-- [ ] Push bildirimi: kritik stok ve onay bekleyen işlem hatırlatması; outbox worker'ı ve cihaz token'ları (#106)
-- [ ] KVKK aydınlatma metni, gizlilik politikası sayfası ve uygulama içinden hesap silme akışı (mağaza yayını için zorunlu, #107)
-- [ ] Barkod okutma (#108). e-irsaliye XML okuma yol haritasına alındı
-- [ ] Pilot kullanıcı denemesi, 5–6 Aralık (#110)
+- [x] Mobil yerel modüller (kamera, görüntü, bildirim) ve yeni development build (#103)
+- [x] Kamera ile irsaliye çekme, Sonnet ile kalem çıkarma, inceleme ekranı (#104). Fotoğraf sunucuda saklanmaz; inceleme telefonda
+- [x] Sohbetten geri alma: `propose_reversal` ve son işlemleri listeleyen okuma aracı (`chat-v4`, #105; `chat-v3` 6. haftada değerlendirme bulgularıyla açıldı). Fire nedeninin nota yazılmaması 6. haftada, değerlendirmeyle birlikte ele alındı (#86).
+- [x] Push bildirimi: kritik stok ve onay bekleyen işlem hatırlatması; outbox worker'ı ve cihaz token'ları (#106)
+- [x] KVKK aydınlatma metni, gizlilik politikası sayfası ve uygulama içinden hesap silme akışı (mağaza yayını için zorunlu, #107)
+- [x] Barkod okutma (#108). e-irsaliye XML okuma yol haritasına alındı
+- [ ] Pilot kullanıcı denemesi (#110) — proje sonrasına ertelendi (Plan değişikliği, 7 Aralık)
 - [x] Cihazda ses tanıma ve sohbete bağlama — 4. haftada yapıldı (#58: sohbet ekranındaki "Konuş" düğmesi)
 - Tesseract + Haiku ile kıyas deneyi 8. haftaya alındı (#112)
 
-Planda olmayan, eklenen iş: asistanın günlük sınırının token yerine maliyete göre sayılması (#109; 5. hafta kapı denemesinde çalışan hesabı 16 mesajda sınıra takılmıştı).
+Planda olmayan, eklenen iş: asistanın günlük sınırının token yerine maliyete göre sayılması (#109; 5. hafta kapı denemesinde çalışan hesabı 16 mesajda sınıra takılmıştı). Tamamlandı.
 
-Not: Hafta sonunda (6 Aralık) kapsam dondurulur; bu bir kapı değildir.
+Not: Hafta sonunda (9 Aralık) kapsam dondurulur; bu bir kapı değildir.
 
-## Hafta 8 — Test, rapor, demo (7–13 Aralık)
+## Hafta 8 — Test, rapor, demo (10–13 Aralık)
 
 **Kapı:** Final demo ve ölçülmüş sonuçlar (13 Aralık)
 
