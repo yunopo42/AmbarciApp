@@ -217,3 +217,21 @@ export const recentMovementListSchema = z.object({
   pageSize: z.number().int(),
 });
 export type RecentMovementList = z.infer<typeof recentMovementListSchema>;
+
+/**
+ * GET /v1/stock/summary: gösterge panelinin stok özeti (#124). Yönetici bütün depoları, çalışan yalnızca yetkili
+ * olduğu depoları görür. İki değer de SQL'de hesaplanır.
+ */
+export const stockSummarySchema = z.object({
+  /**
+   * Stoğun hareketli ortalama maliyetle değeri: depo ve ürün başına miktar × ortalama maliyet toplamı, iki haneye
+   * yuvarlanmış. Para birimi birim maliyetlerinkiyle aynı (₺). Pasif depodaki stok da sayılır.
+   */
+  stockValue: z.string(),
+  /**
+   * Bugün (Türkiye saatiyle gece yarısından beri) yazılan stok hareketi sayısı. Hareket depo ve kalem başınadır:
+   * transfer iki hareket (kaynak ve hedef depo), üç kalemli giriş üç hareket sayılır.
+   */
+  movementsToday: z.number().int(),
+});
+export type StockSummary = z.infer<typeof stockSummarySchema>;

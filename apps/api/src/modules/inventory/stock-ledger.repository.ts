@@ -505,7 +505,87 @@ export class StockLedgerRepository {
       limit ${filter.pageSize} offset ${(filter.page - 1) * filter.pageSize}`);
     return { items, total: totalRow?.total ?? 0 };
   }
+
+  /**
+   * Gösterge panelinin stok özeti (#124). Stok değeri: depo ve ürün başına miktar × hareketli ortalama maliyet
+   * toplamı, SQL'de NUMERIC ile, iki haneye yuvarlanır; pasif depodaki stok da sayılır. Bugünkü hareket: Türkiye
+   * saatiyle gece yarısından beri yazılan hareket satırları (günün sınırı asistan bütçesindekiyle aynı). `warehouseIds`
+   * verilirse yalnızca o depolar (çalışanın yetkili depoları).
+   */
+  async stockSummary(executor: DbExecutor, organizationId: string, warehouseIds: string[] | null): Promise<StockSummaryRow> {
+    if (warehouseIds?.length === 0) {
+      return { stockValue: '0.00', movementsToday: 0 };
+    }
+    const visible = (column: SQL): SQL =>
+      warehouseIds
+        ? sql`and ${column} in (${sql.join(
+            warehouseIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})`
+        : sql``;
+    const [row] = await executor.execute<StockSummaryRow>(sql`
+      select
+        (select round(coalesce(sum(i.quantity * i.average_cost), 0), 2)::text
+         from ${inventory} i
+         where i.organization_id = ${organizationId} ${visible(sql`i.warehouse_id`)}) as "stockValue",
+        (select count(*)::int
+         from ${inventoryMovements} m
+         where m.organization_id = ${organizationId} ${visible(sql`m.warehouse_id`)}
+           and m.created_at >= date_trunc('day', now() at time zone 'Europe/Istanbul') at time zone 'Europe/Istanbul'
+        ) as "movementsToday"`);
+    return row ?? { stockValue: '0.00', movementsToday: 0 };
+  }
+
+  /**
+   * Ürünlerin görünen depolardaki toplam stoğu ve kritik eşik durumu (ürün listesi, #124). Toplam, ürün ekranındaki
+   * depo bazında toplamla aynı: görünen bütün depolar, pasifler dahil. Eşik kuralı kritik stok listesiyle aynı: yalnızca
+   * stok satırı olan aktif depo sayılır. Eşiği verilmeyen (null) ürün kritik sayılmaz. Karşılaştırma SQL'de, NUMERIC ile.
+   */
+  async productTotals(
+    executor: DbExecutor,
+    organizationId: string,
+    products: { productId: string; minStock: string | null }[],
+    warehouseIds: string[] | null,
+  ): Promise<ProductTotalRow[]> {
+    if (products.length === 0) {
+      return [];
+    }
+    if (warehouseIds?.length === 0) {
+      return products.map((product) => ({ productId: product.productId, stockTotal: '0.000', belowMinimum: false }));
+    }
+    const values = sql.join(
+      products.map((product) => sql`(${product.productId}::uuid, ${product.minStock}::numeric)`),
+      sql`, `,
+    );
+    const visible = warehouseIds
+      ? sql`and i.warehouse_id in (${sql.join(
+          warehouseIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})`
+      : sql``;
+    return executor.execute<ProductTotalRow>(sql`
+      select v.product_id as "productId",
+             round(coalesce(sum(i.quantity), 0), 3) as "stockTotal",
+             coalesce(bool_or(v.min_stock is not null and w.is_active and i.quantity < v.min_stock), false) as "belowMinimum"
+      from (values ${values}) as v(product_id, min_stock)
+      left join ${inventory} i on i.organization_id = ${organizationId} and i.product_id = v.product_id ${visible}
+      left join ${warehouses} w on w.organization_id = i.organization_id and w.id = i.warehouse_id
+      group by v.product_id`);
+  }
 }
+
+/** Gösterge panelinin stok özeti: değer metin (NUMERIC), hareket sayısı tam sayı. */
+export type StockSummaryRow = {
+  stockValue: string;
+  movementsToday: number;
+};
+
+/** Ürünün görünen depolardaki toplamı (ana birimde, metin) ve kritik eşik durumu. */
+export type ProductTotalRow = {
+  productId: string;
+  stockTotal: string;
+  belowMinimum: boolean;
+};
 
 /** Hareket listelerinin süzgeci ve sayfası. */
 export interface MovementFilter {

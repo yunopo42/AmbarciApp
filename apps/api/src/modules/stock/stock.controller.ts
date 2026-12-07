@@ -17,6 +17,7 @@ import {
   ProductMovementListDto,
   ProductStockDto,
   RecentMovementListDto,
+  StockSummaryDto,
   WarehouseStockDto,
 } from './stock.dto.js';
 import { StockService } from './stock.service.js';
@@ -93,6 +94,17 @@ export class StockController {
     @Query(new ZodValidationPipe(criticalStockQuerySchema)) query: CriticalStockQuery,
   ): Promise<CriticalStockListDto> {
     return this.stock.criticalStock(organization, query);
+  }
+
+  @Get('stock/summary')
+  @OrganizationScoped()
+  @ApiOperation({
+    summary:
+      'Gösterge panelinin stok özeti: stok değeri ve bugünkü hareket sayısı; çalışan yalnızca yetkili olduğu depoları görür',
+  })
+  @ApiOkResponse({ type: StockSummaryDto })
+  summary(@CurrentOrganization() organization: OrganizationContext): Promise<StockSummaryDto> {
+    return this.stock.summary(organization);
   }
 
   @Get('movements')

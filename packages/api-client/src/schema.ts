@@ -169,7 +169,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama ve sayfalama */
+        /** Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama ve sayfalama. Her ürünün görünen depolardaki stok toplamı ve kritik eşik durumu da gelir; çalışan yalnızca yetkili olduğu depoları görür */
         get: operations["ProductsController_list"];
         put?: never;
         /** Ürün ekler (yalnızca yönetici) */
@@ -405,6 +405,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/stock/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gösterge panelinin stok özeti: stok değeri ve bugünkü hareket sayısı; çalışan yalnızca yetkili olduğu depoları görür */
+        get: operations["StockController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/movements": {
         parameters: {
             query?: never;
@@ -469,6 +486,23 @@ export interface paths {
         put?: never;
         /** Mesaj gönderir ve cevabı akıtır (SSE). Aynı clientMessageId tekrar gelirse cevap tamamlanmışsa kayıtlı cevap döner, model çağrılmaz */
         post: operations["ConversationsController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kullanıcının ve şirketinin bugünkü asistan harcaması (dolar) ve günlük sınırları */
+        get: operations["AssistantUsageController_usage"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -652,6 +686,36 @@ export interface components {
             factor: string;
             barcode: string | null;
         };
+        ProductListItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example PRZ-TOP-B */
+            sku: string;
+            /** @example Topraklı priz, beyaz */
+            name: string;
+            /** @example adet */
+            baseUnit: string;
+            barcode: string | null;
+            /** @example 50.000 */
+            minStock: string | null;
+            isActive: boolean;
+            units: components["schemas"]["ProductUnitDto"][];
+            aliases: string[];
+            /**
+             * @description Görünen depoların toplamı, ana birimde; çalışan yalnızca yetkili olduğu depoları görür
+             * @example 640.000
+             */
+            stockTotal: string;
+            /** @description Eşik tanımlı aktif ürün ve en az bir aktif depoda eşiğin altında (kritik stok listesiyle aynı kural) */
+            belowMinimum: boolean;
+        };
+        ProductListWithStockDto: {
+            items: components["schemas"]["ProductListItemDto"][];
+            /** @description Süzgece uyan toplam kayıt */
+            total: number;
+            page: number;
+            pageSize: number;
+        };
         ProductDto: {
             /** Format: uuid */
             id: string;
@@ -667,13 +731,6 @@ export interface components {
             isActive: boolean;
             units: components["schemas"]["ProductUnitDto"][];
             aliases: string[];
-        };
-        ProductListDto: {
-            items: components["schemas"]["ProductDto"][];
-            /** @description Süzgece uyan toplam kayıt */
-            total: number;
-            page: number;
-            pageSize: number;
         };
         ProductUnitInputDto: {
             /**
@@ -1150,6 +1207,18 @@ export interface components {
             page: number;
             pageSize: number;
         };
+        StockSummaryDto: {
+            /**
+             * @description Stok değeri: depo ve ürün başına miktar × hareketli ortalama maliyet toplamı, iki hane (₺). Pasif depodaki stok da sayılır
+             * @example 412380.00
+             */
+            stockValue: string;
+            /**
+             * @description Bugün (Türkiye saatiyle) yazılan stok hareketi; hareket depo ve kalem başınadır, transfer iki hareket sayılır
+             * @example 18
+             */
+            movementsToday: number;
+        };
         RecentMovementDto: {
             /** Format: uuid */
             id: string;
@@ -1262,6 +1331,24 @@ export interface components {
             clientMessageId: string;
             /** @example Merkez depoda NYM 3x2,5 kablodan kaç metre kaldı? */
             text: string;
+        };
+        UsageBudgetDto: {
+            /**
+             * @description Bugün (Türkiye saatiyle) harcanan, dolar; sohbet ve belge okuma birlikte (ai_runs.cost_usd toplamı)
+             * @example 0.4213
+             */
+            usedUsd: string;
+            /**
+             * @description Günlük sınır, dolar
+             * @example 1.00
+             */
+            limitUsd: string;
+        };
+        AssistantUsageDto: {
+            /** @description Oturumdaki kullanıcının kendi harcaması */
+            user: components["schemas"]["UsageBudgetDto"];
+            /** @description Şirketin bütün kullanıcılarının harcaması */
+            organization: components["schemas"]["UsageBudgetDto"];
         };
         DocumentImageDto: {
             /**
@@ -1988,7 +2075,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductListDto"];
+                    "application/json": components["schemas"]["ProductListWithStockDto"];
                 };
             };
             /** @description Şirket seçilmemiş ya da kimlik geçersiz */
@@ -2954,6 +3041,43 @@ export interface operations {
             };
         };
     };
+    StockController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSummaryDto"];
+                };
+            };
+            /** @description Şirket seçilmemiş ya da kimlik geçersiz */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Şirkete, role ya da depoya erişim yok */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
     StockController_recentMovements: {
         parameters: {
             query?: {
@@ -3237,6 +3361,43 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AssistantUsageController_usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantUsageDto"];
+                };
+            };
+            /** @description Şirket seçilmemiş ya da kimlik geçersiz */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Şirkete, role ya da depoya erişim yok */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
         };

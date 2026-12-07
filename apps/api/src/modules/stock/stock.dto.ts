@@ -10,6 +10,7 @@ import type {
   ProductStock,
   ProductWarehouseStock,
   StockLevel,
+  StockSummary,
   WarehouseStock,
 } from '@ambarci/shared';
 import { ApiProperty } from '@nestjs/swagger';
@@ -179,6 +180,22 @@ export class CriticalStockListDto implements CriticalStockList {
 
   @ApiProperty()
   pageSize!: number;
+}
+
+export class StockSummaryDto implements StockSummary {
+  @ApiProperty({
+    example: '412380.00',
+    description:
+      'Stok değeri: depo ve ürün başına miktar × hareketli ortalama maliyet toplamı, iki hane (₺). Pasif depodaki stok da sayılır',
+  })
+  stockValue!: string;
+
+  @ApiProperty({
+    example: 18,
+    description:
+      'Bugün (Türkiye saatiyle) yazılan stok hareketi; hareket depo ve kalem başınadır, transfer iki hareket sayılır',
+  })
+  movementsToday!: number;
 }
 
 export class RecentMovementDto extends ProductMovementDto implements RecentMovement {

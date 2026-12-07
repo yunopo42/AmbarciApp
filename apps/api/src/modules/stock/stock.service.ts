@@ -8,6 +8,7 @@ import type {
   ProductStock,
   RecentMovementList,
   StockListQuery,
+  StockSummary,
   WarehouseStock,
 } from '@ambarci/shared';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
@@ -182,6 +183,15 @@ export class StockService {
       page: query.page,
       pageSize: query.pageSize,
     };
+  }
+
+  /**
+   * Gösterge panelinin stok özeti (#124): stok değeri ve bugünkü hareket sayısı. Yönetici bütün depoları, çalışan
+   * yalnızca yetkili olduğu depoları görür (kritik stok ve son hareketlerle aynı kural). Hesap SQL'de.
+   */
+  async summary(organization: OrganizationContext): Promise<StockSummary> {
+    const warehouseIds = await this.organizations.visibleWarehouseIds(organization);
+    return this.inventory.stockSummary(organization.id, warehouseIds);
   }
 
   private async productSummary(organizationId: string, productId: string): Promise<ProductSummary> {

@@ -1,9 +1,11 @@
-import type { Product, ProductInput, ProductList, ProductListQuery } from '@ambarci/shared';
+import type { Product, ProductInput, ProductList, ProductListQuery, ProductListWithStock } from '@ambarci/shared';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 
 import { ApiException } from '../../common/api-exception.js';
 import { postgresErrorOf } from '../../common/postgres-error.js';
 import { InventoryService } from '../inventory/inventory.service.js';
+import type { OrganizationContext } from '../organizations/organization-context.js';
+import { OrganizationsService } from '../organizations/organizations.service.js';
 import { ProductsRepository } from './products.repository.js';
 
 // Veritabanı kısıtı → kullanıcıya gösterilecek hata. Benzersizlik ve yabancı anahtarlar son savunma hattıdır;
@@ -23,10 +25,39 @@ export class ProductsService {
   constructor(
     @Inject(ProductsRepository) private readonly repository: ProductsRepository,
     @Inject(InventoryService) private readonly inventory: InventoryService,
+    @Inject(OrganizationsService) private readonly organizations: OrganizationsService,
   ) {}
 
   list(organizationId: string, query: ProductListQuery): Promise<ProductList> {
     return this.repository.list(organizationId, query);
+  }
+
+  /**
+   * Ürün yönetimi listesi, her ürünün görünen depolardaki stoğuyla (#124). Yönetici bütün depoları, çalışan yalnızca
+   * yetkili olduğu depoları görür. Stok inventory modülünün servisinden okunur; toplam ve eşik karşılaştırması SQL'de.
+   * Pasif ürün kritik sayılmaz (kritik stok listesiyle aynı kural): eşiği bu hesaba gönderilmez.
+   */
+  async listWithStock(organization: OrganizationContext, query: ProductListQuery): Promise<ProductListWithStock> {
+    const [page, warehouseIds] = await Promise.all([
+      this.repository.list(organization.id, query),
+      this.organizations.visibleWarehouseIds(organization),
+    ]);
+    const totals = await this.inventory.productTotals(
+      organization.id,
+      page.items.map((product) => ({ productId: product.id, minStock: product.isActive ? product.minStock : null })),
+      warehouseIds,
+    );
+    const totalOf = new Map(totals.map((row) => [row.productId, row]));
+    return {
+      ...page,
+      items: page.items.map((product) => {
+        const total = totalOf.get(product.id);
+        if (!total) {
+          throw new Error(`Ürünün stok toplamı hesaplanmadı (${product.id}).`);
+        }
+        return { ...product, stockTotal: total.stockTotal, belowMinimum: total.belowMinimum };
+      }),
+    };
   }
 
   async get(organizationId: string, productId: string): Promise<Product> {

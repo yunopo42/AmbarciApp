@@ -835,7 +835,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductListDto"
+                  "$ref": "#/components/schemas/ProductListWithStockDto"
                 }
               }
             }
@@ -869,7 +869,7 @@
             "organization": []
           }
         ],
-        "summary": "Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama ve sayfalama",
+        "summary": "Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama ve sayfalama. Her ürünün görünen depolardaki stok toplamı ve kritik eşik durumu da gelir; çalışan yalnızca yetkili olduğu depoları görür",
         "tags": [
           "products"
         ]
@@ -2377,6 +2377,56 @@
         ]
       }
     },
+    "/v1/stock/summary": {
+      "get": {
+        "operationId": "StockController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Şirket seçilmemiş ya da kimlik geçersiz",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Şirkete, role ya da depoya erişim yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "organization": []
+          }
+        ],
+        "summary": "Gösterge panelinin stok özeti: stok değeri ve bugünkü hareket sayısı; çalışan yalnızca yetkili olduğu depoları görür",
+        "tags": [
+          "stock"
+        ]
+      }
+    },
     "/v1/movements": {
       "get": {
         "operationId": "StockController_recentMovements",
@@ -2803,6 +2853,56 @@
         "summary": "Mesaj gönderir ve cevabı akıtır (SSE). Aynı clientMessageId tekrar gelirse cevap tamamlanmışsa kayıtlı cevap döner, model çağrılmaz",
         "tags": [
           "conversations"
+        ]
+      }
+    },
+    "/v1/assistant/usage": {
+      "get": {
+        "operationId": "AssistantUsageController_usage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantUsageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Şirket seçilmemiş ya da kimlik geçersiz",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Şirkete, role ya da depoya erişim yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "organization": []
+          }
+        ],
+        "summary": "Kullanıcının ve şirketinin bugünkü asistan harcaması (dolar) ve günlük sınırları",
+        "tags": [
+          "assistant"
         ]
       }
     },
@@ -3389,6 +3489,100 @@
           "barcode"
         ]
       },
+      "ProductListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku": {
+            "type": "string",
+            "example": "PRZ-TOP-B"
+          },
+          "name": {
+            "type": "string",
+            "example": "Topraklı priz, beyaz"
+          },
+          "baseUnit": {
+            "type": "string",
+            "example": "adet"
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "minStock": {
+            "type": "string",
+            "nullable": true,
+            "example": "50.000"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductUnitDto"
+            }
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stockTotal": {
+            "type": "string",
+            "example": "640.000",
+            "description": "Görünen depoların toplamı, ana birimde; çalışan yalnızca yetkili olduğu depoları görür"
+          },
+          "belowMinimum": {
+            "type": "boolean",
+            "description": "Eşik tanımlı aktif ürün ve en az bir aktif depoda eşiğin altında (kritik stok listesiyle aynı kural)"
+          }
+        },
+        "required": [
+          "id",
+          "sku",
+          "name",
+          "baseUnit",
+          "barcode",
+          "minStock",
+          "isActive",
+          "units",
+          "aliases",
+          "stockTotal",
+          "belowMinimum"
+        ]
+      },
+      "ProductListWithStockDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductListItemDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Süzgece uyan toplam kayıt"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
       "ProductDto": {
         "type": "object",
         "properties": {
@@ -3443,33 +3637,6 @@
           "isActive",
           "units",
           "aliases"
-        ]
-      },
-      "ProductListDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProductDto"
-            }
-          },
-          "total": {
-            "type": "number",
-            "description": "Süzgece uyan toplam kayıt"
-          },
-          "page": {
-            "type": "number"
-          },
-          "pageSize": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "items",
-          "total",
-          "page",
-          "pageSize"
         ]
       },
       "ProductUnitInputDto": {
@@ -4699,6 +4866,25 @@
           "pageSize"
         ]
       },
+      "StockSummaryDto": {
+        "type": "object",
+        "properties": {
+          "stockValue": {
+            "type": "string",
+            "example": "412380.00",
+            "description": "Stok değeri: depo ve ürün başına miktar × hareketli ortalama maliyet toplamı, iki hane (₺). Pasif depodaki stok da sayılır"
+          },
+          "movementsToday": {
+            "type": "number",
+            "example": 18,
+            "description": "Bugün (Türkiye saatiyle) yazılan stok hareketi; hareket depo ve kalem başınadır, transfer iki hareket sayılır"
+          }
+        },
+        "required": [
+          "stockValue",
+          "movementsToday"
+        ]
+      },
       "RecentMovementDto": {
         "type": "object",
         "properties": {
@@ -5007,6 +5193,50 @@
         "required": [
           "clientMessageId",
           "text"
+        ]
+      },
+      "UsageBudgetDto": {
+        "type": "object",
+        "properties": {
+          "usedUsd": {
+            "type": "string",
+            "example": "0.4213",
+            "description": "Bugün (Türkiye saatiyle) harcanan, dolar; sohbet ve belge okuma birlikte (ai_runs.cost_usd toplamı)"
+          },
+          "limitUsd": {
+            "type": "string",
+            "example": "1.00",
+            "description": "Günlük sınır, dolar"
+          }
+        },
+        "required": [
+          "usedUsd",
+          "limitUsd"
+        ]
+      },
+      "AssistantUsageDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "description": "Oturumdaki kullanıcının kendi harcaması",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UsageBudgetDto"
+              }
+            ]
+          },
+          "organization": {
+            "description": "Şirketin bütün kullanıcılarının harcaması",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UsageBudgetDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "user",
+          "organization"
         ]
       },
       "DocumentImageDto": {
