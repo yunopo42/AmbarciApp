@@ -57,27 +57,31 @@ export class AiService {
   ) {}
 
   /**
-   * Kullanıcının ve şirketin bugünkü token kullanımı sınırın altında mı? Asistan bunu her kullanıcı mesajının başında
-   * bir kez çağırır, her araç turunda değil: bir cevabın araç turlarının ortasında kesilmemesi için. Sınır en fazla bir
-   * cevabın çağrıları kadar (5 araç turu + son cevap) aşılabilir.
+   * Kullanıcının ve şirketin bugünkü harcaması (dolar, #109) sınırın altında mı? Asistan bunu her kullanıcı mesajının
+   * başında, belge okuma her okumadan önce bir kez çağırır, her araç turunda değil: bir cevabın araç turlarının ortasında
+   * kesilmemesi için. Sınır en fazla bir cevabın ya da bir okumanın maliyeti kadar aşılabilir.
    */
   async assertWithinBudget(organizationId: string, userId: string): Promise<void> {
-    const used = await this.runs.dailyTokenUsage(this.db, organizationId, userId);
+    const limits = {
+      userUsd: this.config.dailyCostLimitPerUserUsd,
+      organizationUsd: this.config.dailyCostLimitPerOrganizationUsd,
+    };
+    const budget = await this.runs.dailyBudget(this.db, organizationId, userId, limits);
     // Önce şirket: şirketin sınırı dolduysa kullanıcıya kendi sınırı dolmuş gibi görünmesin.
-    if (used.organization >= this.config.dailyTokenLimitPerOrganization) {
+    if (budget.organization.exceeded) {
       throw new ApiException(
         HttpStatus.TOO_MANY_REQUESTS,
         'AI_BUDGET_EXCEEDED',
         'Şirketinizin bugünkü asistan kullanım sınırı doldu; yarın tekrar deneyebilirsiniz.',
-        { scope: 'organization', limit: this.config.dailyTokenLimitPerOrganization, used: used.organization },
+        { scope: 'organization', limitUsd: limits.organizationUsd, usedUsd: budget.organization.usedUsd },
       );
     }
-    if (used.user >= this.config.dailyTokenLimitPerUser) {
+    if (budget.user.exceeded) {
       throw new ApiException(
         HttpStatus.TOO_MANY_REQUESTS,
         'AI_BUDGET_EXCEEDED',
         'Bugünkü asistan kullanım sınırınıza ulaştınız; yarın tekrar deneyebilirsiniz.',
-        { scope: 'user', limit: this.config.dailyTokenLimitPerUser, used: used.user },
+        { scope: 'user', limitUsd: limits.userUsd, usedUsd: budget.user.usedUsd },
       );
     }
   }

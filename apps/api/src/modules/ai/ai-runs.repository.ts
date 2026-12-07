@@ -26,12 +26,23 @@ export interface AiRunEntry {
 }
 
 // interface değil type: Drizzle'ın execute<T>() satır tipi indeks imzası ister.
-type DailyUsageRow = { userTokens: string; organizationTokens: string };
+type DailyCostRow = { userUsedUsd: string; organizationUsedUsd: string; userExceeded: boolean; organizationExceeded: boolean };
 
-export interface DailyTokenUsage {
-  /** Kullanıcının bu şirketteki bugünkü tokenları. */
-  user: number;
-  organization: number;
+/** Bir kapsamın (kullanıcı ya da şirket) bugünkü harcaması ve sınırı aşıp aşmadığı. Tutar metin (NUMERIC). */
+export interface BudgetState {
+  usedUsd: string;
+  exceeded: boolean;
+}
+
+export interface DailyBudget {
+  /** Kullanıcının bu şirketteki bugünkü harcaması. */
+  user: BudgetState;
+  organization: BudgetState;
+}
+
+export interface BudgetLimits {
+  userUsd: string;
+  organizationUsd: string;
 }
 
 /** Model çağrısı kayıtları (ai_runs) yalnızca eklenir; güncelleme ve silme yolu bilerek yoktur. */
@@ -117,21 +128,27 @@ export class AiRunsRepository {
   }
 
   /**
-   * Bugün (Türkiye saatiyle gece yarısından beri) harcanan tokenlar: giriş, çıkış ve önbellek tokenlarının toplamı.
-   * (şirket, zaman) indeksiyle tek sorgu; kullanıcının payı aynı satırlardan süzülür.
+   * Bugün (Türkiye saatiyle gece yarısından beri) harcanan para (#109): ai_runs.cost_usd toplamı, sohbet ve belge okuma
+   * birlikte. Sınırla karşılaştırma da SQL'de NUMERIC ile yapılır (ADR-003); JS'te para hesabı yok. Tutar "sınıra
+   * ulaştı" demek için >= ile karşılaştırılır. (şirket, zaman) indeksiyle tek sorgu; kullanıcının payı aynı satırlardan
+   * süzülür. Hesabı silinmiş kişinin bugünkü harcaması şirkette sayılmaya devam eder (user_id boşalır).
    */
-  async dailyTokenUsage(executor: DbExecutor, organizationId: string, userId: string): Promise<DailyTokenUsage> {
-    const [row] = await executor.execute<DailyUsageRow>(sql`
-      select coalesce(sum(tokens) filter (where user_id = ${userId}::uuid), 0)::text as "userTokens",
-             coalesce(sum(tokens), 0)::text as "organizationTokens"
+  async dailyBudget(executor: DbExecutor, organizationId: string, userId: string, limits: BudgetLimits): Promise<DailyBudget> {
+    const [row] = await executor.execute<DailyCostRow>(sql`
+      select round(user_used, 4)::text as "userUsedUsd",
+             round(organization_used, 4)::text as "organizationUsedUsd",
+             user_used >= ${limits.userUsd}::numeric as "userExceeded",
+             organization_used >= ${limits.organizationUsd}::numeric as "organizationExceeded"
       from (
-        select user_id,
-               input_tokens::bigint + output_tokens + cache_read_input_tokens + cache_creation_input_tokens as tokens
+        select coalesce(sum(cost_usd) filter (where user_id = ${userId}::uuid), 0) as user_used,
+               coalesce(sum(cost_usd), 0) as organization_used
         from ${aiRuns}
         where organization_id = ${organizationId}::uuid
           and created_at >= date_trunc('day', now() at time zone 'Europe/Istanbul') at time zone 'Europe/Istanbul'
       ) as today`);
-    // Token sayıları tam sayıdır; günlük toplam JS'in güvenli tam sayı sınırının çok altında kalır.
-    return { user: Number(row?.userTokens ?? 0), organization: Number(row?.organizationTokens ?? 0) };
+    return {
+      user: { usedUsd: row?.userUsedUsd ?? '0', exceeded: row?.userExceeded ?? false },
+      organization: { usedUsd: row?.organizationUsedUsd ?? '0', exceeded: row?.organizationExceeded ?? false },
+    };
   }
 }

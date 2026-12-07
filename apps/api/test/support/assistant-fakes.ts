@@ -16,7 +16,7 @@ import { HttpStatus } from '@nestjs/common';
 
 import { ApiException } from '../../src/common/api-exception.js';
 import type { AiConfig } from '../../src/modules/ai/ai.config.js';
-import type { AiRunEntry, AiRunsRepository, DailyTokenUsage } from '../../src/modules/ai/ai-runs.repository.js';
+import type { AiRunEntry, AiRunsRepository, DailyBudget } from '../../src/modules/ai/ai-runs.repository.js';
 import { AiService } from '../../src/modules/ai/ai.service.js';
 import type { CatalogService } from '../../src/modules/catalog/catalog.service.js';
 import type { SimilarProduct } from '../../src/modules/catalog/products.repository.js';
@@ -53,9 +53,10 @@ export const employeeContext: ToolContext = {
 };
 
 /** ai_runs'ın bellek içi sürümü: yazılan kayıtlar ve günlük kullanım. */
-export class InMemoryAiRuns implements Pick<AiRunsRepository, 'insert' | 'dailyTokenUsage' | 'firstPromptVersion'> {
+export class InMemoryAiRuns implements Pick<AiRunsRepository, 'insert' | 'dailyBudget' | 'firstPromptVersion'> {
   readonly entries: AiRunEntry[] = [];
-  usage: DailyTokenUsage = { user: 0, organization: 0 };
+  /** Bugünkü bütçe durumu; karşılaştırma gerçek depoda SQL'de yapılır, burada testin verdiği sonuç döner. */
+  budget: DailyBudget = { user: { usedUsd: '0', exceeded: false }, organization: { usedUsd: '0', exceeded: false } };
 
   /** Verilen kullanıcı mesajlarına bağlı ilk kaydın prompt sürümü (gerçek sorguyla aynı sözleşme). */
   async firstPromptVersion(_executor: unknown, _organizationId: string, userMessageIds: string[]): Promise<string | null> {
@@ -67,8 +68,8 @@ export class InMemoryAiRuns implements Pick<AiRunsRepository, 'insert' | 'dailyT
     return { id: randomUUID(), costUsd: '0' };
   }
 
-  async dailyTokenUsage(): Promise<DailyTokenUsage> {
-    return this.usage;
+  async dailyBudget(): Promise<DailyBudget> {
+    return this.budget;
   }
 }
 
@@ -79,8 +80,8 @@ export const TEST_AI_CONFIG: AiConfig = {
   chatPromptVersion: null,
   documentModel: 'claude-sonnet-5-5',
   documentEffort: 'low',
-  dailyTokenLimitPerUser: 500_000,
-  dailyTokenLimitPerOrganization: 2_000_000,
+  dailyCostLimitPerUserUsd: '0.25',
+  dailyCostLimitPerOrganizationUsd: '1.00',
 };
 
 /** Bellek içi ai_runs ile AiService (veritabanı bağlantısı kullanılmaz). */

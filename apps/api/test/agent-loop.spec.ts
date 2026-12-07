@@ -138,7 +138,7 @@ describe('Ajan döngüsü', () => {
 
   it('günlük bütçe dolmuşsa model hiç çağrılmaz', async () => {
     const { loop, provider, runs } = setup();
-    runs.usage = { user: 600_000, organization: 600_000 };
+    runs.budget = { user: { usedUsd: '0.2600', exceeded: true }, organization: { usedUsd: '0.2600', exceeded: false } };
     expect(await apiErrorCode(loop.run(turnInput()))).toBe('AI_BUDGET_EXCEEDED');
     expect(provider.requests).toHaveLength(0);
   });

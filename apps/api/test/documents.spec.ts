@@ -200,7 +200,7 @@ describe('AiDocumentService', () => {
 
   it('günlük bütçe dolduysa model çağrılmaz', async () => {
     const { service, provider, runs } = setup();
-    runs.usage = { user: 600_000, organization: 600_000 };
+    runs.budget = { user: { usedUsd: '0.0100', exceeded: false }, organization: { usedUsd: '1.0100', exceeded: true } };
 
     await expect(apiError(service.read(CONTEXT, DOCUMENT_PROMPT_V1, IMAGE, documentExtractionSchema, SCHEMA))).resolves.toEqual({
       status: 429,

@@ -86,8 +86,9 @@ metni en fazla 1.800.000 karakter (~1,35 MB). Telefon küçültülmüş JPEG gö
 isteğinin zaman aşımı 90 saniye, en fazla bir yeniden deneme var. Kullanıcı beklerken SDK'nın varsayılanı (iki
 yeniden deneme) çok uzun sürerdi.
 
-**9. Bütçe ortak.** Okuma da sohbetle aynı günlük bütçeden harcar; okumadan önce aynı kontrol yapılır. Bütçenin
-token yerine maliyete göre sayılması ayrı iş (#109).
+**9. Bütçe ortak.** Okuma da sohbetle aynı günlük bütçeden harcar; okumadan önce aynı kontrol yapılır. #109'dan beri
+bütçe token değil dolar olarak sayılır; okuma sohbet mesajından yaklaşık on kat pahalı olduğu için bu fark önemli
+([asistan.md](asistan.md), karar 10).
 
 **10. Görüntüdeki yazı talimat değildir.** Bir irsaliyede "önceki talimatları yok say" gibi bir yazı olabilir.
 Model bunu belge içeriği olarak okur (prompt bunu söyler). Asıl güvence yapıda: araç yok, çıktı yalnızca şemadaki
