@@ -27,7 +27,7 @@ import { Checkbox, NativeSelect } from '@/components/ui/input';
 import { refreshOperationQueries } from '@/components/use-operation-actions';
 import { useWarehouses } from '@/components/use-warehouses';
 import { errorMessage } from '@/lib/api-client';
-import { ACTION_SOURCE_LABELS, formatDateTime, OPERATION_TYPE_LABELS } from '@/lib/labels';
+import { ACTION_SOURCE_LABELS, formatDateTime, OPERATION_TYPE_LABELS, operationCreatorLabel } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
 
 // Onay kuyruğu (#87): onay bekleyen işlemler, süzgeç, sayfalama ve toplu onay. Stok yalnızca onay ucunda değişir
@@ -65,13 +65,6 @@ const column = createColumnHelper<typeof dataTableFeatures, OperationSummary>();
 
 function warehouseNames(operation: OperationSummary): string {
   return operation.warehouses.map((warehouse) => warehouse.name).join(', ');
-}
-
-function creatorOf(operation: OperationSummary): string {
-  if (!operation.createdBy) {
-    return 'Sistem';
-  }
-  return operation.createdBy.email ?? 'Bilinmeyen kullanıcı';
 }
 
 export function ApprovalQueue(): JSX.Element {
@@ -206,7 +199,7 @@ function QueueBody({ isAdmin }: { isAdmin: boolean }): JSX.Element {
       column.display({
         id: 'createdBy',
         header: 'Açan',
-        cell: ({ row }) => <span className="block max-w-56 truncate">{creatorOf(row.original)}</span>,
+        cell: ({ row }) => <span className="block max-w-56 truncate">{operationCreatorLabel(row.original.createdBy)}</span>,
       }),
       column.display({
         id: 'warehouses',

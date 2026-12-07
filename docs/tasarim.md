@@ -186,6 +186,7 @@ Stitch bazı ekranlara projenin kapsamı dışında kalan ya da mimarisiyle çel
 | "OCR ile tarandı • Güven skoru %94", "Otomatik eşleşti (%98)" | Belge inceleme | Kalemleri Claude çıkarır. Ölçülmemiş yüzde gösterilmez; okunamayan alan "Okunamadı" olarak işaretlenir, eşleşme aday listesiyle sunulur. |
 | "Sipariş Aç" | Gösterge paneli | Satın alma siparişi MVP dışı. |
 | "Hızlı Stok Ekle", "Onayla ve Stoğu Güncelle", toplu onay | Menü, onay kuyruğu | Alınır, ama stok yalnızca onay uç noktasından değişir: hızlı ekleme bir işlem önerisi açar; toplu onayda her işlem ayrı onay isteğiyle (ayrı `Idempotency-Key`) gönderilir. |
+| Satır içi "Onayla" (yenileme maketi) | Gösterge paneli | Panelde yalnızca "İncele" var; onay, kalemler ve stok değişimi görülerek işlem özetinde verilir. Toplu onay onay kuyruğunda kalır. |
 
 ## Uygulama notları
 

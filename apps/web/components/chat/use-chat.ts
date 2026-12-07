@@ -96,6 +96,9 @@ export function useChat(conversationId: string | null, onConversationCreated: (i
           });
           void queryClient.invalidateQueries({ queryKey: ['get', '/v1/conversations'] });
         }
+        // Yarıda kalan turun model çağrısı da harcamaya yazılır: gösterge panelindeki günlük kullanım her turdan sonra
+        // yeniden okunur.
+        void queryClient.invalidateQueries({ queryKey: ['get', '/v1/assistant/usage'] });
       } catch (error) {
         patch((current) => failTurn(current, describeApiError(error)));
       }
