@@ -33,5 +33,7 @@ module.exports = ({ config }) => ({
     supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
     // API adresi (src/lib/api.ts). Telefon "localhost"a ulaşamaz: Render adresi ya da bilgisayarın ağ adresi.
     apiUrl: process.env.EXPO_PUBLIC_API_URL,
+    // Web panelinin adresi (gizlilik sayfası, #107). Herkese açık; yereldeki web denenirken değiştirilebilir.
+    webUrl: process.env.EXPO_PUBLIC_WEB_URL ?? 'https://ambarci-app.vercel.app',
   },
 });

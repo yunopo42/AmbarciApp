@@ -36,6 +36,64 @@
         "tags": [
           "auth"
         ]
+      },
+      "delete": {
+        "operationId": "AccountController_deleteMe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "Başka üyesi olan bir şirketin tek yöneticisi (LAST_ADMIN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Supabase hesabı silemedi (ACCOUNT_DELETION_FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service role anahtarı yok (ACCOUNT_DELETION_NOT_CONFIGURED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Oturumdaki kullanıcının hesabını kalıcı olarak siler; stok kayıtları kalır, kişi bağlantısı boşalır",
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/v1/health": {
@@ -5229,6 +5287,21 @@
         },
         "required": [
           "token"
+        ]
+      },
+      "DeleteAccountDto": {
+        "type": "object",
+        "properties": {
+          "confirmation": {
+            "type": "string",
+            "enum": [
+              "HESABIMI SİL"
+            ],
+            "description": "Kullanıcının yazdığı onay metni."
+          }
+        },
+        "required": [
+          "confirmation"
         ]
       }
     }

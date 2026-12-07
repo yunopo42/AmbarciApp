@@ -84,7 +84,7 @@ Belge tablosu yok: irsaliye fotoğrafı saklanmıyor (#104).
    - VKN/TCKN yalnızca 10–11 rakam olabilir.
    - Davet kodu en az 8 karakterdir.
 
-7. **Silme yok, pasife alma var.** Ürün, depo, cari ve üyelik silinmez; `is_active = false` yapılır. Hareketi olan bir ürün silinirse geçmiş kayıtlar anlamsızlaşır. İş verisi yabancı anahtarlarında `cascade` yoktur; bağlı kaydı olan satır silinemez. İki istisna var: hesap silinince üyelik silinir, üyelik silinince depo yetkileri silinir.
+7. **Silme yok, pasife alma var.** Ürün, depo, cari ve üyelik silinmez; `is_active = false` yapılır. Hareketi olan bir ürün silinirse geçmiş kayıtlar anlamsızlaşır. İş verisi yabancı anahtarlarında `cascade` yoktur; bağlı kaydı olan satır silinemez. İki istisna var: hesap silinince üyelik silinir, üyelik silinince depo yetkileri silinir. Hesabını silen kişi şirketin tek üyesiyse şirket ve stok kayıtları kalır; başka aktif üyesi olan şirketin tek yöneticisi hesabını silemez ([kvkk.md](kvkk.md), #107).
 
 8. **Benzersizlik şirket içinde.** İki farklı şirkette aynı SKU (`PRZ-3`) ya da aynı depo adı ("Ana depo") olabilir; kısıtlar şirket kimliğiyle başlar. Tek istisna davet kodudur: kullanıcı katılırken şirketi bilmez, yalnızca kodu girer.
 

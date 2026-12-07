@@ -8,6 +8,7 @@ import { useApi } from '@/api/api-provider';
 import { useOrganizations } from '@/api/organization-provider';
 import { useAuth } from '@/auth/auth-provider';
 import { AppText } from '@/components/app-text';
+import { PrivacyLink } from '@/components/privacy-link';
 import { Button, Card } from '@/components/ui';
 import { storedPushToken, storePushToken } from '@/notifications/push';
 import { colors, radius, spacing, touchTarget } from '@/theme';
@@ -81,6 +82,8 @@ export default function AccountScreen(): JSX.Element {
         disabled={pending}
         onPress={() => void handleSignOut()}
       />
+      <Button label="Hesabımı sil" variant="secondary" disabled={pending} onPress={() => router.push('/delete-account')} />
+      <PrivacyLink />
     </ScrollView>
   );
 }

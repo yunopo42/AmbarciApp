@@ -80,6 +80,19 @@ export function inMemoryOrganizationsRepository(store: InMemoryStore): Organizat
         .filter((row) => row.organizationId === organizationId && row.isActive && (!role || row.role === role))
         .map((row) => row.userId);
     },
+    async lockForAccountDeletion(_executor, userId) {
+      return store.memberships
+        .filter((row) => row.userId === userId)
+        .map((row) => ({ id: row.id, organizationId: row.organizationId, role: row.role }));
+    },
+    async soleAdminOrganizations(_executor, userId) {
+      const others = (organizationId: string): MembershipRow[] =>
+        store.memberships.filter((row) => row.organizationId === organizationId && row.userId !== userId && row.isActive);
+      return store.memberships
+        .filter((row) => row.userId === userId && row.isActive && row.role === 'ADMIN')
+        .filter((row) => others(row.organizationId).length > 0 && !others(row.organizationId).some((other) => other.role === 'ADMIN'))
+        .map((row) => ({ id: row.organizationId, name: store.organizations.get(row.organizationId) ?? '' }));
+    },
     async createWithAdmin(name, userId): Promise<OrganizationMembership> {
       const id = store.addOrganization(name);
       store.addMember(id, userId, 'ADMIN');

@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/auth-provider';
 import { AppText } from '@/components/app-text';
+import { PrivacyLink } from '@/components/privacy-link';
 import { Button, Card, TextField } from '@/components/ui';
 import { colors, radius, spacing } from '@/theme';
 
@@ -66,6 +67,7 @@ export default function LoginScreen(): JSX.Element {
         ) : null}
         <Button label={pending ? 'Giriş yapılıyor…' : 'Giriş yap'} disabled={pending} onPress={() => void handleSubmit()} />
       </Card>
+      <PrivacyLink />
     </KeyboardAvoidingView>
   );
 }

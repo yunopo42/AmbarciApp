@@ -27,6 +27,22 @@ export function describeSignInError(error: { code?: string; status?: number }): 
   return 'Giriş yapılamadı; bağlantınızı kontrol edip tekrar deneyin.';
 }
 
+/** Hesap silmede kullanıcının yazması gereken onay metni (#107). Sunucu da denetler: boş bir istek hesabı silmez. */
+export const ACCOUNT_DELETION_CONFIRMATION = 'HESABIMI SİL';
+
+/** Yazılan onay metni doğru mu; büyük/küçük harf ve baştaki/sondaki boşluk önemsiz (Türkçe i/İ kuralıyla). */
+export function isAccountDeletionConfirmed(text: string): boolean {
+  return text.trim().toLocaleUpperCase('tr-TR') === ACCOUNT_DELETION_CONFIRMATION;
+}
+
+/** DELETE /v1/auth/me: kullanıcının kendi hesabını kalıcı olarak siler. Kimlik oturumdan gelir, gövdeden değil. */
+export const deleteAccountSchema = z.strictObject({
+  confirmation: z.literal(ACCOUNT_DELETION_CONFIRMATION, {
+    error: `Hesabı silmek için "${ACCOUNT_DELETION_CONFIRMATION}" yazılmalı.`,
+  }),
+});
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
+
 /** En az şifre uzunluğu; Supabase Auth'taki ayarla aynı ya da daha sıkı tutulur. */
 export const MIN_PASSWORD_LENGTH = 8;
 

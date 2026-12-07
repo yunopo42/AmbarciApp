@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { FormEvent, JSX } from 'react';
 
+import { PrivacyLink } from '@/components/privacy-link';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
@@ -102,6 +103,7 @@ export function RegisterForm(): JSX.Element {
           Giriş yap
         </Link>
       </p>
+      <PrivacyLink />
     </Card>
   );
 }

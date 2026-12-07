@@ -141,7 +141,7 @@ Stitch bazı ekranlara projenin kapsamı dışında kalan ya da mimarisiyle çel
 | Tasarımdaki öge | Ekran | Neden alınmaz / yerine ne gelir |
 | --- | --- | --- |
 | "WhatsApp & Sesli Asistan Kaydı", "personele WhatsApp bildirimi gider", "WhatsApp ve Sesli Not" | Onay kuyruğu, gösterge paneli | WhatsApp kanalı MVP dışı (`docs/yol-haritasi.md`). Bildirimler push ile gider (6. hafta). |
-| Ses kaydını oynatma (dalga formu, 0:06) | Onay kuyruğu | Ses cihazda yazıya çevrilir, ses dosyası saklanmaz (kişisel veri). Kaynak olarak yalnızca mesaj metni gösterilir. |
+| Ses kaydını oynatma (dalga formu, 0:06) | Onay kuyruğu | Sesi telefonun ses tanıma servisi yazıya çevirir, ses dosyası Ambarcı'ya gelmez ve saklanmaz (kişisel veri; [kvkk.md](kvkk.md)). Kaynak olarak yalnızca mesaj metni gösterilir. |
 | "Senkronize Et", "Çevrimiçi • Eşzamanlı" göstergesi | Gösterge paneli, menü altı | Çevrimdışı mod MVP dışı. |
 | "T.C. Maliye Onaylı" rozeti | Belge inceleme | e-irsaliye kesilmez ve doğrulanmaz; fotoğraftan okunan belge resmî onay taşımaz. |
 | "OCR ile tarandı • Güven skoru %94", "Otomatik eşleşti (%98)" | Belge inceleme | Kalemleri Claude çıkarır. Ölçülmemiş yüzde gösterilmez; okunamayan alan "Okunamadı" olarak işaretlenir, eşleşme aday listesiyle sunulur. |

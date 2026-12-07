@@ -256,7 +256,7 @@ Literatür taramasında Tesseract fatura ve fiş çalışmalarında en yaygın a
 
 ### Ses
 
-Ses cihazda yazıya çevrilir ve kullanıcı metni görüp gönderir; Claude'a giden her şey metindir. Bu iki adımlı yapı hatanın ses tanımadan mı yoksa anlamlandırmadan mı geldiğini ayrı ölçmeyi sağlar. Gürültülü depo ortamına karşı üç önlem alınır: ürün ve depo adları tanıma motoruna bağlamsal kelime listesi olarak verilir (destekleyen platformlarda), sistem talimatı sesli söylenmiş sayı ve kodları (ör. "altı iki sıfır dört" → 6204) tolere edecek şekilde yazılır ve katalog araması zaten bulanık eşleştirme yapar. Cihaz tanımanın Türkçe kalitesi 1. hafta test edilir; yetersiz kalırsa `SpeechToTextProvider` arayüzünden sunucu taraflı bir STT servisi bağlanır.
+Sesi telefonun ses tanıma servisi yazıya çevirir (servis sesi kendi sunucusuna gönderebilir; [kvkk.md](kvkk.md), 3 Aralık düzeltmesi) ve kullanıcı metni görüp gönderir; Claude'a giden her şey metindir. Bu iki adımlı yapı hatanın ses tanımadan mı yoksa anlamlandırmadan mı geldiğini ayrı ölçmeyi sağlar. Gürültülü depo ortamına karşı üç önlem alınır: ürün ve depo adları tanıma motoruna bağlamsal kelime listesi olarak verilir (destekleyen platformlarda), sistem talimatı sesli söylenmiş sayı ve kodları (ör. "altı iki sıfır dört" → 6204) tolere edecek şekilde yazılır ve katalog araması zaten bulanık eşleştirme yapar. Cihaz tanımanın Türkçe kalitesi 1. hafta test edilir; yetersiz kalırsa `SpeechToTextProvider` arayüzünden sunucu taraflı bir STT servisi bağlanır.
 
 ### Güvenlik sınırları
 
@@ -419,7 +419,7 @@ Demo döneminde nakit maliyet sıfırdır (tüm altyapı ücretsiz katmanlarda);
 
 - Sohbetten stok işlemi, Haiku 5.5 (`effort: low`): araç çağırma denemesinde (20 mesaj, önbellek kapalı) mesaj başına ortalama 2,75 model çağrısı (ürün arama ve depo listesi, öneri ya da stok sorgusu, son cevap), 8.334 giriş ve 341 çıkış tokenı ölçüldü. Ortalama ≈ 0,0010 dolar; stok girişi mesajları 0,0011–0,0013 dolar. 1.000 mesaj ≈ 1 dolar. Aynı denemede Haiku 4.5 mesaj başına ≈ 0,011 dolar tuttu. Önbellekli maliyet henüz ölçülmedi.
 - İrsaliye fotoğrafı, Sonnet 5.5: 2000×1500 px bir görüntü yüksek çözünürlük katmanında yaklaşık 3.900 görsel token tutar ([Claude görüntü belgesi](https://platform.claude.com/docs/en/build-with-claude/vision)); talimat ve çıktıyla birlikte ≈ 0,02 dolar. 100 belge ≈ 2 dolar.
-- Ses: cihazda tanındığı için 0.
+- Ses: telefonun ses tanıma servisi kullanıldığı için 0.
 - Değerlendirme çalıştırmaları (100 mesaj × 2 model × birkaç prompt sürümü): toplam 3–5 dolar; acil olmayan çalıştırmalar Batch API ile %50 indirimli yapılabilir.
 
 Sohbet rakamları 20 Ekim 2026'daki araç çağırma denemesinde ölçüldü (`eval/arac-cagirma-denemesi.md`); irsaliye ve değerlendirme rakamları hâlâ tahmindir. Her model çağrısı `ai_runs` tablosuna yazıldığı için panelde şirket bazında aylık AI maliyeti de gösterilebilir.
