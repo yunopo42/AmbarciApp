@@ -30,6 +30,8 @@ export async function refreshOperationQueries(queryClient: QueryClient): Promise
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/products/{productId}/stock'] }),
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/stock/critical'] }),
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/movements'] }),
+    // Gösterge panelinin stok değeri ve bugünkü hareket sayısı.
+    queryClient.invalidateQueries({ queryKey: ['get', '/v1/stock/summary'] }),
   ]);
 }
 

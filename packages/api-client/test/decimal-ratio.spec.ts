@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+
+import { decimalPercent, isZeroDecimal } from '../src/index.js';
+
+// Gösterge panelindeki doluluk çubukları (#128): oran metinden, float'a çevirmeden hesaplanır.
+
+describe('decimalPercent', () => {
+  it('farklı ondalık hanelerdeki değerleri aynı haneye getirip oranlar ve aşağı yuvarlar', () => {
+    expect(decimalPercent('18.000', '40.000')).toBe(45);
+    expect(decimalPercent('0.4335', '1.00')).toBe(43);
+    expect(decimalPercent('0.1235', '0.25')).toBe(49);
+    expect(decimalPercent('2', '3')).toBe(66);
+  });
+
+  it('float ile yuvarlanacak değerlerde kayma olmaz', () => {
+    // 0.29 * 100 JS'de 28.999999999999996 olur; tam sayı hesabında 29.
+    expect(decimalPercent('0.29', '1')).toBe(29);
+    expect(decimalPercent('99999999999.999', '99999999999.999')).toBe(100);
+  });
+
+  it('sonucu 0–100 aralığına kırpar', () => {
+    expect(decimalPercent('0', '40.000')).toBe(0);
+    expect(decimalPercent('1.25', '1.00')).toBe(100);
+    expect(decimalPercent('-1', '10')).toBe(0);
+  });
+
+  it('bölen sıfır ya da eksiyse veya metin ondalık değilse null döner', () => {
+    expect(decimalPercent('5', '0.000')).toBeNull();
+    expect(decimalPercent('5', '-1')).toBeNull();
+    expect(decimalPercent('5', '1e3')).toBeNull();
+    expect(decimalPercent('abc', '10')).toBeNull();
+  });
+});
+
+describe('isZeroDecimal', () => {
+  it('sıfırın bütün yazılışlarını tanır', () => {
+    expect(isZeroDecimal('0')).toBe(true);
+    expect(isZeroDecimal('0.000')).toBe(true);
+    expect(isZeroDecimal('-0.0')).toBe(true);
+  });
+
+  it('sıfırdan büyük küçük değerleri sıfır saymaz', () => {
+    expect(isZeroDecimal('0.001')).toBe(false);
+    expect(isZeroDecimal('10')).toBe(false);
+  });
+});

@@ -1,3 +1,5 @@
+import type { OperationCreator } from '@ambarci/shared';
+
 // Enum etiketleri web ve mobilde ortak (packages/shared/src/labels.ts); tarih biçimi web'e özgü.
 export {
   ACTION_SOURCE_LABELS,
@@ -14,4 +16,12 @@ const dateTimeFormat = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', t
 
 export function formatDateTime(value: string): string {
   return dateTimeFormat.format(new Date(value));
+}
+
+/** İşlemi açan: kullanıcıların görünen adı olmadığı için e-posta; açılış betiğinin açtığı işlemde "Sistem". */
+export function operationCreatorLabel(createdBy: OperationCreator | null): string {
+  if (!createdBy) {
+    return 'Sistem';
+  }
+  return createdBy.email ?? 'Bilinmeyen kullanıcı';
 }
