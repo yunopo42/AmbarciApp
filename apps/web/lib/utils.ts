@@ -31,3 +31,13 @@ const twMerge = extendTailwindMerge({
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
+
+/**
+ * Şirket ya da kişi için iki harflik kısaltma ("ABC Elektrik" → "AE", "mehmet.yilmaz" → "MY"). Kelimeler boşluk,
+ * nokta, alt çizgi ve tireyle ayrılır; büyük harf Türkçe kurala göre yapılır (i → İ).
+ */
+export function initialsOf(text: string): string {
+  const words = text.split(/[\s._-]+/).filter((word) => word.length > 0);
+  const letters = words.length > 1 ? `${words[0]?.[0] ?? ''}${words[1]?.[0] ?? ''}` : (words[0]?.slice(0, 2) ?? '');
+  return letters.toLocaleUpperCase('tr-TR');
+}

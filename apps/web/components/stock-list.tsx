@@ -99,7 +99,7 @@ export function StockList(): JSX.Element {
   return (
     <>
       <PageHeader
-        title="Stok"
+        title="Stok durumu"
         description="Depo bazında ürün miktarları. Stok yalnızca onaylanan işlemlerle değişir."
         actions={
           <Link href="/operations/new" className={buttonVariants()}>
@@ -140,7 +140,7 @@ function StockFilters(): JSX.Element {
     return <Alert>{warehouses.error}</Alert>;
   }
   if (!selected) {
-    return <Alert>Stoğunu görebileceğin bir depo yok. Yöneticin Üyeler ekranından sana depo yetkisi verebilir.</Alert>;
+    return <Alert>Stoğunu görebileceğin bir depo yok. Yöneticin Ekip ekranından sana depo yetkisi verebilir.</Alert>;
   }
 
   return (
