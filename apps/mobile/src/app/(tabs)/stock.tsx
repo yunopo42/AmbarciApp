@@ -1,18 +1,17 @@
 import { isZeroDecimal } from '@ambarci/api-client';
 import { formatDecimal } from '@ambarci/shared';
 import type { StockLevel } from '@ambarci/shared';
-import { Link, Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import type { JSX } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApi } from '@/api/api-provider';
 import { useWarehouses } from '@/api/use-warehouses';
 import { BarcodeScanner } from '@/barcode/barcode-scanner';
 import { AppText } from '@/components/app-text';
 import { OrganizationGate } from '@/components/organization-gate';
-import { Button, Card, Chip, HeaderTextButton, StateMessage, StatusBadge, TextField } from '@/components/ui';
+import { Button, Card, Chip, StateMessage, StatusBadge, TextField } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useKeyboardVisible } from '@/lib/use-keyboard-visible';
@@ -23,24 +22,11 @@ const PAGE_SIZE = 25;
 /**
  * Stok listesi (docs/tasarim/2-mobil-stok-listesi.png): depo seçimi, ad/SKU/alternatif ad araması, kritik stok
  * rozeti. Miktarlar sunucudan gelen metinle gösterilir, uygulamada hesaplanmaz. Altta sabit "Barkod okut" (#108;
- * docs/tasarim.md: sık kullanılan işlemler alt kısımda sabit): okunan ürünün ekranı açılır. Sohbet ekranından (ana
- * ekran) açılır.
+ * docs/tasarim.md: sık kullanılan işlemler alt kısımda sabit): okunan ürünün ekranı açılır. Alt sekme çubuğundan
+ * açılır.
  */
 export default function StockScreen(): JSX.Element {
-  return (
-    <>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Link href="/account" asChild>
-              <HeaderTextButton label="Hesap" />
-            </Link>
-          ),
-        }}
-      />
-      <OrganizationGate>{() => <StockBrowser />}</OrganizationGate>
-    </>
-  );
+  return <OrganizationGate>{() => <StockBrowser />}</OrganizationGate>;
 }
 
 function StockBrowser(): JSX.Element {
@@ -100,14 +86,13 @@ function StockBrowser(): JSX.Element {
  */
 function ScanBar(): JSX.Element {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
   const [scanning, setScanning] = useState(false);
 
   return (
     <>
       {keyboardVisible ? null : (
-        <View style={[styles.scanBar, { paddingBottom: spacing.md + insets.bottom }]}>
+        <View style={styles.scanBar}>
           <Button label="Barkod okut" accessibilityHint="Kamerayla barkod okutup ürünün stoğunu açar" onPress={() => setScanning(true)} />
         </View>
       )}
@@ -311,6 +296,7 @@ const styles = StyleSheet.create({
   },
   scanBar: {
     paddingTop: spacing.md,
+    paddingBottom: spacing.md,
     paddingHorizontal: spacing.md,
     backgroundColor: colors.card,
     borderTopWidth: 1,

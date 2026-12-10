@@ -164,7 +164,7 @@ Aşağıdaki bileşenler 7 Aralık 2026'da yenileme maketinden eklendi.
 | Bileşen | Kural |
 | --- | --- |
 | Kenar menüsü (web) | Zemin `card`, sağda `border` çizgi. Yukarıdan aşağı: logo, şirket seçici, arama (Ctrl K), menü grupları (Genel, Stok, Ticari, Yönetim), en altta kullanıcı. Grup başlığı `label-sm`, `text-subtle`, büyük harf. Menü satırı en az 40 px, ikon 18 px, `body-md-medium`; seçili satır `primary-soft` zemin ve `primary` metin. Bekleyen sayısı satırın sağında rozetle. Sayfası olmayan menü öğesi gösterilmez |
-| Sekme çubuğu (mobil) | 5 sekme, 68 px yükseklik ve altta telefonun güvenli alanı. Zemin `card`, üstte `border` çizgi. Seçili sekmenin ikonu 56 × 28 px `primary-soft` hap içinde; ikon ve yazı `primary`, diğer sekmeler `text-muted`. Yazı `label-sm`. İşlemler sekmesinde bekleyen öneri sayısı rozetle. Her sekme 48 px dokunma hedefini sağlar |
+| Sekme çubuğu (mobil) | 5 sekme, 68 px yükseklik ve altta telefonun güvenli alanı. Zemin `card`, üstte `border` çizgi. Seçili sekmenin ikonu 56 × 28 px `primary-soft` hap içinde; ikon ve yazı `primary`, diğer sekmeler `text-muted`. Yazı `label-sm`. İşlemler sekmesinde bekleyen öneri sayısı rozetle. Her sekme 48 px dokunma hedefini sağlar. Yalnızca ekranı olan sekme gösterilir (kenar menüsüyle aynı kural): Asistan, Stok ve Hesap 7. adımda; Tara ve İşlemler ekranları yazılınca eklenir |
 | Gösterge kartı (KPI) | Kart kuralı. Üstte başlık `body-md-medium` `text-muted`, altında sayı `headline-lg` `tabular-nums`, en altta tek satır açıklama `body-md` `text-muted`. Sayı ölçülmüş veriden gelir; uydurma ya da örnek sayı gösterilmez |
 | Yan panel (web) | Sağdan açılır, 400–440 px genişlik (640 px'ten dar ekranda tam genişlik), `card` zemin, solda `border`, gölge seviye 3. Kapat düğmesi ve Esc ile kapanır. Arkadaki sayfa pencerelerdeki gibi `overlay` ile karartılır; panel açıkken klavye odağı panelde kalır. Ürün ayrıntısı ve asistan için |
 | Bildirim şeridi (web) | Sayfanın altında; zemin `text`, metin `on-primary`, `body-md`, köşe 8 px, gölge seviye 3. En fazla bir eylem taşır (ör. onaydan sonra "Geri al"); eylem yazısı `primary-on-dark`. Ekran okuyucuya `role="status"` ile duyurulur |
@@ -205,6 +205,7 @@ Stitch bazı ekranlara projenin kapsamı dışında kalan ya da mimarisiyle çel
 
 - **Tek kaynak:** Değerler, kod yazılırken tek bir yerde tanımlanır: web için Tailwind'in `@theme` değişkenleri (`apps/web/app/globals.css`), mobil için tema dosyası (`apps/mobile/src/theme.ts`). İkisi bu tabloyla aynı kalır; değer değişince önce bu dosya güncellenir.
 - **Koyu tema:** Şimdilik yok; yalnızca açık tema tasarlandı.
+- **İkonlar:** Web'de lucide-react. Mobilde ikon paketi yok (react-native-svg gibi yerel modül yeni uygulama derlemesi isterdi); aynı lucide ikonları `apps/mobile/scripts/generate-icons.mjs` ile 22 pt'lik siyah, saydam zeminli PNG'ye (1x, 2x, 3x) çevrilir, `components/icon.tsx` rengini `tintColor` ile verir. İkon süstür; anlamı yanındaki yazı taşır.
 
 ### Web'de (Tailwind) kullanılan adlar
 
