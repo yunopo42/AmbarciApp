@@ -60,9 +60,11 @@ export default function AccountScreen(): JSX.Element {
                 key={organization.id}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
+                // Hesap artık bir sekme, geri dönülecek ekran yok: şirket değişince Asistan açılır ve başlığında yeni
+                // şirketin adı görünür.
                 onPress={() => {
                   selectOrganization(organization.id);
-                  router.back();
+                  router.navigate('/');
                 }}
                 style={[styles.option, selected ? styles.optionSelected : null]}
               >

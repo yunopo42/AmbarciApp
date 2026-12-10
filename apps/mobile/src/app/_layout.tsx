@@ -47,14 +47,13 @@ function RootStack(): JSX.Element {
 
   const isLoggedIn = session !== null;
   // Oturum yokken yalnızca giriş ekranı açılır; oturum açılınca ya da kapanınca Expo Router kullanıcıyı uygun
-  // ekrana kendisi geçirir.
+  // ekrana kendisi geçirir. Asistan, Stok ve Hesap alt sekmelerde ((tabs) grubu, adresler aynı); diğer ekranlar
+  // sekmelerin üstüne açılır ve geri düğmesiyle sekmeye dönülür.
   const stack = (
     <Stack screenOptions={screenOptions}>
       <Stack.Protected guard={isLoggedIn}>
-        <Stack.Screen name="index" options={{ title: 'Asistan' }} />
-        <Stack.Screen name="stock" options={{ title: 'Stok' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Ambarcı' }} />
         <Stack.Screen name="products/[productId]" options={{ title: 'Ürün' }} />
-        <Stack.Screen name="account" options={{ title: 'Hesap' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Hesabımı sil' }} />
         <Stack.Screen name="documents/new" options={{ title: 'İrsaliye' }} />
       </Stack.Protected>

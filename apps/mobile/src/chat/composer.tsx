@@ -23,7 +23,6 @@ export function Composer({
   notice = null,
   busy,
   speech,
-  bottomInset,
   inputRef,
   placeholder = 'Mesaj yaz veya konuş…',
 }: {
@@ -36,8 +35,6 @@ export function Composer({
   /** Önceki mesajın cevabı sürüyor: gönderilemez, ama yazılabilir ve konuşulabilir. */
   busy: boolean;
   speech: SpeechInput;
-  /** Klavye kapalıyken telefonun alt çubuğunun yüksekliği. */
-  bottomInset: number;
   /** İşlem kartının "Düzenle"si kutuya odaklanır (#76). */
   inputRef?: Ref<TextInput>;
   placeholder?: string;
@@ -77,7 +74,8 @@ export function Composer({
   }
 
   return (
-    <View style={[styles.container, { paddingBottom: spacing.sm + bottomInset }]}>
+    // Telefonun alt güvenli alanını sekme çubuğu karşılar (#134); kutu sekme çubuğunun hemen üstünde durur.
+    <View style={styles.container}>
       {warning ? (
         <AppText variant="labelMd" tone="critical" accessibilityRole="alert">
           {warning}
@@ -114,6 +112,7 @@ const styles = StyleSheet.create({
   container: {
     gap: spacing.xs,
     paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
     paddingHorizontal: spacing.md,
     backgroundColor: colors.card,
     borderTopWidth: 1,

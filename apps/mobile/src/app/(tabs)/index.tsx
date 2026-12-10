@@ -1,12 +1,11 @@
 import { appendToDraft, barcodeDraftText, randomUuid } from '@ambarci/api-client';
 import type { ChatRow } from '@ambarci/api-client';
 import { MESSAGE_TEXT_MAX_LENGTH } from '@ambarci/shared';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Tabs, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import { FlatList, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import type { TextInput } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useOrganizations } from '@/api/organization-provider';
 import { BarcodeScanner } from '@/barcode/barcode-scanner';
@@ -18,7 +17,6 @@ import { useChat } from '@/chat/use-chat';
 import { useSpeechInput } from '@/chat/use-speech-input';
 import { OrganizationGate } from '@/components/organization-gate';
 import { HeaderTextButton, StateMessage } from '@/components/ui';
-import { useKeyboardVisible } from '@/lib/use-keyboard-visible';
 import { spacing } from '@/theme';
 
 /**
@@ -59,16 +57,12 @@ export default function ChatScreen(): JSX.Element {
 
   return (
     <>
-      <Stack.Screen
+      {/* Stok artık alt sekmede; başlıkta yalnızca sohbet listesi ve irsaliye kalır. */}
+      <Tabs.Screen
         options={{
           title: active?.name ?? 'Asistan',
           headerLeft: () => <HeaderTextButton label="Sohbetler" onPress={() => setPickerOpen(true)} />,
-          headerRight: () => (
-            <View style={styles.headerActions}>
-              <HeaderTextButton label="İrsaliye" onPress={() => router.push('/documents/new')} />
-              <HeaderTextButton label="Stok" onPress={() => router.push('/stock')} />
-            </View>
-          ),
+          headerRight: () => <HeaderTextButton label="İrsaliye" onPress={() => router.push('/documents/new')} />,
         }}
       />
       <OrganizationGate>
@@ -117,8 +111,6 @@ function ChatView({
     setEditing(true);
     inputRef.current?.focus();
   }, []);
-  const insets = useSafeAreaInsets();
-  const keyboardVisible = useKeyboardVisible();
 
   // Klavye açılınca mesaj kutusu klavyenin üstüne çıkar. KeyboardAvoidingView kendi konumunu üst öğesine göre bilir;
   // ekran başlığının yüksekliği kadar fark, ekranın pencere içindeki konumu ölçülerek verilir.
@@ -195,7 +187,6 @@ function ChatView({
           notice={scanNotice}
           busy={chat.busy}
           speech={speech}
-          bottomInset={keyboardVisible ? 0 : insets.bottom}
           inputRef={inputRef}
           placeholder={editing ? 'Neyi değiştirelim? (ör. 3 koli olsun)' : undefined}
         />
@@ -213,9 +204,6 @@ function ChatView({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-  },
-  headerActions: {
-    flexDirection: 'row',
   },
   list: {
     padding: spacing.md,
