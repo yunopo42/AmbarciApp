@@ -18,6 +18,7 @@ export { appendToDraft, barcodeDraftText, findBarcodeMatch, normalizeScannedBarc
 export type { BarcodeMatch, BarcodeProduct } from './barcode.js';
 export { splitBoldText } from './bold-text.js';
 export { decimalPercent, isZeroDecimal } from './decimal-ratio.js';
+export { relativeTimeLabel } from './relative-time.js';
 export { bulkConfirmOutcome, bulkConfirmSummary, confirmEach } from './bulk-confirm.js';
 export type {
   BulkConfirmOptions,

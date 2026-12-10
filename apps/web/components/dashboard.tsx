@@ -1,22 +1,9 @@
 'use client';
 
 import { decimalPercent, isZeroDecimal } from '@ambarci/api-client';
-import type { CriticalStockItem, MovementType, OperationSummary, OperationType, RecentMovement } from '@ambarci/shared';
+import type { CriticalStockItem, MovementType, OperationSummary, RecentMovement } from '@ambarci/shared';
 import { createColumnHelper } from '@tanstack/react-table';
-import {
-  ArrowDownToLine,
-  ArrowLeftRight,
-  ArrowUpFromLine,
-  Check,
-  ChevronRight,
-  ClipboardList,
-  MessageSquareText,
-  PackageOpen,
-  Plus,
-  Trash2,
-  Undo2,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { Check, ChevronRight, MessageSquareText, Plus } from 'lucide-react';
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 
@@ -24,7 +11,9 @@ import { useApi } from '@/components/api-provider';
 import { CHAT_PANEL_ID } from '@/components/chat/chat-panel';
 import { useChatPanelOpen } from '@/components/chat/use-chat-panel-open';
 import { CreateOrganizationForm } from '@/components/create-organization-form';
+import { EmptyState } from '@/components/empty-state';
 import { JoinOrganizationForm } from '@/components/join-organization-form';
+import { OPERATION_ICONS } from '@/components/operation-icons';
 import { OrganizationGate } from '@/components/organization-gate';
 import { useOrganizations } from '@/components/organization-provider';
 import { PageHeader } from '@/components/page-header';
@@ -298,29 +287,6 @@ function Panel({
   );
 }
 
-/** Boş durum (docs/tasarim.md): ikon, başlık ve tek cümle. */
-function EmptyState({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }): JSX.Element {
-  return (
-    <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
-      <span className="flex size-10 items-center justify-center rounded-full bg-applied-soft text-applied">
-        <Icon aria-hidden className="size-5" />
-      </span>
-      <p className="text-title-md text-text">{title}</p>
-      <p className="text-body-md text-text-muted">{text}</p>
-    </div>
-  );
-}
-
-const OPERATION_ICONS: Record<OperationType, LucideIcon> = {
-  STOCK_IN: ArrowDownToLine,
-  STOCK_OUT: ArrowUpFromLine,
-  TRANSFER: ArrowLeftRight,
-  COUNT: ClipboardList,
-  WASTE: Trash2,
-  OPENING: PackageOpen,
-  REVERSAL: Undo2,
-};
-
 /**
  * Onay bekleyen işlemlerin ilk beşi. Onay burada verilmez: "İncele" işlem özetini açar, onay orada kalemler ve stok
  * değişimi görülerek verilir. Çalışan yalnızca bütün depolarında yetkili olduğu işlemleri görür (API).
@@ -341,7 +307,7 @@ function PendingOperationsPanel(): JSX.Element {
       </p>
     );
   } else if (query.data.items.length === 0) {
-    content = <EmptyState icon={Check} title="Bekleyen onay yok" text="Yeni bir öneri ya da fiş açılınca burada görünür." />;
+    content = <EmptyState tone="success" icon={Check} title="Bekleyen onay yok" text="Yeni bir öneri ya da fiş açılınca burada görünür." />;
   } else {
     content = (
       <ul className="flex flex-col divide-y divide-divider">
@@ -513,7 +479,7 @@ function CriticalStockPanel({
       </p>
     );
   } else if (items.length === 0) {
-    content = <EmptyState icon={Check} title="Kritik stok yok" text="Eşiğin altına düşen ürün olunca burada görünür." />;
+    content = <EmptyState tone="success" icon={Check} title="Kritik stok yok" text="Eşiğin altına düşen ürün olunca burada görünür." />;
   } else {
     const shown = items.slice(0, CRITICAL_SHOWN);
     content = (

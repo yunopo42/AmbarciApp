@@ -172,6 +172,8 @@ Aşağıdaki bileşenler 7 Aralık 2026'da yenileme maketinden eklendi.
 | Bölümlü seçim | 2–4 seçenek (Aktif / Pasif / Tümü). Web: 40 px yükseklikte `divider` zeminli kutu; seçili seçenek `card` zemin, gölge seviye 1, `label-md`. Mobilde filtre çipi kullanılır (hap biçimi, 48 px dokunma hedefi) |
 | Seçenek kartı | Tek seçimli kart (davette rol, kurulumda şirket kur ya da katıl). Kenarlık `border-strong`; seçiliyken `primary-border` kenarlık ve `primary-soft` zemin. Başlık `body-md-medium`, açıklama `body-md` `text-muted` |
 | Kısayol etiketi | Klavye kısayolu ("Ctrl K"): `label-sm`, `card` zemin, `border-strong` kenarlık, köşe 4 px |
+| Liste ve ayrıntı (web) | Onay kuyruğunda solda liste, sağda seçilen öğenin ayrıntısı (1/3 ve 2/3). Sayfa alanı 896 px'ten darsa ayrıntı paneli gösterilmez; satır ayrıntı sayfasını (işlem özeti) açar. Liste satırı `card` zemin, `border` kenarlık, köşe 12 px; seçili satır `primary-border` kenarlık ve `primary-soft` zemin. Satırda 32 px tür ikonu, tür ve göreli zaman ("12 dk önce") `label-md`, depo ve kalem sayısı `body-md-medium`, kaynak ve açan `label-md` `text-muted`. Geniş ekranda ayrıntı paneli yapışkandır; liste kaydırılırken görünür kalır |
+| Sıkı süzgeç (web) | "Depo: Tümü" biçiminde açılır liste: 40 px yükseklik, `border-strong` kenarlık, köşe 8 px, `label-md`; ad `text-muted`, seçim `text` |
 
 ## Tasarımdan alınmayacaklar
 
@@ -187,6 +189,12 @@ Stitch bazı ekranlara projenin kapsamı dışında kalan ya da mimarisiyle çel
 | "Sipariş Aç" | Gösterge paneli | Satın alma siparişi MVP dışı. |
 | "Hızlı Stok Ekle", "Onayla ve Stoğu Güncelle", toplu onay | Menü, onay kuyruğu | Alınır, ama stok yalnızca onay uç noktasından değişir: hızlı ekleme bir işlem önerisi açar; toplu onayda her işlem ayrı onay isteğiyle (ayrı `Idempotency-Key`) gönderilir. |
 | Satır içi "Onayla" (yenileme maketi) | Gösterge paneli | Panelde yalnızca "İncele" var; onay, kalemler ve stok değişimi görülerek işlem özetinde verilir. Toplu onay onay kuyruğunda kalır. |
+| "Bugün onaylanan" ve "Reddedilen" sekmeleri (yenileme maketi) | Onay kuyruğu | Sekmeler "Bekleyen", "Onaylanan" ve "İptal edilen". Liste ucunda tarih süzgeci yok; onaylananlar da en yeni açılan önce sıralanır. Sistemde ayrı bir "reddedildi" durumu yok, işlem iptal edilir. |
+| "Reddet" düğmesi | Onay kuyruğu | "İptal et": durum adıyla ("İptal edildi") aynı. Tehlikeli düğmenin kenarlıklı hâli. |
+| "Öneren: Herkes" süzgeci | Onay kuyruğu | Liste ucunda açana göre süzgeç yok; yerine "Kaynak" süzgeci (sohbet, ekran, içe aktarma, belge). Açan her satırda yazılı. |
+| "Düzenle" düğmesi | Onay kuyruğu | Web'de işlem düzenleme yok; yerine "Özeti aç". Yanlış işlem iptal edilip yeniden açılır. |
+| Kaynak mesaj kutusu, "Sohbeti aç" bağlantısı ve "Belge" alanı | Onay kuyruğu | Özet ucu mesaj metnini ve belge numarasını dönmüyor, web'de sohbet geçmişi ekranı yok. Kaynak yalnızca adıyla (Sohbet, Ekran…) yazılır. |
+| Onaydan sonra "Geri al" bildirim şeridi ve sıradaki işleme kendiliğinden geçme | Onay kuyruğu | Onaylanan stok hemen geri dönmez; geri alma onay bekleyen bir ters kayıt açar. Sonuç (yazılan hareketler) aynı panelde kalır; "Geri al" ve "Sıradaki işleme geç" düğmeleri oradadır. |
 
 ## Uygulama notları
 
