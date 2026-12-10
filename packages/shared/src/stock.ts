@@ -91,7 +91,10 @@ export const stockLevelSchema = z.object({
   /** Ana birimde; depoda hiç hareketi olmayan ürün için "0". */
   quantity: z.string(),
   averageCost: z.string(),
-  /** Kritik stok eşiği tanımlı ve miktar eşiğin altında. Karşılaştırma SQL'de yapılır. */
+  /**
+   * Kritik stok eşiği tanımlı, depoda stok satırı var, depo aktif ve miktar eşiğin altında (kritik stok listesiyle aynı
+   * kural). Ürünün hiç girmediği depo kritik sayılmaz. Karşılaştırma SQL'de yapılır.
+   */
   belowMinimum: z.boolean(),
 });
 export type StockLevel = z.infer<typeof stockLevelSchema>;
@@ -111,6 +114,7 @@ export const productWarehouseStockSchema = z.object({
   /** Ana birimde; depoda hiç hareketi olmayan ürün için "0". */
   quantity: z.string(),
   averageCost: z.string(),
+  /** Depodaki stok kritik eşiğin altında; kural stockLevelSchema.belowMinimum ile aynı. */
   belowMinimum: z.boolean(),
 });
 export type ProductWarehouseStock = z.infer<typeof productWarehouseStockSchema>;

@@ -63,7 +63,8 @@ export class StockService {
           minStock: product.minStock,
           quantity: level.quantity,
           averageCost: level.averageCost,
-          belowMinimum: level.belowMinimum,
+          // Pasif depo kritik stok listesine girmez; burada da kritik sayılmaz.
+          belowMinimum: warehouse.isActive && level.belowMinimum,
         };
       }),
       total: products.total,

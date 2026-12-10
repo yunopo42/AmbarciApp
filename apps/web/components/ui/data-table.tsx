@@ -43,6 +43,7 @@ export function DataTable<TData extends RowData>({
   emptyMessage,
   pagination,
   isFetching = false,
+  onRowClick,
 }: {
   /** Tablonun ekran okuyucudaki adı. */
   label: string;
@@ -53,6 +54,11 @@ export function DataTable<TData extends RowData>({
   pagination?: ServerPagination;
   /** Yeni sayfa yüklenirken önceki sayfa soluk gösterilir. */
   isFetching?: boolean;
+  /**
+   * Satıra tıklanınca (ör. ürün ayrıntı paneli). Yalnızca fare kolaylığıdır: aynı eylem satırın içinde klavyeyle
+   * erişilen bir düğme olarak da bulunmalı.
+   */
+  onRowClick?: (row: TData) => void;
 }): JSX.Element {
   const table = useTable({
     features: dataTableFeatures,
@@ -88,7 +94,11 @@ export function DataTable<TData extends RowData>({
             </TableRow>
           ) : (
             rows.map((row) => (
-              <TableRow key={row.id}>
+              <TableRow
+                key={row.id}
+                onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                className={onRowClick ? 'cursor-pointer hover:bg-canvas' : undefined}
+              >
                 {row.getAllCells().map((cell) => (
                   <TableCell key={cell.id} className={cell.column.columnDef.meta?.className}>
                     <table.FlexRender cell={cell} />

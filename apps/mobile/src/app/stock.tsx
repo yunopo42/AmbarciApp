@@ -1,3 +1,4 @@
+import { isZeroDecimal } from '@ambarci/api-client';
 import { formatDecimal } from '@ambarci/shared';
 import type { StockLevel } from '@ambarci/shared';
 import { Link, Stack, useRouter } from 'expo-router';
@@ -221,9 +222,10 @@ function StockCard({
             <AppText variant="labelMd" tone="muted" tabular style={styles.flex}>
               {level.sku} • {warehouseName}
             </AppText>
+            {/* Kritik sayılmayan sıfır stok (ürün bu depoya hiç girmemiş) "YETERLİ" değildir; rozet gösterilmez. */}
             {critical ? (
               <StatusBadge status="critical" label="KRİTİK" />
-            ) : level.minStock !== null ? (
+            ) : level.minStock !== null && !isZeroDecimal(level.quantity) ? (
               <StatusBadge status="applied" label="YETERLİ" />
             ) : null}
           </View>

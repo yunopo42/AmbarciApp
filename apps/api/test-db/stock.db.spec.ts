@@ -6,6 +6,7 @@ import {
   memberSchema,
   operationPreviewSchema,
   organizationMembershipSchema,
+  productListWithStockSchema,
   productMovementListSchema,
   productSchema,
   productStockSchema,
@@ -184,5 +185,44 @@ describe('Stok okuma uçları ve onay önizlemesi (gerçek veritabanı)', () => 
 
     const foreign = await other.addProduct('B-STOK');
     await fx.call('get', `/v1/products/${foreign}/stock`).expect(404);
+  });
+
+  // Son test: Ostim'i pasife alır.
+  it('kritik eşik kritik stok listesiyle aynı kural: stok satırı olan aktif depo; ürünün hiç girmediği depo kritik değil', async () => {
+    const created = await fx
+      .call('post', '/v1/products')
+      .send({ sku: 'KNL', name: 'Kablo kanalı', baseUnit: 'm', minStock: '5' })
+      .expect(201);
+    const kanal = productSchema.parse(created.body).id;
+    await fx.apply('STOCK_IN', [{ productId: kanal, warehouseId: fx.main, quantity: '3', unitCost: '1' }]);
+
+    // Merkez 3 < 5: kritik. Ostim'de satır yok: 0 görünür ama kritik değil.
+    const seen = productStockSchema.parse((await fx.call('get', `/v1/products/${kanal}/stock`).expect(200)).body);
+    expect(seen.warehouses.map((row) => [row.warehouse.name, row.quantity, row.belowMinimum])).toEqual([
+      ['Merkez', '3.000', true],
+      ['Ostim', '0.000', false],
+    ]);
+    const branch = warehouseStockSchema.parse(
+      (await fx.call('get', `/v1/warehouses/${fx.branch}/stock?search=knl`).expect(200)).body,
+    );
+    expect(branch.items).toEqual([expect.objectContaining({ productId: kanal, quantity: '0.000', belowMinimum: false })]);
+    const listed = productListWithStockSchema.parse((await fx.call('get', '/v1/products?search=knl').expect(200)).body);
+    expect(listed.items).toEqual([expect.objectContaining({ id: kanal, stockTotal: '3.000', belowMinimum: true })]);
+
+    // Stoğu 0'a inen depoda satır kalır: kritik.
+    await fx.apply('STOCK_OUT', [{ productId: kanal, warehouseId: fx.main, quantity: '3' }]);
+    const main = warehouseStockSchema.parse(
+      (await fx.call('get', `/v1/warehouses/${fx.main}/stock?search=knl`).expect(200)).body,
+    );
+    expect(main.items).toEqual([expect.objectContaining({ productId: kanal, quantity: '0.000', belowMinimum: true })]);
+
+    // Pasif depo stoğu varsa listelenir ama kritik sayılmaz.
+    await fx.apply('STOCK_IN', [{ productId: kanal, warehouseId: fx.branch, quantity: '2', unitCost: '1' }]);
+    await fx.call('put', `/v1/warehouses/${fx.branch}`).send({ name: 'Ostim', isActive: false }).expect(200);
+    const afterClose = productStockSchema.parse((await fx.call('get', `/v1/products/${kanal}/stock`).expect(200)).body);
+    expect(afterClose.warehouses.map((row) => [row.warehouse.name, row.quantity, row.belowMinimum])).toEqual([
+      ['Merkez', '0.000', true],
+      ['Ostim', '2.000', false],
+    ]);
   });
 });

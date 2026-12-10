@@ -42,7 +42,7 @@ export class StockLevelDto implements StockLevel {
   @ApiProperty({ example: '10.0000', description: 'Ana birim başına hareketli ortalama maliyet' })
   averageCost!: string;
 
-  @ApiProperty({ description: 'Kritik stok eşiği tanımlı ve miktar eşiğin altında' })
+  @ApiProperty({ description: 'Kritik stok eşiği tanımlı, depoda stok satırı var, depo aktif ve miktar eşiğin altında' })
   belowMinimum!: boolean;
 }
 
@@ -119,7 +119,7 @@ export class ProductWarehouseStockDto implements ProductWarehouseStock {
   @ApiProperty({ example: '10.0000' })
   averageCost!: string;
 
-  @ApiProperty({ description: 'Kritik stok eşiği tanımlı ve miktar eşiğin altında' })
+  @ApiProperty({ description: 'Kritik stok eşiği tanımlı, depoda stok satırı var, depo aktif ve miktar eşiğin altında' })
   belowMinimum!: boolean;
 }
 
