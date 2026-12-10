@@ -1,5 +1,6 @@
 import { cardActionFailure, confirmKeyFor, describeApiError, operationCardView, randomUuid } from '@ambarci/api-client';
-import type { CardConfirmKey, CardLine, CardTone } from '@ambarci/api-client';
+import type { CardConfirmKey, CardLine, CardStockChange, CardTone } from '@ambarci/api-client';
+import type { OperationType } from '@ambarci/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
@@ -8,33 +9,56 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useApi } from '@/api/api-provider';
 import { AppText } from '@/components/app-text';
 import type { TextTone } from '@/components/app-text';
-import { Button, Card } from '@/components/ui';
-import { colors, radius, spacing, tabularNums } from '@/theme';
+import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
+import { Button, Card, TextButton } from '@/components/ui';
+import { colors, radius, spacing } from '@/theme';
 
-// Sohbetteki işlem kartı (#76; docs/tasarim.md "İşlem kartı (sohbet)", docs/tasarim/1-mobil-sohbet.png). Asistan
-// öneriyi hazırlar; kart işlemin güncel hâlini önizleme ucundan okur ve "Onayla" doğrudan onay ucuna gider: onay
-// asistandan geçmez (mimari değişmez 2). Ne gösterileceği ve hangi düğmenin açık olduğu web kartıyla ortak
+// Sohbetteki işlem kartı (#76, yenileme maketi #136; docs/tasarim.md "İşlem kartı (sohbet)"). Asistan öneriyi
+// hazırlar; kart işlemin güncel hâlini önizleme ucundan okur ve "Onayla" doğrudan onay ucuna gider: onay asistandan
+// geçmez (mimari değişmez 2). Ne gösterileceği ve hangi düğmenin açık olduğu web kartıyla ortak
 // (packages/api-client/src/operation-card.ts).
 
 const PREVIEW_PATH = '/v1/operations/{operationId}/preview';
 
 /** Rozetin renkleri (docs/tasarim.md durum renkleri). Mobilde büyük harf metnin kendisinde yazılır. */
-const BADGE: Record<CardTone, { background: string; border: string; text: TextTone; dot: string }> = {
-  pending: { background: colors.pendingSoft, border: colors.pendingBorder, text: 'pending', dot: colors.pendingFill },
-  applied: { background: colors.appliedSoft, border: colors.appliedBorder, text: 'applied', dot: colors.appliedFill },
-  muted: { background: colors.divider, border: colors.border, text: 'muted', dot: colors.borderStrong },
+const BADGE: Record<CardTone, { background: string; border: string; text: TextTone }> = {
+  pending: { background: colors.pendingSoft, border: colors.pendingBorder, text: 'pending' },
+  applied: { background: colors.appliedSoft, border: colors.appliedBorder, text: 'applied' },
+  muted: { background: colors.divider, border: colors.border, text: 'muted' },
 };
+
+/** İşlem türünün ikonu; webdeki operation-icons.ts ile aynı lucide ikonları. İkon süs, tür adı başlıkta yazılı. */
+const TYPE_ICONS: Record<OperationType, IconName> = {
+  STOCK_IN: 'arrow-down-to-line',
+  STOCK_OUT: 'arrow-up-from-line',
+  TRANSFER: 'arrow-left-right',
+  COUNT: 'clipboard-list',
+  WASTE: 'trash-2',
+  OPENING: 'package-open',
+  REVERSAL: 'undo-2',
+};
+
+/** "Düzenle"ye basılan öneri: sohbet ekranı mesaj kutusunun üstünde neyin düzenlendiğini gösterir. */
+export interface EditTarget {
+  /** "Stok girişi önerisi". */
+  title: string;
+  /** "Topraklı priz, 24 koli"; birden fazla kalemde "ve 2 kalem daha". */
+  summary: string;
+  /** Giriş ve çıkışta cari (tedarikçi, müşteri) değiştirilebilir; transfer, sayım ve firede cari yok. */
+  hasParty: boolean;
+}
 
 export function OperationCard({
   operationId,
   version,
   onEdit,
-  editHint = 'Değişikliği sohbete yazarsın',
+  editHint = 'Mesaj kutusunun üstünde neyi değiştireceğin sorulur',
 }: {
   operationId: string;
   /** Akışta ya da geçmişte bildirilen sürüm; öneri sohbette düzenlenince artar ve kart yeniden okunur. */
   version?: number;
-  onEdit: () => void;
+  onEdit: (target: EditTarget) => void;
   /** "Düzenle"nin erişilebilirlik ipucu: sohbette düzeltme sohbete yazılır, irsaliyede incelemeye dönülür (#104). */
   editHint?: string;
 }): JSX.Element {
@@ -121,12 +145,17 @@ export function OperationCard({
   const preview = query.data;
   const view = operationCardView(preview, now);
   const badge = BADGE[view.status.tone];
+  // Bütün kalemler aynı depodaysa depo kartta bir kez yazılır; değilse her kalemin altında.
+  const warehouses = new Set(view.lines.map((line) => line.warehouse));
+  const sharedWarehouse = warehouses.size === 1 ? (view.lines[0]?.warehouse ?? null) : null;
 
   const card = (
     <Card style={styles.card} accessibilityLabel={`${view.title}, ${view.status.label}`}>
       <View style={styles.header}>
-        <View style={[styles.dot, { backgroundColor: badge.dot }]} />
-        <AppText variant="titleMd" style={styles.title}>
+        <View style={styles.typeIcon}>
+          <Icon name={TYPE_ICONS[preview.type]} size={18} color={colors.primary} />
+        </View>
+        <AppText variant="bodyLgBold" style={styles.flex}>
           {view.title}
         </AppText>
         <View style={[styles.badge, { backgroundColor: badge.background, borderColor: badge.border }]}>
@@ -136,59 +165,86 @@ export function OperationCard({
         </View>
       </View>
 
-      <View style={styles.details}>
+      <View style={styles.lines}>
         {view.lines.map((line, index) => (
-          <LineDetails key={line.lineNo} line={line} first={index === 0} />
+          <LineDetails key={line.lineNo} line={line} first={index === 0} showWarehouse={sharedWarehouse === null} />
         ))}
-        {view.party ? <Field label="Cari" value={view.party} /> : null}
-        {view.note ? <Field label="Not" value={view.note} /> : null}
       </View>
 
-      {view.canConfirm ? (
-        <Button
-          label={confirm.isPending ? 'Onaylanıyor…' : 'Onayla'}
-          disabled={busy}
-          accessibilityHint="Stoğu bu öneriye göre değiştirir"
-          onPress={() => {
-            confirmKey.current = confirmKeyFor(confirmKey.current, preview.version, randomUuid);
-            const key = confirmKey.current.key;
-            void act(() =>
-              confirm.mutateAsync({
-                params: { path: { operationId }, header: { 'Idempotency-Key': key } },
-                body: { version: preview.version },
-              }),
-            );
-          }}
-        />
+      {sharedWarehouse || view.party || view.note ? (
+        <View style={styles.fields}>
+          {sharedWarehouse ? <Field label="Depo" value={sharedWarehouse} /> : null}
+          {view.party ? <Field label="Cari" value={view.party} /> : null}
+          {view.note ? <Field label="Not" value={view.note} /> : null}
+        </View>
       ) : null}
-      {view.canEdit || view.canCancel ? (
-        <View style={styles.secondaryRow}>
+
+      {/* Maketteki sıra: solda "Düzenle", sağda iki kat genişlikte "Onayla". Stok yetmezse "Onayla" yok. */}
+      {view.canEdit || view.canConfirm ? (
+        <View style={styles.actionRow}>
           {view.canEdit ? (
             <View style={styles.flex}>
-              <Button label="Düzenle" variant="secondary" disabled={busy} accessibilityHint={editHint} onPress={onEdit} />
-            </View>
-          ) : null}
-          {view.canCancel ? (
-            <View style={styles.flex}>
               <Button
-                label={cancel.isPending ? 'İptal ediliyor…' : 'İptal'}
+                label="Düzenle"
+                icon="pencil"
                 variant="secondary"
                 disabled={busy}
-                accessibilityHint="Öneriyi iptal eder; stok değişmez"
-                onPress={() => void act(() => cancel.mutateAsync({ params: { path: { operationId } } }))}
+                accessibilityHint={editHint}
+                onPress={() => onEdit(editTargetOf(view.title, view.lines, preview.type))}
+              />
+            </View>
+          ) : null}
+          {view.canConfirm ? (
+            <View style={styles.confirm}>
+              <Button
+                label={confirm.isPending ? 'Onaylanıyor…' : 'Onayla'}
+                icon="check"
+                disabled={busy}
+                accessibilityHint="Stoğu bu öneriye göre değiştirir"
+                onPress={() => {
+                  confirmKey.current = confirmKeyFor(confirmKey.current, preview.version, randomUuid);
+                  const key = confirmKey.current.key;
+                  void act(() =>
+                    confirm.mutateAsync({
+                      params: { path: { operationId }, header: { 'Idempotency-Key': key } },
+                      body: { version: preview.version },
+                    }),
+                  );
+                }}
               />
             </View>
           ) : null}
         </View>
       ) : null}
-      {view.canReverse ? (
-        <Button
-          label={reverse.isPending ? 'Ters kayıt açılıyor…' : 'Geri al'}
-          variant="secondary"
+      {/* Makette yok; öneriyi sohbete yazmadan bırakmanın yolu olduğu için kartta kalır (docs/tasarim.md). */}
+      {view.canCancel ? (
+        <TextButton
+          label={cancel.isPending ? 'İptal ediliyor…' : 'Öneriyi iptal et'}
+          tone="critical"
           disabled={busy}
-          accessibilityHint="Onay bekleyen bir ters kayıt açar; stok, ters kaydı onaylayınca eski hâline döner"
-          onPress={() => void act(() => reverse.mutateAsync({ params: { path: { operationId } } }))}
+          accessibilityHint="Öneriyi iptal eder; stok değişmez"
+          onPress={() => void act(() => cancel.mutateAsync({ params: { path: { operationId } } }))}
         />
+      ) : null}
+
+      {preview.status === 'APPLIED' ? (
+        <View style={styles.appliedRow}>
+          <View style={styles.appliedNote}>
+            <Icon name="circle-check" size={18} color={colors.applied} />
+            <AppText variant="bodyMdMedium" tone="applied">
+              Stoğa işlendi
+            </AppText>
+          </View>
+          {view.canReverse ? (
+            <TextButton
+              label={reverse.isPending ? 'Ters kayıt açılıyor…' : 'Geri al'}
+              icon="undo-2"
+              disabled={busy}
+              accessibilityHint="Onay bekleyen bir ters kayıt açar; stok, ters kaydı onaylayınca eski hâline döner"
+              onPress={() => void act(() => reverse.mutateAsync({ params: { path: { operationId } } }))}
+            />
+          ) : null}
+        </View>
       ) : null}
 
       {actionError ? (
@@ -215,37 +271,73 @@ export function OperationCard({
   );
 }
 
-function LineDetails({ line, first }: { line: CardLine; first: boolean }): JSX.Element {
+function editTargetOf(title: string, lines: CardLine[], type: OperationType): EditTarget {
+  const [first] = lines;
+  const more = lines.length > 1 ? ` ve ${lines.length - 1} kalem daha` : '';
+  return {
+    title,
+    summary: first ? `${first.product}, ${first.enteredQuantity}${more}` : '',
+    hasParty: type === 'STOCK_IN' || type === 'STOCK_OUT',
+  };
+}
+
+/**
+ * Kalem kutusu (maket): üst satırda ürün ve girilen miktar, altında ana birim karşılığı ve stoğun önceki → sonraki
+ * hâli. Kalemler farklı depodaysa depo da alt satırda.
+ */
+function LineDetails({ line, first, showWarehouse }: { line: CardLine; first: boolean; showWarehouse: boolean }): JSX.Element {
+  const details = [line.baseQuantity, showWarehouse ? line.warehouse : null].filter((part) => part !== null).join(' · ');
   return (
     <View style={[styles.line, first ? null : styles.lineSeparated]}>
-      <Field label="Ürün" value={line.product} />
-      <Field label={line.quantityLabel} value={line.quantity} emphasized />
-      <Field label="Depo" value={line.warehouse} />
+      <View style={styles.lineRow}>
+        <AppText variant="bodyLgBold" style={styles.flex} selectable>
+          {line.product}
+        </AppText>
+        <AppText variant="bodyLgBold" tabular selectable>
+          {line.quantityLabel === 'Miktar' ? line.enteredQuantity : `${line.quantityLabel}: ${line.enteredQuantity}`}
+        </AppText>
+      </View>
+      {details || line.stockChange ? (
+        <View style={styles.lineRow}>
+          <AppText variant="bodyMd" tone="muted" style={styles.flex}>
+            {details}
+          </AppText>
+          {line.stockChange ? <StockChange label="Stok" change={line.stockChange} /> : null}
+        </View>
+      ) : null}
+      {line.targetStockChange ? (
+        <View style={styles.lineRowEnd}>
+          <StockChange label="Hedef depo" change={line.targetStockChange} />
+        </View>
+      ) : null}
       {line.shortage ? (
         <AppText tone="critical" style={styles.shortage}>
           {line.shortage}
         </AppText>
       ) : null}
-      {line.stockChange ? <Field label="Stok değişimi" value={`${line.stockChange.before} → ${line.stockChange.after}`} tabular /> : null}
-      {line.targetStockChange ? (
-        <Field label="Hedef depo" value={`${line.targetStockChange.before} → ${line.targetStockChange.after}`} tabular />
-      ) : null}
     </View>
   );
 }
 
-function Field({ label, value, emphasized = false, tabular = false }: { label: string; value: string; emphasized?: boolean; tabular?: boolean }): JSX.Element {
+/** "Stok 120 adet → 600 adet": sonraki değer koyu, sayılar hizalı. */
+function StockChange({ label, change }: { label: string; change: CardStockChange }): JSX.Element {
+  return (
+    <AppText variant="bodyMd" tone="muted" tabular>
+      {`${label} ${change.before} → `}
+      <AppText variant="bodyMdMedium" tabular>
+        {change.after}
+      </AppText>
+    </AppText>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }): JSX.Element {
   return (
     <View style={styles.field}>
-      <AppText tone="muted" style={styles.fieldLabel}>
-        {`${label}:`}
+      <AppText variant="bodyMd" tone="muted" style={styles.fieldLabel}>
+        {label}
       </AppText>
-      <AppText
-        variant={emphasized ? 'bodyLgBold' : 'bodyLg'}
-        tone={emphasized ? 'primary' : 'text'}
-        style={[styles.fieldValue, tabular ? tabularNums : null]}
-        selectable
-      >
+      <AppText variant="bodyMdMedium" style={styles.flex} selectable>
         {value}
       </AppText>
     </View>
@@ -254,7 +346,7 @@ function Field({ label, value, emphasized = false, tabular = false }: { label: s
 
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.md,
+    gap: spacing.sm + spacing.xs,
   },
   loading: {
     flexDirection: 'row',
@@ -265,60 +357,83 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingBottom: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
   },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: radius.full,
-  },
-  title: {
-    flex: 1,
+  // Tür ikonu: 32 px primary-soft kutu (web onay kuyruğundaki tür ikonu gibi).
+  typeIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   badge: {
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     paddingVertical: spacing.xs,
     paddingHorizontal: 10,
   },
-  details: {
-    gap: spacing.sm,
-    padding: spacing.md,
+  lines: {
+    padding: spacing.sm + spacing.xs,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.divider,
     backgroundColor: colors.canvas,
   },
   line: {
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   lineSeparated: {
+    marginTop: spacing.sm,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  lineRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    columnGap: spacing.sm,
+  },
+  lineRowEnd: {
+    alignItems: 'flex-end',
+  },
+  fields: {
+    gap: spacing.sm,
+  },
   field: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.sm + spacing.xs,
   },
   fieldLabel: {
-    flexShrink: 0,
+    width: 64,
   },
-  fieldValue: {
-    flex: 1,
-    textAlign: 'right',
+  actionRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  confirm: {
+    flex: 2,
+  },
+  appliedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  appliedNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   shortage: {
     padding: spacing.sm,
     borderRadius: radius.sm,
     backgroundColor: colors.criticalSoft,
-  },
-  secondaryRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
   },
   flex: {
     flex: 1,

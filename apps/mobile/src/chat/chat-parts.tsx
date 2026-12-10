@@ -4,18 +4,20 @@ import type { JSX } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { OperationCard } from './operation-card';
+import type { EditTarget } from './operation-card';
 
-// Sohbet ekranının parçaları (docs/tasarim/1-mobil-sohbet.png): kullanıcının balonu primary zeminli, asistanın
-// cevabı kart zeminli; ikisi de radius-lg ve body-lg (docs/tasarim.md).
+// Sohbet ekranının parçaları (yenileme maketi, #136; docs/tasarim.md "Sohbet (mobil)"): kullanıcının mesajı sağda
+// primary balonda, asistanın cevabı balonsuz düz metin; ikisi de body-lg.
 
-/** Kullanıcının mesajı: sağda, primary zemin, on-primary metin. */
+/** Kullanıcının mesajı: sağda, primary zemin, on-primary metin; sağ alt köşe kuyruk gibi sivri (4 px). */
 export function UserBubble({ text }: { text: string }): JSX.Element {
   return (
-    <View style={[styles.bubble, styles.userBubble]}>
+    <View style={styles.userBubble} accessible accessibilityLabel={`Sen: ${text}`}>
       <AppText variant="bodyLg" tone="onPrimary" selectable>
         {text}
       </AppText>
@@ -23,34 +25,25 @@ export function UserBubble({ text }: { text: string }): JSX.Element {
   );
 }
 
-/** Asistanın cevabı: solda, "Ambarcı Asistan" etiketi ve "Yapay Zeka" rozetiyle, kart zemininde. */
+/**
+ * Asistanın cevabı: solda, balonsuz düz metin (maket). Kimin konuştuğu ekran okuyucuya "Asistan:" ile söylenir;
+ * görünen ayrım balon ve hizadır.
+ */
 export function AssistantBubble({ text }: { text: string }): JSX.Element {
   return (
-    <View style={styles.assistant}>
-      <View style={styles.assistantHeader}>
-        <AppText variant="labelLg" tone="primary">
-          Ambarcı Asistan
-        </AppText>
-        <View style={styles.aiBadge}>
-          <AppText variant="labelSm" tone="primary">
-            YAPAY ZEKA
-          </AppText>
-        </View>
-      </View>
-      <View style={[styles.bubble, styles.assistantBubble]}>
-        {/* Kalın parçalar iç içe metinle: satır kaydırma ve seçme tek metin gibi çalışır. */}
-        <AppText variant="bodyLg" selectable>
-          {splitBoldText(text).map((segment, index) =>
-            segment.bold ? (
-              <AppText key={index} variant="bodyLgBold">
-                {segment.text}
-              </AppText>
-            ) : (
-              segment.text
-            ),
-          )}
-        </AppText>
-      </View>
+    <View style={styles.assistant} accessible accessibilityLabel={`Asistan: ${text}`}>
+      {/* Kalın parçalar iç içe metinle: satır kaydırma ve seçme tek metin gibi çalışır. */}
+      <AppText variant="bodyLg" selectable>
+        {splitBoldText(text).map((segment, index) =>
+          segment.bold ? (
+            <AppText key={index} variant="bodyLgBold">
+              {segment.text}
+            </AppText>
+          ) : (
+            segment.text
+          ),
+        )}
+      </AppText>
     </View>
   );
 }
@@ -90,7 +83,7 @@ export function ChatRowView({
   onRetry: (clientMessageId: string, text: string) => void;
   onReload: () => void;
   /** Kartın "Düzenle"si: düzeltme sohbetle yapılır, mesaj kutusuna odaklanılır. */
-  onEditOperation: () => void;
+  onEditOperation: (target: EditTarget) => void;
 }): JSX.Element {
   if (row.kind === 'message') {
     return (
@@ -128,7 +121,7 @@ function SavedRow({
   busy: boolean;
   onRetry: (clientMessageId: string, text: string) => void;
   onReload: () => void;
-  onEditOperation: () => void;
+  onEditOperation: (target: EditTarget) => void;
 }): JSX.Element {
   // Turun kartları cevabın altında; cevapsız turda kullanıcının mesajının altında (#75).
   const cards = message.operationIds.map((operationId) => (
@@ -160,15 +153,18 @@ function SavedRow({
   );
 }
 
-/** Yeni sohbet: ne sorulabileceği ve asistanın stoğu değiştirmediği. */
+/** Yeni sohbet (docs/tasarim.md "Boş durum"): ne sorulabileceği ve asistanın stoğu kendisi değiştirmediği. */
 export function EmptyChat(): JSX.Element {
   return (
     <View style={styles.empty}>
-      <AppText variant="titleMd">Stoğu sor, asistan cevaplasın.</AppText>
-      <AppText tone="muted" style={styles.center}>
-        Yazarak ya da &quot;Konuş&quot;a basarak sorabilirsin. Örnek: &quot;Merkez depoda NYM 3x2,5 kablo kaç metre var?&quot;
+      <Icon name="message-square" size={32} color={colors.textSubtle} />
+      <AppText variant="titleMd" style={styles.center}>
+        Stoğu sor, asistan cevaplasın.
       </AppText>
-      <AppText variant="labelMd" tone="muted" style={styles.center}>
+      <AppText variant="bodyMd" tone="muted" style={styles.center}>
+        Yazarak ya da mikrofona basıp konuşarak sorabilirsin. Örnek: &quot;Merkez depoda NYM 3x2,5 kablo kaç metre var?&quot;
+      </AppText>
+      <AppText variant="bodyMd" tone="muted" style={styles.center}>
         Giriş, çıkış, transfer, sayım ya da fire için asistan bir öneri hazırlar; stok yalnızca sen kartta
         &quot;Onayla&quot;ya basınca değişir.
       </AppText>
@@ -180,36 +176,17 @@ const styles = StyleSheet.create({
   row: {
     gap: spacing.sm,
   },
-  bubble: {
-    borderRadius: radius.lg,
-    padding: spacing.md,
-  },
   userBubble: {
     alignSelf: 'flex-end',
     maxWidth: '85%',
+    paddingVertical: spacing.sm + spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    borderBottomRightRadius: radius.sm,
     backgroundColor: colors.primary,
   },
   assistant: {
-    alignSelf: 'flex-start',
-    maxWidth: '92%',
-    gap: spacing.xs,
-  },
-  assistantHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  aiBadge: {
-    backgroundColor: colors.primarySoft,
-    borderRadius: radius.sm,
-    paddingVertical: 2,
-    paddingHorizontal: spacing.sm,
-  },
-  assistantBubble: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.level1,
+    alignSelf: 'stretch',
   },
   status: {
     flexDirection: 'row',

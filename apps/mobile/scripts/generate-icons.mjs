@@ -16,7 +16,31 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /** Üretilecek ikonlar: lucide adı (dosya adı da bu). */
-const ICONS = ['message-square', 'package', 'user'];
+const ICONS = [
+  // Sekme çubuğu (#134)
+  'message-square',
+  'package',
+  'user',
+  // Asistan ekranı (#136): başlık, mesaj kutusu, işlem kartı ve işlem türleri (web'deki operation-icons.ts ile aynı)
+  'building-2',
+  'chevron-down',
+  'history',
+  'message-square-plus',
+  'camera',
+  'mic',
+  'square',
+  'arrow-up',
+  'pencil',
+  'check',
+  'circle-check',
+  'undo-2',
+  'arrow-down-to-line',
+  'arrow-up-from-line',
+  'arrow-left-right',
+  'clipboard-list',
+  'trash-2',
+  'package-open',
+];
 
 /** Ekrandaki boyut (pt). Sekme çubuğu maketi 22 px ikon kullanıyor; daha küçük gösterim 3x dosyadan küçültülür. */
 const SIZE = 22;

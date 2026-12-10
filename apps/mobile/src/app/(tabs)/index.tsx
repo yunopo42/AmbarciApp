@@ -7,16 +7,19 @@ import type { JSX } from 'react';
 import { FlatList, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import type { TextInput } from 'react-native';
 
-import { useOrganizations } from '@/api/organization-provider';
 import { BarcodeScanner } from '@/barcode/barcode-scanner';
 import type { ScannedMatch } from '@/barcode/barcode-scanner';
 import { ChatRowView, EmptyChat } from '@/chat/chat-parts';
 import { Composer } from '@/chat/composer';
 import { ConversationPicker } from '@/chat/conversation-picker';
+import { EditBanner } from '@/chat/edit-banner';
+import type { EditTarget } from '@/chat/operation-card';
+import { QuickActions } from '@/chat/quick-actions';
 import { useChat } from '@/chat/use-chat';
 import { useSpeechInput } from '@/chat/use-speech-input';
 import { OrganizationGate } from '@/components/organization-gate';
-import { HeaderTextButton, StateMessage } from '@/components/ui';
+import { CompanyTitle, OrganizationPicker } from '@/components/organization-picker';
+import { IconButton, StateMessage } from '@/components/ui';
 import { spacing } from '@/theme';
 
 /**
@@ -29,12 +32,11 @@ interface ChatSession {
 }
 
 /**
- * Ana ekran: asistanla sohbet (docs/tasarim/1-mobil-sohbet.png). Soru yazılarak ya da "Konuş"la sorulur; cevap
- * parça parça görünür, araç çalışırken durum satırı çıkar. Başlıkta sohbet geçmişi ve stok listesi.
+ * Ana ekran: asistanla sohbet (yenileme maketi, #136). Soru yazılarak ya da mikrofonla sorulur; cevap parça parça
+ * görünür, araç çalışırken durum satırı çıkar. Başlıkta şirket (birden fazlaysa seçilir), sohbet geçmişi ve yeni sohbet.
  */
 export default function ChatScreen(): JSX.Element {
-  const router = useRouter();
-  const { active } = useOrganizations();
+  const [organizationPickerOpen, setOrganizationPickerOpen] = useState(false);
   // Hatırlatma bildirimine dokununca (#106) önerinin açıldığı sohbet gelir.
   const { conversationId: openConversation, opened } = useLocalSearchParams<{ conversationId?: string; opened?: string }>();
   const [session, setSession] = useState<ChatSession>(() =>
@@ -57,14 +59,25 @@ export default function ChatScreen(): JSX.Element {
 
   return (
     <>
-      {/* Stok artık alt sekmede; başlıkta yalnızca sohbet listesi ve irsaliye kalır. */}
+      {/* Maketteki bildirim zilinin yerinde "Sohbetler": mobilde bildirim listesi ekranı yok (docs/tasarim.md).
+          İrsaliye, mesaj kutusundaki kamera düğmesine taşındı. */}
       <Tabs.Screen
         options={{
-          title: active?.name ?? 'Asistan',
-          headerLeft: () => <HeaderTextButton label="Sohbetler" onPress={() => setPickerOpen(true)} />,
-          headerRight: () => <HeaderTextButton label="İrsaliye" onPress={() => router.push('/documents/new')} />,
+          headerTitleAlign: 'left',
+          headerTitle: () => <CompanyTitle onPress={() => setOrganizationPickerOpen(true)} />,
+          headerRight: () => (
+            <View style={styles.headerActions}>
+              <IconButton icon="history" label="Sohbetler" accessibilityHint="Önceki sohbetleri listeler" onPress={() => setPickerOpen(true)} />
+              <IconButton
+                icon="message-square-plus"
+                label="Yeni sohbet"
+                onPress={() => setSession({ key: randomUuid(), conversationId: null })}
+              />
+            </View>
+          ),
         }}
       />
+      <OrganizationPicker visible={organizationPickerOpen} onClose={() => setOrganizationPickerOpen(false)} />
       <OrganizationGate>
         {() => (
           <>
@@ -100,17 +113,26 @@ function ChatView({
   conversationId: string | null;
   onConversationCreated: (conversationId: string) => void;
 }): JSX.Element {
+  const router = useRouter();
   const chat = useChat(conversationId, onConversationCreated);
   const [draft, setDraft] = useState('');
   const speech = useSpeechInput((transcript) => setDraft(transcript.slice(0, MESSAGE_TEXT_MAX_LENGTH)));
-  // Kartın "Düzenle"si (#76): düzeltme sohbetle yapılır; kutuya odaklanılır, ipucu değişir. Asistan aynı öneriyi
-  // düzenler ve sürümü artırır (#74).
+  // Kartın "Düzenle"si (#76): düzeltme sohbetle yapılır; kutuya odaklanılır ve kutunun üstünde hangi önerinin
+  // düzenlendiği yazar (#136; yalnızca ipucunun değişmesi, basınca bir şey olmamış gibi hissettiriyordu). Asistan aynı
+  // öneriyi düzenler ve sürümü artırır (#74).
   const inputRef = useRef<TextInput>(null);
-  const [editing, setEditing] = useState(false);
-  const handleEditOperation = useCallback(() => {
-    setEditing(true);
+  const [editing, setEditing] = useState<EditTarget | null>(null);
+  const handleEditOperation = useCallback((target: EditTarget) => {
+    setEditing(target);
     inputRef.current?.focus();
   }, []);
+  function handleEditStart(text: string): void {
+    const next = appendToDraft(draft, text, MESSAGE_TEXT_MAX_LENGTH);
+    if (next !== null) {
+      setDraft(next);
+    }
+    inputRef.current?.focus();
+  }
 
   // Klavye açılınca mesaj kutusu klavyenin üstüne çıkar. KeyboardAvoidingView kendi konumunu üst öğesine göre bilir;
   // ekran başlığının yüksekliği kadar fark, ekranın pencere içindeki konumu ölçülerek verilir.
@@ -126,7 +148,7 @@ function ChatView({
     }
     chat.send(draft);
     setDraft('');
-    setEditing(false);
+    setEditing(null);
   }
 
   // Barkod (#108): okunan ürünün adı (birim barkoduysa birimi de) kutudaki taslağın sonuna eklenir; mesaj gönderilmez,
@@ -176,6 +198,21 @@ function ChatView({
     >
       <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={keyboardOffset}>
         <View style={styles.flex}>{content}</View>
+        {editing ? (
+          <EditBanner target={editing} onStart={handleEditStart} onCancel={() => setEditing(null)} />
+        ) : (
+          <QuickActions
+            busy={chat.busy}
+            listening={speech.listening}
+            onAsk={(text) => {
+              if (!chat.busy) {
+                chat.send(text);
+              }
+            }}
+            onScanBarcode={() => setScanning(true)}
+            onScanDocument={() => router.push('/documents/new')}
+          />
+        )}
         <Composer
           value={draft}
           onChangeText={(text) => {
@@ -183,12 +220,12 @@ function ChatView({
             setDraft(text);
           }}
           onSend={handleSend}
-          onScanBarcode={() => setScanning(true)}
+          onScanDocument={() => router.push('/documents/new')}
           notice={scanNotice}
           busy={chat.busy}
           speech={speech}
           inputRef={inputRef}
-          placeholder={editing ? 'Neyi değiştirelim? (ör. 3 koli olsun)' : undefined}
+          placeholder={editing ? 'Neyi değiştirelim?' : undefined}
         />
       </KeyboardAvoidingView>
       <BarcodeScanner
@@ -204,6 +241,10 @@ function ChatView({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    marginRight: spacing.xs,
   },
   list: {
     padding: spacing.md,

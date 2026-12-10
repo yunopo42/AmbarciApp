@@ -60,6 +60,8 @@ describe('operationCardView', () => {
           sku: 'PRZ-UCL-15',
           quantityLabel: 'Miktar',
           quantity: '2 koli (40 adet)',
+          enteredQuantity: '2 koli',
+          baseQuantity: '40 adet',
           warehouse: 'Merkez Depo',
           stockChange: { before: '120 adet', after: '80 adet' },
           targetStockChange: null,
@@ -93,6 +95,8 @@ describe('operationCardView', () => {
     expect(transfer.title).toBe('Transfer önerisi');
     expect(transfer.lines[0]).toMatchObject({
       quantity: '15,5 adet',
+      enteredQuantity: '15,5 adet',
+      baseQuantity: null,
       warehouse: 'Merkez Depo → Ostim Depo',
       targetStockChange: { before: '0 adet', after: '15,5 adet' },
     });

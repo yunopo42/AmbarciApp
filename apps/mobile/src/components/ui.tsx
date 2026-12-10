@@ -4,6 +4,8 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 import type { PressableProps, TextInputProps, ViewProps } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
 import { colors, radius, shadows, spacing, touchTarget, typography } from '@/theme';
 
 // Mobil ekranların ortak parçaları; değerler src/theme.ts'ten (docs/tasarim.md "Bileşen kuralları").
@@ -55,12 +57,16 @@ export function Chip({ label, selected, ...props }: PressableProps & { label: st
   );
 }
 
-/** Ana ve ikincil düğme: en az 48 yükseklik, yatay 20, köşe 8, label-lg (mobil panellerde tam genişlik). */
+/**
+ * Ana ve ikincil düğme: en az 48 yükseklik, yatay 20, köşe 8, label-lg (mobil panellerde tam genişlik). İsteğe bağlı
+ * ikon yazının solunda, 18 px ve yazıyla aynı renkte.
+ */
 export function Button({
   label,
   variant = 'primary',
+  icon,
   ...props
-}: PressableProps & { label: string; variant?: 'primary' | 'secondary' }): JSX.Element {
+}: PressableProps & { label: string; variant?: 'primary' | 'secondary'; icon?: IconName }): JSX.Element {
   const primary = variant === 'primary';
   return (
     <Pressable
@@ -73,7 +79,65 @@ export function Button({
       ]}
       {...props}
     >
+      {icon ? <Icon name={icon} size={18} color={primary ? colors.onPrimary : colors.primary} /> : null}
       <AppText variant="labelLg" tone={primary ? 'onPrimary' : 'primary'}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/**
+ * Yalnızca ikonlu yuvarlak düğme (başlık, mesaj kutusu): 48 × 48 dokunma alanı. Yazısı olmadığı için ekran okuyucu
+ * adı `label` zorunlu. `primary`: dolu zemin (Gönder); `ghost`: zeminsiz, ikon text-muted.
+ */
+export function IconButton({
+  icon,
+  label,
+  variant = 'ghost',
+  ...props
+}: PressableProps & { icon: IconName; label: string; variant?: 'primary' | 'ghost' }): JSX.Element {
+  const primary = variant === 'primary';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.iconButton,
+        primary ? { backgroundColor: pressed ? colors.primaryAction : colors.primary } : null,
+        pressed && !primary ? { backgroundColor: colors.primarySoft } : null,
+        props.disabled ? { opacity: 0.5 } : null,
+      ]}
+      {...props}
+    >
+      <Icon name={icon} color={primary ? colors.onPrimary : colors.textMuted} />
+    </Pressable>
+  );
+}
+
+/**
+ * Zeminsiz metin düğmesi (kartta "Geri al", "İptal et"): label-lg, en az 48 yükseklik. `critical` tonu geri dönüşü
+ * olmayan ama stoğu değiştirmeyen işler için (öneriyi iptal).
+ */
+export function TextButton({
+  label,
+  icon,
+  tone = 'primary',
+  ...props
+}: PressableProps & { label: string; icon?: IconName; tone?: 'primary' | 'critical' }): JSX.Element {
+  const color = tone === 'critical' ? colors.critical : colors.primaryAction;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.textButton,
+        pressed ? { backgroundColor: tone === 'critical' ? colors.criticalSoft : colors.primarySoft } : null,
+        props.disabled ? { opacity: 0.5 } : null,
+      ]}
+      {...props}
+    >
+      {icon ? <Icon name={icon} size={18} color={color} /> : null}
+      <AppText variant="labelLg" style={{ color }}>
         {label}
       </AppText>
     </Pressable>
@@ -167,10 +231,28 @@ const styles = StyleSheet.create({
   },
   button: {
     minHeight: touchTarget,
+    flexDirection: 'row',
+    gap: spacing.sm,
     paddingHorizontal: 20,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  iconButton: {
+    width: touchTarget,
+    height: touchTarget,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textButton: {
+    minHeight: touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
   },
   buttonSecondary: {
     backgroundColor: colors.card,
