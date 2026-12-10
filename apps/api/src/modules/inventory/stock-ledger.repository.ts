@@ -317,7 +317,8 @@ export class StockLedgerRepository {
 
   /**
    * Verilen ürünlerin bir depodaki stoğu. Depoda satırı olmayan ürün 0 döner. Kritik eşik karşılaştırması da
-   * SQL'de, NUMERIC ile yapılır.
+   * SQL'de, NUMERIC ile yapılır; satırı olmayan ürün kritik sayılmaz (kritik stok listesiyle aynı kural). Deponun
+   * aktifliğini çağıran servis ekler.
    */
   async stockLevels(
     executor: DbExecutor,
@@ -336,7 +337,7 @@ export class StockLedgerRepository {
       select v.product_id as "productId",
              round(coalesce(i.quantity, 0), 3) as quantity,
              round(coalesce(i.average_cost, 0), 4) as "averageCost",
-             (v.min_stock is not null and coalesce(i.quantity, 0) < v.min_stock) as "belowMinimum"
+             coalesce(i.quantity < v.min_stock, false) as "belowMinimum"
       from (values ${values}) as v(product_id, min_stock)
       left join ${inventory} i
         on i.organization_id = ${organizationId} and i.warehouse_id = ${warehouseId} and i.product_id = v.product_id`);
@@ -345,7 +346,8 @@ export class StockLedgerRepository {
   /**
    * Ürünün depolara göre stoğu. Satırı olmayan depo 0 döner; pasif depo yalnızca stoğu varsa listelenir.
    * `warehouseIds` verilirse yalnızca o depolar (çalışanın yetkili depoları). Toplam ve kritik eşik karşılaştırması
-   * SQL'de, NUMERIC ile.
+   * SQL'de, NUMERIC ile. Kritik kuralı kritik stok listesiyle (listBelowMinimum) aynı: stok satırı olan aktif depo ve
+   * eşiğin altındaki miktar. Ürünün hiç girmediği depo (satır yok) kritik sayılmaz; stoğu 0'a inen depo sayılır.
    */
   async productStockByWarehouse(
     executor: DbExecutor,
@@ -366,7 +368,7 @@ export class StockLedgerRepository {
       select w.id, w.name, w.type, w.is_active as "isActive",
              round(coalesce(i.quantity, 0), 3) as quantity,
              round(coalesce(i.average_cost, 0), 4) as "averageCost",
-             (${product.minStock}::numeric is not null and coalesce(i.quantity, 0) < ${product.minStock}::numeric) as "belowMinimum",
+             coalesce(w.is_active and i.quantity < ${product.minStock}::numeric, false) as "belowMinimum",
              round(sum(coalesce(i.quantity, 0)) over (), 3) as total
       from ${warehouses} w
       left join ${inventory} i

@@ -1109,7 +1109,7 @@ export interface components {
              * @example 10.0000
              */
             averageCost: string;
-            /** @description Kritik stok eşiği tanımlı ve miktar eşiğin altında */
+            /** @description Kritik stok eşiği tanımlı, depoda stok satırı var, depo aktif ve miktar eşiğin altında */
             belowMinimum: boolean;
         };
         WarehouseStockDto: {
@@ -1129,7 +1129,7 @@ export interface components {
             quantity: string;
             /** @example 10.0000 */
             averageCost: string;
-            /** @description Kritik stok eşiği tanımlı ve miktar eşiğin altında */
+            /** @description Kritik stok eşiği tanımlı, depoda stok satırı var, depo aktif ve miktar eşiğin altında */
             belowMinimum: boolean;
         };
         ProductStockDto: {

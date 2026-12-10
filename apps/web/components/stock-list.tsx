@@ -1,5 +1,6 @@
 'use client';
 
+import { isZeroDecimal } from '@ambarci/api-client';
 import type { StockLevel } from '@ambarci/shared';
 import { keepPreviousData } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
@@ -62,10 +63,13 @@ const stockColumns: DataTableColumns<StockLevel> = column.columns([
   }),
   column.accessor('belowMinimum', {
     header: 'Durum',
-    // Renk tek başına anlam taşımaz: rozetin metni durumu söyler (docs/tasarim.md).
+    // Renk tek başına anlam taşımaz: rozetin metni durumu söyler (docs/tasarim.md). Kritik sayılmayan sıfır stok
+    // (ürün bu depoya hiç girmemiş, eşik 0 ya da depo pasif) "Yeterli" değil, "Stok yok" yazılır.
     cell: ({ row }) =>
       row.original.belowMinimum ? (
         <Badge variant="critical">Kritik</Badge>
+      ) : isZeroDecimal(row.original.quantity) ? (
+        <Badge variant="muted">Stok yok</Badge>
       ) : row.original.minStock !== null ? (
         <Badge variant="applied">Yeterli</Badge>
       ) : (

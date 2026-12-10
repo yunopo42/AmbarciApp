@@ -4585,7 +4585,7 @@
           },
           "belowMinimum": {
             "type": "boolean",
-            "description": "Kritik stok eşiği tanımlı ve miktar eşiğin altında"
+            "description": "Kritik stok eşiği tanımlı, depoda stok satırı var, depo aktif ve miktar eşiğin altında"
           }
         },
         "required": [
@@ -4647,7 +4647,7 @@
           },
           "belowMinimum": {
             "type": "boolean",
-            "description": "Kritik stok eşiği tanımlı ve miktar eşiğin altında"
+            "description": "Kritik stok eşiği tanımlı, depoda stok satırı var, depo aktif ve miktar eşiğin altında"
           }
         },
         "required": [
