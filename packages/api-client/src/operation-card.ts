@@ -28,6 +28,10 @@ export interface CardLine {
   quantityLabel: string;
   /** Girilen birim ve ana birim karşılığı: "2 koli (40 adet)"; ana birimdeyse "40 adet". */
   quantity: string;
+  /** Girilen miktar tek başına: "2 koli" (mobil kart iki satıra böler, #136). */
+  enteredQuantity: string;
+  /** Ana birim karşılığı: "40 adet"; miktar zaten ana birimdeyse null. */
+  baseQuantity: string | null;
   /** Depo; transferde "Merkez Depo → Ostim Depo". */
   warehouse: string;
   /** Stoğun önceki ve sonraki hâli (ana birimde); onay bekleyen işlemde. Yetmeyen kalemde yok. */
@@ -90,13 +94,16 @@ function change(effect: CardPreviewLine['stock'], unit: string): CardStockChange
 
 function lineOf(type: OperationType, line: CardPreviewLine): CardLine {
   const entered = amount(line.quantity, line.unit ?? line.baseUnit);
+  const base = line.unit ? amount(line.baseQuantity, line.baseUnit) : null;
   const short = line.stock?.sufficient === false;
   return {
     lineNo: line.lineNo,
     product: line.productName,
     sku: line.sku,
     quantityLabel: type === 'COUNT' ? 'Sayılan' : 'Miktar',
-    quantity: line.unit ? `${entered} (${amount(line.baseQuantity, line.baseUnit)})` : entered,
+    quantity: base ? `${entered} (${base})` : entered,
+    enteredQuantity: entered,
+    baseQuantity: base,
     warehouse: line.targetWarehouse ? `${line.warehouse.name} → ${line.targetWarehouse.name}` : line.warehouse.name,
     stockChange: short ? null : change(line.stock, line.baseUnit),
     targetStockChange: short ? null : change(line.targetStock, line.baseUnit),
