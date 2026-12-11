@@ -2,7 +2,7 @@ import { appendToDraft, barcodeDraftText, randomUuid } from '@ambarci/api-client
 import type { ChatRow } from '@ambarci/api-client';
 import { MESSAGE_TEXT_MAX_LENGTH } from '@ambarci/shared';
 import { Tabs, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import { FlatList, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import type { TextInput } from 'react-native';
@@ -31,6 +31,12 @@ interface ChatSession {
   conversationId: string | null;
 }
 
+/** Tara sekmesinden gelen taslak (#138): her dokunuşta yeni `id`, aynı ürüne ikinci kez dokunmak da işlensin diye. */
+interface IncomingDraft {
+  id: string;
+  text: string;
+}
+
 /**
  * Ana ekran: asistanla sohbet (yenileme maketi, #136). Soru yazılarak ya da mikrofonla sorulur; cevap parça parça
  * görünür, araç çalışırken durum satırı çıkar. Başlıkta şirket (birden fazlaysa seçilir), sohbet geçmişi ve yeni sohbet.
@@ -38,7 +44,13 @@ interface ChatSession {
 export default function ChatScreen(): JSX.Element {
   const [organizationPickerOpen, setOrganizationPickerOpen] = useState(false);
   // Hatırlatma bildirimine dokununca (#106) önerinin açıldığı sohbet gelir.
-  const { conversationId: openConversation, opened } = useLocalSearchParams<{ conversationId?: string; opened?: string }>();
+  // Tara'daki Giriş/Çıkış/Sayım (#138) ise `draft` (mesaj kutusuna yazılacak metin) ve `drafted` (dokunuşun kimliği).
+  const {
+    conversationId: openConversation,
+    opened,
+    draft: draftParam,
+    drafted,
+  } = useLocalSearchParams<{ conversationId?: string; opened?: string; draft?: string; drafted?: string }>();
   const [session, setSession] = useState<ChatSession>(() =>
     openConversation ? { key: openConversation, conversationId: openConversation } : { key: randomUuid(), conversationId: null },
   );
@@ -50,6 +62,15 @@ export default function ChatScreen(): JSX.Element {
     setHandledOpened(opened);
     if (openConversation && openConversation !== session.conversationId) {
       setSession({ key: openConversation, conversationId: openConversation });
+    }
+  }
+  // Tara'dan gelen taslak açık sohbetin mesaj kutusuna gider; sohbet değişmez.
+  const [handledDrafted, setHandledDrafted] = useState(drafted);
+  const [incomingDraft, setIncomingDraft] = useState<IncomingDraft | null>(null);
+  if (drafted !== handledDrafted) {
+    setHandledDrafted(drafted);
+    if (drafted && draftParam) {
+      setIncomingDraft({ id: drafted, text: draftParam });
     }
   }
 
@@ -81,7 +102,12 @@ export default function ChatScreen(): JSX.Element {
       <OrganizationGate>
         {() => (
           <>
-            <ChatView key={session.key} conversationId={session.conversationId} onConversationCreated={handleCreated} />
+            <ChatView
+              key={session.key}
+              conversationId={session.conversationId}
+              onConversationCreated={handleCreated}
+              incomingDraft={incomingDraft}
+            />
             <ConversationPicker
               visible={pickerOpen}
               currentId={session.conversationId}
@@ -109,9 +135,11 @@ function rowKey(row: ChatRow): string {
 function ChatView({
   conversationId,
   onConversationCreated,
+  incomingDraft,
 }: {
   conversationId: string | null;
   onConversationCreated: (conversationId: string) => void;
+  incomingDraft: IncomingDraft | null;
 }): JSX.Element {
   const router = useRouter();
   const chat = useChat(conversationId, onConversationCreated);
@@ -166,6 +194,23 @@ function ChatView({
     setDraft(next);
     inputRef.current?.focus();
   }
+
+  // Tara'dan gelen işlem (#138) kutudaki taslağın yerine yazılır ("Giriş: Ürün (koli) "); kullanıcı miktarı ekleyip
+  // gönderir. Düzenleme şeridi kapanır: yeni mesaj bir önerinin düzeltmesi değil. Sohbet yeniden kurulursa (yeni sohbet)
+  // aynı taslak bir daha yazılmaz: ilk değer zaten işlenmiş sayılır.
+  const [appliedDraftId, setAppliedDraftId] = useState(incomingDraft?.id ?? null);
+  const initialDraftId = useRef(appliedDraftId);
+  if (incomingDraft && incomingDraft.id !== appliedDraftId) {
+    setAppliedDraftId(incomingDraft.id);
+    setEditing(null);
+    setScanNotice(null);
+    setDraft(appendToDraft('', incomingDraft.text, MESSAGE_TEXT_MAX_LENGTH) ?? '');
+  }
+  useEffect(() => {
+    if (appliedDraftId !== null && appliedDraftId !== initialDraftId.current) {
+      inputRef.current?.focus();
+    }
+  }, [appliedDraftId]);
 
   let content: JSX.Element;
   if (chat.isLoading) {

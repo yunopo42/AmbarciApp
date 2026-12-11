@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { decimalPercent, isZeroDecimal } from '../src/index.js';
+import { decimalPercent, isZeroDecimal, splitIntoUnit } from '../src/index.js';
 
 // Gösterge panelindeki doluluk çubukları (#128): oran metinden, float'a çevirmeden hesaplanır.
 
@@ -42,5 +42,26 @@ describe('isZeroDecimal', () => {
   it('sıfırdan büyük küçük değerleri sıfır saymaz', () => {
     expect(isZeroDecimal('0.001')).toBe(false);
     expect(isZeroDecimal('10')).toBe(false);
+  });
+});
+
+// Tara ekranında okutulan birimin karşılığı (#138): "34 adet · 1 koli 14 adet".
+describe('splitIntoUnit', () => {
+  it('miktarı tam birime ve artan ana birime böler', () => {
+    expect(splitIntoUnit('600.000', '20.000000')).toEqual({ units: '30', remainder: '0.000000' });
+    expect(splitIntoUnit('34.000', '20.000000')).toEqual({ units: '1', remainder: '14.000000' });
+    expect(splitIntoUnit('0.000', '12.000000')).toEqual({ units: '0', remainder: '0.000000' });
+  });
+
+  it('ondalıklı katsayıda float kayması olmaz', () => {
+    // 0,3 / 0,1 float ile 2,9999… çıkar; aşağı yuvarlanınca 2 olurdu.
+    expect(splitIntoUnit('0.300', '0.100000')).toEqual({ units: '3', remainder: '0.000000' });
+    expect(splitIntoUnit('10.500', '2.500000')).toEqual({ units: '4', remainder: '0.500000' });
+  });
+
+  it('geçersiz değerde null döner', () => {
+    expect(splitIntoUnit('10.000', '0.000000')).toBeNull();
+    expect(splitIntoUnit('-1.000', '12.000000')).toBeNull();
+    expect(splitIntoUnit('abc', '12.000000')).toBeNull();
   });
 });

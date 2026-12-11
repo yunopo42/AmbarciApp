@@ -1,11 +1,11 @@
 import { ROLE_LABELS } from '@ambarci/shared';
 import type { JSX } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useOrganizations } from '@/api/organization-provider';
 import { AppText } from '@/components/app-text';
 import { Icon } from '@/components/icon';
+import { OptionSheet } from '@/components/option-sheet';
 import { colors, radius, spacing, touchTarget } from '@/theme';
 
 /**
@@ -56,52 +56,24 @@ export function CompanyTitle({ onPress }: { onPress: () => void }): JSX.Element 
 }
 
 /**
- * Şirket seçimi: alttan açılan pencere, kullanıcının şirketleri ve her birindeki rolü. Seçilince aktif şirket değişir;
- * bütün ekranlar o şirketin verisiyle baştan kurulur (OrganizationProvider). Hesap sekmesindeki seçimle aynı iş.
+ * Şirket seçimi: kullanıcının şirketleri ve her birindeki rolü. Seçilince aktif şirket değişir; bütün ekranlar o
+ * şirketin verisiyle baştan kurulur (OrganizationProvider). Hesap sekmesindeki seçimle aynı iş.
  */
 export function OrganizationPicker({ visible, onClose }: { visible: boolean; onClose: () => void }): JSX.Element {
   const { organizations, active, selectOrganization } = useOrganizations();
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <View style={styles.header}>
-          <AppText variant="headlineSm" style={styles.flex}>
-            Şirketler
-          </AppText>
-          <Pressable accessibilityRole="button" hitSlop={8} style={styles.close} onPress={onClose}>
-            <AppText variant="labelLg" tone="primary">
-              Kapat
-            </AppText>
-          </Pressable>
-        </View>
-        <FlatList
-          data={organizations}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => {
-            const selected = item.id === active?.id;
-            return (
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  onClose();
-                  if (!selected) {
-                    selectOrganization(item.id);
-                  }
-                }}
-                style={({ pressed }) => [styles.option, selected || pressed ? styles.optionSelected : null]}
-              >
-                <AppText variant="bodyLgBold" tone={selected ? 'primary' : 'text'} style={styles.flex}>
-                  {item.name}
-                </AppText>
-                <AppText tone="muted">{ROLE_LABELS[item.role]}</AppText>
-              </Pressable>
-            );
-          }}
-        />
-      </SafeAreaView>
-    </Modal>
+    <OptionSheet
+      visible={visible}
+      title="Şirketler"
+      options={organizations.map((organization) => ({
+        id: organization.id,
+        label: organization.name,
+        detail: ROLE_LABELS[organization.role],
+      }))}
+      selectedId={active?.id ?? null}
+      onSelect={selectOrganization}
+      onClose={onClose}
+    />
   );
 }
 
@@ -133,44 +105,5 @@ const styles = StyleSheet.create({
   },
   flexShrink: {
     flexShrink: 1,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: colors.canvas,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-  },
-  close: {
-    minHeight: touchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  list: {
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  option: {
-    minHeight: touchTarget,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  optionSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  flex: {
-    flex: 1,
   },
 });

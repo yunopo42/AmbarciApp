@@ -49,6 +49,19 @@ export function barcodeDraftText(match: BarcodeMatch<BarcodeProduct>): string {
   return match.unit ? `${match.product.name} (${match.unit})` : match.product.name;
 }
 
+/** Tara ekranındaki işlem düğmeleri (#138). */
+export type ScanAction = 'IN' | 'OUT' | 'COUNT';
+
+const SCAN_ACTION_LABELS: Record<ScanAction, string> = { IN: 'Giriş', OUT: 'Çıkış', COUNT: 'Sayım' };
+
+/**
+ * Tara ekranında seçilen işlemin sohbet kutusuna yazılacak başı: "Giriş: Otomatik sigorta C16 (koli)". Kullanıcı
+ * miktarı ekleyip gönderir; asistan öneri kartını hazırlar. Stok yalnızca kart onaylanınca değişir.
+ */
+export function scanActionDraftText(action: ScanAction, match: BarcodeMatch<BarcodeProduct>): string {
+  return `${SCAN_ACTION_LABELS[action]}: ${barcodeDraftText(match)}`;
+}
+
 /**
  * Metni kutudaki taslağın sonuna ekler; kullanıcı mesajı tamamlasın diye sona bir boşluk bırakır. Mesaj gönderilmez.
  * Sınır aşılacaksa taslak değişmez (null): kesik bir ürün adı yanlış ürünü buldurabilir.

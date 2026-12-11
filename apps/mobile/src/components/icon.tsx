@@ -10,8 +10,11 @@ import building2 from '../../assets/icons/building-2.png';
 import camera from '../../assets/icons/camera.png';
 import check from '../../assets/icons/check.png';
 import chevronDown from '../../assets/icons/chevron-down.png';
+import circleAlert from '../../assets/icons/circle-alert.png';
 import circleCheck from '../../assets/icons/circle-check.png';
 import clipboardList from '../../assets/icons/clipboard-list.png';
+import flashlightOff from '../../assets/icons/flashlight-off.png';
+import flashlight from '../../assets/icons/flashlight.png';
 import history from '../../assets/icons/history.png';
 import messageSquarePlus from '../../assets/icons/message-square-plus.png';
 import messageSquare from '../../assets/icons/message-square.png';
@@ -19,6 +22,8 @@ import mic from '../../assets/icons/mic.png';
 import packageOpen from '../../assets/icons/package-open.png';
 import packageIcon from '../../assets/icons/package.png';
 import pencil from '../../assets/icons/pencil.png';
+import scanBarcode from '../../assets/icons/scan-barcode.png';
+import search from '../../assets/icons/search.png';
 import square from '../../assets/icons/square.png';
 import trash2 from '../../assets/icons/trash-2.png';
 import undo2 from '../../assets/icons/undo-2.png';
@@ -36,8 +41,11 @@ const SOURCES = {
   camera,
   check,
   'chevron-down': chevronDown,
+  'circle-alert': circleAlert,
   'circle-check': circleCheck,
   'clipboard-list': clipboardList,
+  flashlight,
+  'flashlight-off': flashlightOff,
   history,
   'message-square': messageSquare,
   'message-square-plus': messageSquarePlus,
@@ -45,6 +53,8 @@ const SOURCES = {
   package: packageIcon,
   'package-open': packageOpen,
   pencil,
+  'scan-barcode': scanBarcode,
+  search,
   square,
   'trash-2': trash2,
   'undo-2': undo2,
