@@ -14,10 +14,10 @@ export type { components, paths } from './schema.js';
 export { ApiRequestError, describeApiError } from './errors.js';
 export { approvalDeadline, nextDeadline } from './approval-deadline.js';
 export type { ApprovalDeadline } from './approval-deadline.js';
-export { appendToDraft, barcodeDraftText, findBarcodeMatch, normalizeScannedBarcode } from './barcode.js';
-export type { BarcodeMatch, BarcodeProduct } from './barcode.js';
+export { appendToDraft, barcodeDraftText, findBarcodeMatch, normalizeScannedBarcode, scanActionDraftText } from './barcode.js';
+export type { BarcodeMatch, BarcodeProduct, ScanAction } from './barcode.js';
 export { splitBoldText } from './bold-text.js';
-export { decimalPercent, isZeroDecimal } from './decimal-ratio.js';
+export { decimalPercent, isZeroDecimal, splitIntoUnit } from './decimal-ratio.js';
 export { relativeTimeLabel } from './relative-time.js';
 export { bulkConfirmOutcome, bulkConfirmSummary, confirmEach } from './bulk-confirm.js';
 export type {

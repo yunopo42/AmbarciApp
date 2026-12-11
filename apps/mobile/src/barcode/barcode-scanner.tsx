@@ -1,10 +1,11 @@
 import { findBarcodeMatch, normalizeScannedBarcode } from '@ambarci/api-client';
 import type { BarcodeMatch, components } from '@ambarci/api-client';
 import { CameraView, PermissionStatus, useCameraPermissions } from 'expo-camera';
-import type { BarcodeScanningResult, BarcodeType } from 'expo-camera';
+import type { BarcodeScanningResult, BarcodeType, PermissionResponse } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import { ActivityIndicator, AppState, Linking, Modal, StyleSheet, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useApi } from '@/api/api-provider';
@@ -18,15 +19,89 @@ export type ScannedMatch = BarcodeMatch<ScannedProduct>;
 
 // Ürün etiketlerinde ve kolilerde kullanılan türler (#108). Liste dar tutulur: kamera yalnızca bunları arar, QR gibi
 // başka kodlar yanlışlıkla okunmaz.
-const BARCODE_TYPES: BarcodeType[] = ['ean13', 'ean8', 'code128'];
+export const BARCODE_TYPES: BarcodeType[] = ['ean13', 'ean8', 'code128'];
 /** Arama "içerir" biçiminde; tam eşleşen ilk sayfada olsun diye geniş tutulur (barkodlar şirket içinde tekil). */
 const SEARCH_PAGE_SIZE = 20;
 
-type ScanState =
+export type ScanState =
   | { kind: 'scanning' }
   | { kind: 'searching'; code: string }
+  | { kind: 'found'; code: string; match: ScannedMatch }
   | { kind: 'not-found'; code: string }
   | { kind: 'error'; message: string };
+
+export interface BarcodeLookup {
+  state: ScanState;
+  /** Kameranın `onBarcodeScanned`ı; yalnızca `scanning` durumunda bağlanır. */
+  handleScanned: (result: BarcodeScanningResult) => void;
+  rescan: () => void;
+}
+
+/**
+ * Okunan kodu şirketin ürünlerinde arar (ürün ya da birim barkodu, tam eşleşme). Okutma penceresi (#108) ve Tara
+ * sekmesi (#138) ortak kullanır. Bulununca `onFound` da çağrılır (pencere onunla kapanır). Ekran arama sürerken
+ * kapanırsa gelen cevap yok sayılır.
+ */
+export function useBarcodeLookup(onFound?: (match: ScannedMatch) => void): BarcodeLookup {
+  const { client } = useApi();
+  const [state, setState] = useState<ScanState>({ kind: 'scanning' });
+  // Kamera aynı barkodu art arda birkaç kez bildirir; durum güncellenene kadar gelen bildirimler bu bayrakla atlanır.
+  const handling = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  async function lookup(raw: string): Promise<void> {
+    const code = normalizeScannedBarcode(raw);
+    if (!code) {
+      setState({ kind: 'not-found', code: raw.trim() });
+      return;
+    }
+    setState({ kind: 'searching', code });
+    try {
+      const { data, error } = await client.GET('/v1/products', {
+        params: { query: { search: code, status: 'all', pageSize: SEARCH_PAGE_SIZE } },
+      });
+      if (!mounted.current) {
+        return;
+      }
+      if (!data) {
+        setState({ kind: 'error', message: errorMessage(error) });
+        return;
+      }
+      const match = findBarcodeMatch(data.items, code);
+      if (match) {
+        setState({ kind: 'found', code, match });
+        onFound?.(match);
+      } else {
+        setState({ kind: 'not-found', code });
+      }
+    } catch (reason) {
+      if (mounted.current) {
+        setState({ kind: 'error', message: errorMessage(reason) });
+      }
+    }
+  }
+
+  return {
+    state,
+    handleScanned: (result) => {
+      if (handling.current) {
+        return;
+      }
+      handling.current = true;
+      void lookup(result.data);
+    },
+    rescan: () => {
+      handling.current = false;
+      setState({ kind: 'scanning' });
+    },
+  };
+}
 
 /**
  * Barkod okutma penceresi (#108). Kamera izni yoksa ister; kalıcı olarak reddedildiyse ayarlara yönlendirir. Okunan
@@ -82,6 +157,18 @@ function ScannerBody({
  * yeniden okunur.
  */
 function CameraPermission({ children }: { children: () => JSX.Element }): JSX.Element {
+  const access = useCameraAccess();
+  return access.granted ? children() : <CameraPermissionPrompt access={access} />;
+}
+
+export interface CameraAccess {
+  permission: PermissionResponse | null;
+  granted: boolean;
+  request: () => void;
+}
+
+/** Kamera izninin durumu; Tara sekmesi fener düğmesini yalnızca izin varken gösterir (#138). */
+export function useCameraAccess(): CameraAccess {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
 
   useEffect(() => {
@@ -99,23 +186,30 @@ function CameraPermission({ children }: { children: () => JSX.Element }): JSX.El
     return () => subscription.remove();
   }, [getPermission]);
 
+  return { permission, granted: permission?.granted === true, request: () => void requestPermission() };
+}
+
+/** İzin yokken gösterilen açıklama. `style` Tara'nın koyu ekranında açık zeminli panel vermek için (#138). */
+export function CameraPermissionPrompt({ access, style }: { access: CameraAccess; style?: StyleProp<ViewStyle> }): JSX.Element {
+  const { permission } = access;
   if (!permission || permission.status === PermissionStatus.UNDETERMINED) {
-    return <StateMessage loading message="Kamera izni bekleniyor…" />;
-  }
-  if (permission.granted) {
-    return children();
+    return (
+      <View style={[styles.permission, style]}>
+        <StateMessage loading message="Kamera izni bekleniyor…" />
+      </View>
+    );
   }
   if (permission.canAskAgain) {
     return (
-      <View style={styles.permission}>
+      <View style={[styles.permission, style]}>
         <AppText variant="bodyLgBold">Barkod okutmak için kamera izni gerekiyor.</AppText>
         <AppText tone="muted">Ambarcı kamera görüntüsünü kaydetmez ve göndermez; sunucuya yalnızca okunan barkod gider.</AppText>
-        <Button label="Kameraya izin ver" onPress={() => void requestPermission()} />
+        <Button label="Kameraya izin ver" onPress={access.request} />
       </View>
     );
   }
   return (
-    <View style={styles.permission}>
+    <View style={[styles.permission, style]}>
       <AppText variant="bodyLgBold">Kamera izni kapalı.</AppText>
       <AppText tone="muted">
         {
@@ -128,63 +222,8 @@ function CameraPermission({ children }: { children: () => JSX.Element }): JSX.El
 }
 
 function Scanner({ onFound }: { onFound: (match: ScannedMatch) => void }): JSX.Element {
-  const { client } = useApi();
-  const [state, setState] = useState<ScanState>({ kind: 'scanning' });
+  const { state, handleScanned, rescan } = useBarcodeLookup(onFound);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  // Kamera aynı barkodu art arda birkaç kez bildirir; durum güncellenene kadar gelen bildirimler bu bayrakla atlanır.
-  const handling = useRef(false);
-  // Pencere arama sürerken kapanırsa gelen cevap yok sayılır (kapanmış pencere başka ekran açmasın).
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  async function lookup(raw: string): Promise<void> {
-    const code = normalizeScannedBarcode(raw);
-    if (!code) {
-      setState({ kind: 'not-found', code: raw.trim() });
-      return;
-    }
-    setState({ kind: 'searching', code });
-    try {
-      const { data, error } = await client.GET('/v1/products', {
-        params: { query: { search: code, status: 'all', pageSize: SEARCH_PAGE_SIZE } },
-      });
-      if (!mounted.current) {
-        return;
-      }
-      if (!data) {
-        setState({ kind: 'error', message: errorMessage(error) });
-        return;
-      }
-      const match = findBarcodeMatch(data.items, code);
-      if (match) {
-        onFound(match);
-      } else {
-        setState({ kind: 'not-found', code });
-      }
-    } catch (reason) {
-      if (mounted.current) {
-        setState({ kind: 'error', message: errorMessage(reason) });
-      }
-    }
-  }
-
-  function handleScanned(result: BarcodeScanningResult): void {
-    if (handling.current) {
-      return;
-    }
-    handling.current = true;
-    void lookup(result.data);
-  }
-
-  function rescan(): void {
-    handling.current = false;
-    setState({ kind: 'scanning' });
-  }
 
   if (cameraError) {
     return <StateMessage message={cameraError} />;
@@ -195,6 +234,7 @@ function Scanner({ onFound }: { onFound: (match: ScannedMatch) => void }): JSX.E
     case 'scanning':
       status = <AppText tone="muted">EAN-13, EAN-8 ve Code 128 barkodları okunur.</AppText>;
       break;
+    case 'found':
     case 'searching':
       status = (
         <View style={styles.searching}>
@@ -212,7 +252,7 @@ function Scanner({ onFound }: { onFound: (match: ScannedMatch) => void }): JSX.E
           <AppText tone="muted" tabular>
             {state.code ? `Okunan: ${state.code}. ` : ''}Yöneticin barkodu web panelindeki Ürünler ekranından ekleyebilir.
           </AppText>
-          <Button label="Yeniden okut" onPress={rescan} />
+          <Button label="Tekrar okut" onPress={rescan} />
         </>
       );
       break;
@@ -222,7 +262,7 @@ function Scanner({ onFound }: { onFound: (match: ScannedMatch) => void }): JSX.E
           <AppText tone="critical" accessibilityRole="alert">
             {state.message}
           </AppText>
-          <Button label="Yeniden okut" onPress={rescan} />
+          <Button label="Tekrar okut" onPress={rescan} />
         </>
       );
       break;

@@ -40,6 +40,12 @@ const ICONS = [
   'clipboard-list',
   'trash-2',
   'package-open',
+  // Stok ve Tara (#138)
+  'search',
+  'scan-barcode',
+  'flashlight',
+  'flashlight-off',
+  'circle-alert',
 ];
 
 /** Ekrandaki boyut (pt). Sekme çubuğu maketi 22 px ikon kullanıyor; daha küçük gösterim 3x dosyadan küçültülür. */

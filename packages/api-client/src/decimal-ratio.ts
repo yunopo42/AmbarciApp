@@ -38,6 +38,30 @@ export function decimalPercent(part: string, whole: string): number | null {
   return percent > 100n ? 100 : Number(percent);
 }
 
+function fromScaledInteger(value: bigint, scale: number): string {
+  if (scale === 0) {
+    return value.toString();
+  }
+  const digits = value.toString().padStart(scale + 1, '0');
+  return `${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
+}
+
+/**
+ * Ana birimdeki miktarın bir birime (koli) bölünüşü: kaç tam birim ve artan ana birim miktarı. "600.000" ve
+ * "20.000000" → 30 birim, artan 0; "34.000" ve "20.000000" → 1 birim, artan "14.000000" (Tara ekranındaki
+ * "1 koli 14 adet", #138). Bölme BigInt ile yapılır, float yok. Katsayı sıfır ya da eksiyse, miktar eksiyse ya da
+ * değerler ondalık metin değilse null.
+ */
+export function splitIntoUnit(quantity: string, factor: string): { units: string; remainder: string } | null {
+  const scale = Math.max(fractionLength(quantity), fractionLength(factor));
+  const amount = toScaledInteger(quantity, scale);
+  const divisor = toScaledInteger(factor, scale);
+  if (amount === null || divisor === null || divisor <= 0n || amount < 0n) {
+    return null;
+  }
+  return { units: (amount / divisor).toString(), remainder: fromScaledInteger(amount % divisor, scale) };
+}
+
 /** Değer sıfır mı: "0", "0.000", "-0.0". Stok kısıtı eksiye izin vermediği için "stokta yok" demektir. */
 export function isZeroDecimal(value: string): boolean {
   return ZERO.test(value);

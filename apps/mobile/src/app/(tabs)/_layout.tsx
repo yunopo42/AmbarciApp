@@ -9,9 +9,9 @@ import type { IconName } from '@/components/icon';
 import { colors, fonts, typography } from '@/theme';
 
 // Alt sekme çubuğu (#134, docs/tasarim.md "Sekme çubuğu (mobil)"). (tabs) bir rota grubu: adresler değişmez
-// ("/", "/stock", "/account"); bildirimden ve bağlantılardan açılış eskisi gibi çalışır. Ürün, irsaliye ve hesap silme
-// ekranları kök yığında kalır, sekmelerin üstüne açılır. Yalnızca ekranı olan sekmeler gösterilir: Tara (9. adım) ve
-// İşlemler (10. adım) ekranları yazılınca eklenir.
+// ("/", "/stock", "/scan", "/account"); bildirimden ve bağlantılardan açılış eskisi gibi çalışır. Ürün, irsaliye ve
+// hesap silme ekranları kök yığında kalır, sekmelerin üstüne açılır. Yalnızca ekranı olan sekmeler gösterilir: Tara
+// #138'de eklendi, İşlemler (10. adım) ekranı yazılınca eklenir. Tara'nın başlığı kendi koyu kamera ekranında.
 
 const TAB_BAR_HEIGHT = 68;
 
@@ -38,6 +38,7 @@ export default function TabsLayout(): JSX.Element {
     >
       <Tabs.Screen name="index" options={tabOptions('Asistan', 'message-square')} />
       <Tabs.Screen name="stock" options={tabOptions('Stok', 'package')} />
+      <Tabs.Screen name="scan" options={{ ...tabOptions('Tara', 'scan-barcode'), headerShown: false }} />
       <Tabs.Screen name="account" options={tabOptions('Hesap', 'user')} />
     </Tabs>
   );

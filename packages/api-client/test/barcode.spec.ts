@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { appendToDraft, barcodeDraftText, findBarcodeMatch, normalizeScannedBarcode } from '../src/index.js';
+import { appendToDraft, barcodeDraftText, findBarcodeMatch, normalizeScannedBarcode, scanActionDraftText } from '../src/index.js';
 import type { BarcodeProduct } from '../src/index.js';
 
 // Barkod okutma (#108): okutulan kodun biçimi, arama sonuçlarından tam eşleşmenin seçilmesi ve sohbet kutusuna
@@ -64,5 +64,11 @@ describe('sohbet kutusuna yazılan metin', () => {
 
   it('sınır aşılacaksa taslak değişmez', () => {
     expect(appendToDraft('x'.repeat(90), 'Otomatik sigorta C16', 100)).toBeNull();
+  });
+
+  it("Tara'da seçilen işlem ürünün önüne yazılır (#138)", () => {
+    expect(scanActionDraftText('IN', { product: FUSE, unit: 'koli' })).toBe('Giriş: Otomatik sigorta C16 (koli)');
+    expect(scanActionDraftText('OUT', { product: FUSE, unit: null })).toBe('Çıkış: Otomatik sigorta C16');
+    expect(scanActionDraftText('COUNT', { product: FUSE, unit: null })).toBe('Sayım: Otomatik sigorta C16');
   });
 });
