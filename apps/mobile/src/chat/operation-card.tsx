@@ -1,4 +1,4 @@
-import { cardActionFailure, confirmKeyFor, describeApiError, operationCardView, randomUuid } from '@ambarci/api-client';
+import { approvalDeadline, cardActionFailure, confirmKeyFor, describeApiError, operationCardView, randomUuid } from '@ambarci/api-client';
 import type { CardConfirmKey, CardLine, CardStockChange, CardTone } from '@ambarci/api-client';
 import type { OperationType } from '@ambarci/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,14 +10,15 @@ import { useApi } from '@/api/api-provider';
 import { AppText } from '@/components/app-text';
 import type { TextTone } from '@/components/app-text';
 import { Icon } from '@/components/icon';
-import type { IconName } from '@/components/icon';
+import { OPERATION_ICONS } from '@/components/operation-icons';
 import { Button, Card, TextButton } from '@/components/ui';
 import { colors, radius, spacing } from '@/theme';
 
 // Sohbetteki işlem kartı (#76, yenileme maketi #136; docs/tasarim.md "İşlem kartı (sohbet)"). Asistan öneriyi
 // hazırlar; kart işlemin güncel hâlini önizleme ucundan okur ve "Onayla" doğrudan onay ucuna gider: onay asistandan
 // geçmez (mimari değişmez 2). Ne gösterileceği ve hangi düğmenin açık olduğu web kartıyla ortak
-// (packages/api-client/src/operation-card.ts).
+// (packages/api-client/src/operation-card.ts). İrsaliye (#104) ve İşlemler (#140) ekranları da aynı kartı kullanır: onay
+// kodu mobilde tek yerdedir.
 
 const PREVIEW_PATH = '/v1/operations/{operationId}/preview';
 
@@ -26,17 +27,6 @@ const BADGE: Record<CardTone, { background: string; border: string; text: TextTo
   pending: { background: colors.pendingSoft, border: colors.pendingBorder, text: 'pending' },
   applied: { background: colors.appliedSoft, border: colors.appliedBorder, text: 'applied' },
   muted: { background: colors.divider, border: colors.border, text: 'muted' },
-};
-
-/** İşlem türünün ikonu; webdeki operation-icons.ts ile aynı lucide ikonları. İkon süs, tür adı başlıkta yazılı. */
-const TYPE_ICONS: Record<OperationType, IconName> = {
-  STOCK_IN: 'arrow-down-to-line',
-  STOCK_OUT: 'arrow-up-from-line',
-  TRANSFER: 'arrow-left-right',
-  COUNT: 'clipboard-list',
-  WASTE: 'trash-2',
-  OPENING: 'package-open',
-  REVERSAL: 'undo-2',
 };
 
 /** "Düzenle"ye basılan öneri: sohbet ekranı mesaj kutusunun üstünde neyin düzenlendiğini gösterir. */
@@ -54,13 +44,23 @@ export function OperationCard({
   version,
   onEdit,
   editHint = 'Mesaj kutusunun üstünde neyi değiştireceğin sorulur',
+  meta,
+  onActed,
 }: {
   operationId: string;
   /** Akışta ya da geçmişte bildirilen sürüm; öneri sohbette düzenlenince artar ve kart yeniden okunur. */
   version?: number;
-  onEdit: (target: EditTarget) => void;
+  /** Verilmezse "Düzenle" yok, yerinde "İptal et" durur: İşlemler ekranında düzeltmenin yazılacağı sohbet yok. */
+  onEdit?: (target: EditTarget) => void;
   /** "Düzenle"nin erişilebilirlik ipucu: sohbette düzeltme sohbete yazılır, irsaliyede incelemeye dönülür (#104). */
   editHint?: string;
+  /** İşlemler listesinde (#140): "Sen · Sohbet · 12 dk önce". Verilince önerinin kalan onay süresi de yazılır. */
+  meta?: string;
+  /**
+   * İşlemin durumu değişti ya da değiştiği öğrenildi (listeler yenilenmeden hemen önce çağrılır): onay bekleyenler
+   * listesi kartı yerinde tutar. "Geri al" ise açılan ters kaydın kimliğiyle, öteki işlerde null ile.
+   */
+  onActed?: (reversalId: string | null) => void;
 }): JSX.Element {
   const { $api } = useApi();
   const queryClient = useQueryClient();
@@ -103,21 +103,26 @@ export function OperationCard({
       queryClient.invalidateQueries({ queryKey: ['get', PREVIEW_PATH] }),
       // Stok listesi, ürün detayı ve hareketler bir sonraki açılışta sunucudan yeniden okunur.
       queryClient.invalidateQueries({ queryKey: ['get', '/v1/warehouses/{warehouseId}/stock'] }),
+      queryClient.invalidateQueries({ queryKey: ['get', '/v1/stock/critical'] }),
       queryClient.invalidateQueries({ queryKey: ['get', '/v1/products/{productId}/stock'] }),
       queryClient.invalidateQueries({ queryKey: ['get', '/v1/products/{productId}/movements'] }),
+      // İşlemler ekranının listeleri ve sekmedeki bekleyen sayısı.
       queryClient.invalidateQueries({ queryKey: ['get', '/v1/operations'] }),
     ]);
   }
 
-  async function act(run: () => Promise<unknown>): Promise<void> {
+  /** `run`: "Geri al"da açılan ters kaydın kimliğini, öteki işlerde null döner. */
+  async function act(run: () => Promise<string | null>): Promise<void> {
     setActionError(null);
     try {
-      await run();
+      const reversalId = await run();
+      onActed?.(reversalId);
       await refresh();
     } catch (reason) {
       const failure = cardActionFailure(describeApiError(reason));
       setActionError(failure.message);
       if (failure.refresh) {
+        onActed?.(null);
         await refresh();
       }
     }
@@ -148,16 +153,27 @@ export function OperationCard({
   // Bütün kalemler aynı depodaysa depo kartta bir kez yazılır; değilse her kalemin altında.
   const warehouses = new Set(view.lines.map((line) => line.warehouse));
   const sharedWarehouse = warehouses.size === 1 ? (view.lines[0]?.warehouse ?? null) : null;
+  const deadline = meta === undefined ? null : approvalDeadline(view.expiresAt, now).label;
+  const cancelOperation = (): void =>
+    void act(async () => {
+      await cancel.mutateAsync({ params: { path: { operationId } } });
+      return null;
+    });
 
   const card = (
     <Card style={styles.card} accessibilityLabel={`${view.title}, ${view.status.label}`}>
       <View style={styles.header}>
         <View style={styles.typeIcon}>
-          <Icon name={TYPE_ICONS[preview.type]} size={18} color={colors.primary} />
+          <Icon name={OPERATION_ICONS[preview.type]} size={18} color={colors.primary} />
         </View>
-        <AppText variant="bodyLgBold" style={styles.flex}>
-          {view.title}
-        </AppText>
+        <View style={styles.flex}>
+          <AppText variant="bodyLgBold">{view.title}</AppText>
+          {meta ? (
+            <AppText variant="labelMd" tone="muted">
+              {meta}
+            </AppText>
+          ) : null}
+        </View>
         <View style={[styles.badge, { backgroundColor: badge.background, borderColor: badge.border }]}>
           <AppText variant="labelSm" tone={badge.text}>
             {view.status.label.toLocaleUpperCase('tr-TR')}
@@ -179,10 +195,31 @@ export function OperationCard({
         </View>
       ) : null}
 
-      {/* Maketteki sıra: solda "Düzenle", sağda iki kat genişlikte "Onayla". Stok yetmezse "Onayla" yok. */}
-      {view.canEdit || view.canConfirm ? (
+      {deadline ? (
+        <View style={styles.deadline}>
+          <Icon name="clock" size={16} color={colors.pending} />
+          <AppText variant="labelMd" tone="pending" tabular>
+            {`Onay için ${deadline}`}
+          </AppText>
+        </View>
+      ) : null}
+
+      {/* Maketteki sıra: solda "Düzenle" (İşlemler'de "İptal et"), sağda iki kat genişlikte "Onayla". Stok yetmezse
+          "Onayla" yok. */}
+      {view.canConfirm || (onEdit ? view.canEdit : view.canCancel) ? (
         <View style={styles.actionRow}>
-          {view.canEdit ? (
+          {view.canCancel && !onEdit ? (
+            <View style={styles.flex}>
+              <Button
+                label={cancel.isPending ? 'İptal ediliyor…' : 'İptal et'}
+                variant="secondary"
+                disabled={busy}
+                accessibilityHint="İşlemi iptal eder; stok değişmez"
+                onPress={cancelOperation}
+              />
+            </View>
+          ) : null}
+          {view.canEdit && onEdit ? (
             <View style={styles.flex}>
               <Button
                 label="Düzenle"
@@ -204,12 +241,13 @@ export function OperationCard({
                 onPress={() => {
                   confirmKey.current = confirmKeyFor(confirmKey.current, preview.version, randomUuid);
                   const key = confirmKey.current.key;
-                  void act(() =>
-                    confirm.mutateAsync({
+                  void act(async () => {
+                    await confirm.mutateAsync({
                       params: { path: { operationId }, header: { 'Idempotency-Key': key } },
                       body: { version: preview.version },
-                    }),
-                  );
+                    });
+                    return null;
+                  });
                 }}
               />
             </View>
@@ -217,13 +255,13 @@ export function OperationCard({
         </View>
       ) : null}
       {/* Makette yok; öneriyi sohbete yazmadan bırakmanın yolu olduğu için kartta kalır (docs/tasarim.md). */}
-      {view.canCancel ? (
+      {view.canCancel && onEdit ? (
         <TextButton
           label={cancel.isPending ? 'İptal ediliyor…' : 'Öneriyi iptal et'}
           tone="critical"
           disabled={busy}
           accessibilityHint="Öneriyi iptal eder; stok değişmez"
-          onPress={() => void act(() => cancel.mutateAsync({ params: { path: { operationId } } }))}
+          onPress={cancelOperation}
         />
       ) : null}
 
@@ -241,7 +279,7 @@ export function OperationCard({
               icon="undo-2"
               disabled={busy}
               accessibilityHint="Onay bekleyen bir ters kayıt açar; stok, ters kaydı onaylayınca eski hâline döner"
-              onPress={() => void act(() => reverse.mutateAsync({ params: { path: { operationId } } }))}
+              onPress={() => void act(async () => (await reverse.mutateAsync({ params: { path: { operationId } } })).id)}
             />
           ) : null}
         </View>
@@ -366,6 +404,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  deadline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   badge: {
     borderWidth: 1,

@@ -10,9 +10,11 @@ import building2 from '../../assets/icons/building-2.png';
 import camera from '../../assets/icons/camera.png';
 import check from '../../assets/icons/check.png';
 import chevronDown from '../../assets/icons/chevron-down.png';
+import chevronRight from '../../assets/icons/chevron-right.png';
 import circleAlert from '../../assets/icons/circle-alert.png';
 import circleCheck from '../../assets/icons/circle-check.png';
 import clipboardList from '../../assets/icons/clipboard-list.png';
+import clock from '../../assets/icons/clock.png';
 import flashlightOff from '../../assets/icons/flashlight-off.png';
 import flashlight from '../../assets/icons/flashlight.png';
 import history from '../../assets/icons/history.png';
@@ -41,9 +43,11 @@ const SOURCES = {
   camera,
   check,
   'chevron-down': chevronDown,
+  'chevron-right': chevronRight,
   'circle-alert': circleAlert,
   'circle-check': circleCheck,
   'clipboard-list': clipboardList,
+  clock,
   flashlight,
   'flashlight-off': flashlightOff,
   history,

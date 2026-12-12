@@ -112,6 +112,7 @@ function DocumentFlow(): JSX.Element {
     setError(null);
     try {
       await cancel.mutateAsync({ params: { path: { operationId: current.operationId } } });
+      await queryClient.invalidateQueries({ queryKey: ['get', '/v1/operations'] });
       setStep({ kind: 'review', image: current.image, result: current.result });
     } catch (reason) {
       setError(describeApiError(reason).message);

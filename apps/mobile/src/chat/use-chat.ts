@@ -83,7 +83,13 @@ export function useChat(conversationId: string | null, onConversationCreated: (i
           client,
           id,
           { clientMessageId, text },
-          (event) => patch((current) => applyChatEvent(current, event)),
+          (event) => {
+            patch((current) => applyChatEvent(current, event));
+            if (event.type === 'operation_card') {
+              // Yeni ya da düzenlenen öneri: İşlemler listesi ve sekmedeki bekleyen sayısı (#140).
+              void queryClient.invalidateQueries({ queryKey: ['get', '/v1/operations'] });
+            }
+          },
           controller.signal,
         );
 
