@@ -190,6 +190,7 @@ Kod: `operations.service.ts` (`preview`), `inventory/stock-preview.ts` ve `stock
 | `/stock` | Onay bekleyen işlemlerin kısa listesi (varsa; özete ve onay kuyruğuna bağlantıyla) ve depo bazında stok: depo seçimi, arama, sayfalama; miktar, kritik eşik, "Kritik"/"Yeterli" rozeti, ortalama maliyet |
 | `/products/{id}` | Ürün formunun altında hareket geçmişi (depo süzgeci, sayfalama) |
 | Mobil: stok listesi ve ürün detayı | Depo çipleri, arama, "KRİTİK"/"YETERLİ" rozeti, kaydırdıkça sonraki sayfa; ürün detayında depolara göre stok, birimler, alternatif adlar, son 10 hareket (#38) |
+| Mobil: İşlemler sekmesi (#140) | "Onay bekleyen": sohbetteki işlem kartının aynısı, açan kişi, kaynak, zaman ve kalan onay süresiyle; "Onayla" ve "İptal et". "Geçmiş": onaylanan, geri alınan, iptal edilen ve süresi dolan işlemler, kaydırdıkça sonraki sayfa; satır işlemin kartını açar, "Geri al" oradadır. Sekmede bekleyen sayısı rozetle görünür |
 
 - **Çift tıklama:** Özet sayfası açılınca bir `Idempotency-Key` (UUID) üretilir ve o sayfadaki bütün onay denemeleri aynı anahtarla gider. Düğme istek sürerken kapalıdır; yine de ikinci istek giderse API işlemi uygulanmış ve anahtarı aynı bulur, ilk cevabı döner. Stok bir kez değişir.
 - **Depo yetkisi:** Çalışanın yetkili olduğu depolar üyelik bilgisinde gelir (`GET /v1/organizations` → `warehouseIds`). Formdaki ve stok listesindeki depo seçenekleri buna göre süzülür; asıl kontrol API'de.

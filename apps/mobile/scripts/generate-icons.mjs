@@ -46,6 +46,9 @@ const ICONS = [
   'flashlight',
   'flashlight-off',
   'circle-alert',
+  // İşlemler (#140)
+  'clock',
+  'chevron-right',
 ];
 
 /** Ekrandaki boyut (pt). Sekme çubuğu maketi 22 px ikon kullanıyor; daha küçük gösterim 3x dosyadan küçültülür. */

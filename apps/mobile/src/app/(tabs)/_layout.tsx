@@ -1,3 +1,4 @@
+import { pendingBadge } from '@ambarci/api-client';
 import { Tabs } from 'expo-router';
 import type { JSX } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -6,17 +7,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
+import { usePendingCount } from '@/operations/use-pending-operations';
 import { colors, fonts, typography } from '@/theme';
 
 // Alt sekme çubuğu (#134, docs/tasarim.md "Sekme çubuğu (mobil)"). (tabs) bir rota grubu: adresler değişmez
-// ("/", "/stock", "/scan", "/account"); bildirimden ve bağlantılardan açılış eskisi gibi çalışır. Ürün, irsaliye ve
-// hesap silme ekranları kök yığında kalır, sekmelerin üstüne açılır. Yalnızca ekranı olan sekmeler gösterilir: Tara
-// #138'de eklendi, İşlemler (10. adım) ekranı yazılınca eklenir. Tara'nın başlığı kendi koyu kamera ekranında.
+// ("/", "/stock", "/scan", "/operations", "/account"); bildirimden ve bağlantılardan açılış eskisi gibi çalışır. Ürün,
+// tek işlem, irsaliye ve hesap silme ekranları kök yığında kalır, sekmelerin üstüne açılır. Tara'nın başlığı kendi koyu
+// kamera ekranında. İşlemler'in (#140) üst sekmeleri başlığın hemen altında durur; aradaki gölge kapatılır.
 
 const TAB_BAR_HEIGHT = 68;
 
 export default function TabsLayout(): JSX.Element {
   const insets = useSafeAreaInsets();
+  const pendingCount = usePendingCount();
   return (
     <Tabs
       screenOptions={{
@@ -39,6 +42,10 @@ export default function TabsLayout(): JSX.Element {
       <Tabs.Screen name="index" options={tabOptions('Asistan', 'message-square')} />
       <Tabs.Screen name="stock" options={tabOptions('Stok', 'package')} />
       <Tabs.Screen name="scan" options={{ ...tabOptions('Tara', 'scan-barcode'), headerShown: false }} />
+      <Tabs.Screen
+        name="operations"
+        options={{ ...tabOptions('İşlemler', 'clipboard-list', pendingCount), headerShadowVisible: false }}
+      />
       <Tabs.Screen name="account" options={tabOptions('Hesap', 'user')} />
     </Tabs>
   );
@@ -46,17 +53,22 @@ export default function TabsLayout(): JSX.Element {
 
 /**
  * Sekmenin ikonu ve yazısı. Sayfa başlığı ekranın kendisinde değişebilir (ör. Asistan'da şirket adı); sekme yazısı
- * ayrı verildiği için değişmez.
+ * ayrı verildiği için değişmez. `pending`: onay bekleyen işlem sayısı; ikonun sağ üstünde kırmızı rozet.
  */
-function tabOptions(label: string, icon: IconName): {
+function tabOptions(
+  label: string,
+  icon: IconName,
+  pending = 0,
+): {
   title: string;
   tabBarLabel: (props: { focused: boolean; color: ColorValue }) => JSX.Element;
   tabBarIcon: (props: { focused: boolean; color: ColorValue }) => JSX.Element;
   tabBarAccessibilityLabel: string;
 } {
+  const badge = pendingBadge(pending);
   return {
     title: label,
-    tabBarAccessibilityLabel: label,
+    tabBarAccessibilityLabel: badge ? `${label}, ${pending} onay bekleyen işlem` : label,
     tabBarLabel: ({ focused, color }) => (
       <Text style={[styles.label, { color, fontFamily: focused ? fonts.bold : fonts.semiBold }]}>{label}</Text>
     ),
@@ -64,6 +76,11 @@ function tabOptions(label: string, icon: IconName): {
     tabBarIcon: ({ focused, color }) => (
       <View style={[styles.pill, focused && styles.pillActive]}>
         <Icon name={icon} color={color} />
+        {badge ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badge}</Text>
+          </View>
+        ) : null}
       </View>
     ),
   };
@@ -84,5 +101,23 @@ const styles = StyleSheet.create({
   },
   pillActive: {
     backgroundColor: colors.primarySoft,
+  },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: 8,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.criticalFill,
+  },
+  badgeText: {
+    fontFamily: fonts.bold,
+    fontSize: typography.labelSm.fontSize,
+    lineHeight: typography.labelSm.lineHeight,
+    color: colors.onPrimary,
   },
 });

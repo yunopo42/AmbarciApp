@@ -28,6 +28,8 @@ export type {
   BulkConfirmTone,
 } from './bulk-confirm.js';
 export { cardActionFailure, confirmKeyFor, operationCardView } from './operation-card.js';
+export { operationSummaryView, pendingBadge, pendingRows, withActed } from './operation-summary.js';
+export type { ActedOperation, OperationSummary, OperationSummaryView } from './operation-summary.js';
 export {
   hasProblems,
   initialReview,

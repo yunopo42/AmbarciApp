@@ -8,6 +8,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Tex
 import { useApi } from '@/api/api-provider';
 import { useWarehouses } from '@/api/use-warehouses';
 import { AppText } from '@/components/app-text';
+import { FilterChip } from '@/components/filter-chip';
 import { Icon } from '@/components/icon';
 import { OptionSheet } from '@/components/option-sheet';
 import { OrganizationGate } from '@/components/organization-gate';
@@ -204,8 +205,8 @@ function StockList({ warehouseId }: { warehouseId: string }): JSX.Element {
     <View style={styles.header}>
       <SearchField value={search} onChangeText={setSearch} onScan={() => router.navigate('/scan')} />
       <View style={styles.filters} accessibilityRole="radiogroup" accessibilityLabel="Stok filtresi">
-        <FilterChip label="Tümü" count={allCount} selected={filter === 'all'} onPress={() => setFilter('all')} />
-        <FilterChip label="Kritik" count={criticalCount} selected={filter === 'critical'} onPress={() => setFilter('critical')} />
+        <FilterChip label="Tümü" count={allCount} countNoun="ürün" selected={filter === 'all'} onPress={() => setFilter('all')} />
+        <FilterChip label="Kritik" count={criticalCount} countNoun="ürün" selected={filter === 'critical'} onPress={() => setFilter('critical')} />
       </View>
     </View>
   );
@@ -307,39 +308,6 @@ function SearchField({
         <Icon name="scan-barcode" size={20} color={colors.primary} />
       </Pressable>
     </View>
-  );
-}
-
-/** Süzgeç çipi: 40 px görünür, dokunma alanı 48 (Asistan'daki öneri çipleri gibi); seçiliyken primary dolgu. */
-function FilterChip({
-  label,
-  count,
-  selected,
-  onPress,
-}: {
-  label: string;
-  count: number | null;
-  selected: boolean;
-  onPress: () => void;
-}): JSX.Element {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      accessibilityLabel={count === null ? label : `${label}, ${count} ürün`}
-      hitSlop={4}
-      onPress={onPress}
-      style={({ pressed }) => [styles.chip, selected ? styles.chipSelected : pressed ? styles.pressed : null]}
-    >
-      <AppText variant="labelLg" tone={selected ? 'onPrimary' : 'text'}>
-        {label}
-      </AppText>
-      {count === null ? null : (
-        <AppText variant="labelLg" tone={selected ? 'onPrimary' : 'muted'} tabular>
-          {count}
-        </AppText>
-      )}
-    </Pressable>
   );
 }
 
@@ -451,21 +419,6 @@ const styles = StyleSheet.create({
   filters: {
     flexDirection: 'row',
     gap: spacing.sm,
-  },
-  chip: {
-    minHeight: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.card,
-  },
-  chipSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
   },
   row: {
     minHeight: 68,
