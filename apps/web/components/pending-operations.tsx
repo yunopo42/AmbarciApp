@@ -53,7 +53,7 @@ export function PendingOperations(): JSX.Element | null {
                 {ACTION_SOURCE_LABELS[operation.source]} · {formatDateTime(operation.createdAt)}
               </span>
               <span className="ml-auto flex items-center gap-1 text-label-md text-primary-action">
-                Özeti aç
+                Ayrıntıyı aç
                 <ChevronRight aria-hidden className="size-4" />
               </span>
             </Link>

@@ -2,26 +2,22 @@
 
 import type { ApiFailure } from '@ambarci/api-client';
 import type { ConfirmOperationResult, OperationPreview, OperationPreviewLine, OperationStatus, StockEffect } from '@ambarci/shared';
-import { Plus, RefreshCw, Undo2 } from 'lucide-react';
+import { RefreshCw, Undo2 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import type { JSX, ReactNode } from 'react';
 
-import { OrganizationGate } from '@/components/organization-gate';
-import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useOperationActions } from '@/components/use-operation-actions';
 import type { OperationActions } from '@/components/use-operation-actions';
 import { formatDecimal } from '@/lib/format';
 import { formatDateTime, MOVEMENT_TYPE_LABELS, OPERATION_STATUS_LABELS, OPERATION_TYPE_LABELS } from '@/lib/labels';
 
-// İşlemin özeti ve onayı. Bu dosyadaki parçaları iki ekran paylaşır: işlem özeti sayfası (/operations/{id}) ve onay
-// kuyruğunun ayrıntı paneli (approval-queue.tsx). İkisi de aynı kancayı (useOperationActions) kullanır; stok yalnızca
-// "Onayla" ile, onay uç noktasında değişir (mimari değişmez 2).
+// İşlemin özeti ve onayı. Bu dosyadaki parçaları iki ekran paylaşır: işlem ayrıntısı sayfası (/operations/{id},
+// operation-detail.tsx) ve onay kuyruğunun ayrıntı paneli (approval-queue.tsx). İkisi de aynı kancayı
+// (useOperationActions) kullanır; stok yalnızca "Onayla" ile, onay uç noktasında değişir (mimari değişmez 2).
 
 /** Yetersiz stok hatasının (409 INSUFFICIENT_STOCK) kalem ayrıntısı; miktarlar ana birimde. */
 export interface Shortage {
@@ -65,84 +61,30 @@ export function OperationStatusBadge({ status }: { status: OperationStatus }): J
   return <Badge variant={STATUS_BADGE[status] ?? 'muted'}>{OPERATION_STATUS_LABELS[status]}</Badge>;
 }
 
-export function OperationReview({ operationId }: { operationId: string }): JSX.Element {
-  return <OrganizationGate>{() => <ReviewBody operationId={operationId} />}</OrganizationGate>;
+/** Başlıktaki kısa ad: ilk kalemin ürünü, birden çok kalem varsa "ve N kalem daha". */
+export function operationSubject(preview: OperationPreview): string {
+  const [first, ...rest] = preview.lines;
+  if (!first) {
+    return OPERATION_TYPE_LABELS[preview.type];
+  }
+  return rest.length > 0 ? `${first.productName} ve ${rest.length} kalem daha` : first.productName;
 }
 
-function ReviewBody({ operationId }: { operationId: string }): JSX.Element {
-  // Bu ekrandaki bütün onay denemeleri aynı anahtarı taşır: çift tıklamada ya da ağ hatasından sonra tekrar denendiğinde
-  // API işlemi uygulanmış ve anahtarı aynı bulur, ilk cevabı döner; stok ikinci kez değişmez.
-  const actions = useOperationActions(operationId);
-  const router = useRouter();
+/** Kalemlerin depoları; transferde "çıkış → hedef". Aynı depo bir kez yazılır. */
+export function warehouseRoutes(preview: OperationPreview): string[] {
+  const routes = new Set(
+    preview.lines.map((line) => (line.targetWarehouse ? `${line.warehouse.name} → ${line.targetWarehouse.name}` : line.warehouse.name)),
+  );
+  return [...routes];
+}
 
-  if (actions.loading) {
-    return (
-      <p aria-live="polite" className="text-text-muted">
-        İşlem yükleniyor…
-      </p>
-    );
-  }
-  if (!actions.preview) {
-    return <Alert>{actions.loadError ?? 'İşlem okunamadı.'}</Alert>;
-  }
-
-  const preview: OperationPreview = actions.preview;
-  const pending = preview.status === 'PENDING_CONFIRMATION';
-
+/** İşlemin tek bilgisi (Depo, Cari, Not…): üstte soluk etiket, altında değer. `dl` içinde kullanılır. */
+export function DetailField({ label, children }: { label: string; children: ReactNode }): JSX.Element {
   return (
-    <>
-      <PageHeader
-        title={`${OPERATION_TYPE_LABELS[preview.type]} işlemi`}
-        description={`Oluşturulma: ${formatDateTime(preview.createdAt)}`}
-        actions={<OperationStatusBadge status={preview.status} />}
-      />
-
-      <OperationStatusNotes preview={preview} result={actions.result} />
-      {actions.failure ? <Alert>{actions.failure.message}</Alert> : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Kalemler</CardTitle>
-          {pending ? (
-            <CardDescription>
-              Stoğun önceki ve sonraki hâli şu anki stoktan sunucuda hesaplandı. Onay anında stok yeniden okunur.
-            </CardDescription>
-          ) : null}
-        </CardHeader>
-        {preview.partyName || preview.note ? (
-          <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_1fr]">
-            {preview.partyName ? (
-              <>
-                <dt className="text-text-muted">Cari</dt>
-                <dd className="text-body-md-medium">{preview.partyName}</dd>
-              </>
-            ) : null}
-            {preview.note ? (
-              <>
-                <dt className="text-text-muted">Not</dt>
-                <dd>{preview.note}</dd>
-              </>
-            ) : null}
-          </dl>
-        ) : null}
-        <OperationLinesTable preview={preview} shortages={shortagesOf(actions.failure)} />
-      </Card>
-
-      {pending ? <PendingActions preview={preview} actions={actions} /> : null}
-      {/* Geri al (#78): onay bekleyen ters kaydın özetine geçilir; stok orada, ters kaydın onayıyla değişir. */}
-      <ReversalAction preview={preview} actions={actions} onReversal={(reversalId) => router.push(`/operations/${reversalId}`)} />
-      {actions.result ? <AppliedMovements result={actions.result} preview={preview} /> : null}
-
-      <div className="flex flex-wrap gap-3">
-        <Link href="/operations/new" className={buttonVariants({ variant: 'secondary' })}>
-          <Plus aria-hidden />
-          Yeni stok işlemi
-        </Link>
-        <Link href="/stock" className={buttonVariants({ variant: 'ghost' })}>
-          Stok listesine dön
-        </Link>
-      </div>
-    </>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-label-md font-normal text-text-muted">{label}</dt>
+      <dd className="text-body-md-medium break-words text-text">{children}</dd>
+    </div>
   );
 }
 

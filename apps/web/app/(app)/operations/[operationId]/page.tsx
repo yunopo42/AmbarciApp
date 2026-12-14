@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { JSX } from 'react';
 
-import { OperationReview } from '@/components/operation-review';
+import { OperationDetail } from '@/components/operation-detail';
 
 export const metadata: Metadata = {
   title: 'Stok işlemi · Ambarcı',
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 
 export default async function OperationPage(props: PageProps<'/operations/[operationId]'>): Promise<JSX.Element> {
   const { operationId } = await props.params;
-  return <OperationReview operationId={operationId} />;
+  return <OperationDetail operationId={operationId} />;
 }

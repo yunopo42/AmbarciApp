@@ -34,6 +34,7 @@ import {
   ConfirmOperationResultDto,
   CreateOperationDto,
   OperationDto,
+  OperationHistoryDto,
   OperationListDto,
   OPERATION_TYPES,
   OperationPreviewDto,
@@ -119,6 +120,21 @@ export class OperationsController {
     @Param('operationId', ParseUUIDPipe) operationId: string,
   ): Promise<OperationPreviewDto> {
     return this.operations.preview(organization.id, actorOf(user, organization), operationId);
+  }
+
+  @Get(':operationId/history')
+  @OrganizationScoped()
+  @ApiOperation({
+    summary: 'İşlemin geçmişi: kim açtı, düzenledi, onayladı, iptal etti ya da geri aldı (denetim kaydından) ve onayla yazılan hareketler',
+  })
+  @ApiOkResponse({ type: OperationHistoryDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  history(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrganization() organization: OrganizationContext,
+    @Param('operationId', ParseUUIDPipe) operationId: string,
+  ): Promise<OperationHistoryDto> {
+    return this.operations.history(organization.id, actorOf(user, organization), operationId);
   }
 
   @Post(':operationId/confirm')
