@@ -15,6 +15,7 @@ import type {
   ProductWarehouseStockRow,
   StockChange,
   StockLevelRow,
+  StockSelection,
   StockSummaryRow,
 } from './stock-ledger.repository.js';
 import { reversalEffectsOf, stockEffectsOf } from './stock-preview.js';
@@ -133,6 +134,16 @@ export class InventoryService {
     warehouseIds: string[] | null,
   ): Promise<ProductTotalRow[]> {
     return this.ledger.productTotals(this.db, organizationId, products, warehouseIds);
+  }
+
+  /** Verilen ürünlerden stok süzgecine uyanların istenen sıradaki bir sayfası (ürün ve depo stoğu listeleri, #143). */
+  selectByStock(
+    organizationId: string,
+    products: { productId: string; minStock: string | null }[],
+    warehouseIds: string[] | null,
+    selection: StockSelection,
+  ): Promise<{ productIds: string[]; total: number }> {
+    return this.ledger.selectByStock(this.db, organizationId, products, warehouseIds, selection);
   }
 
   productHasMovements(organizationId: string, productId: string): Promise<boolean> {

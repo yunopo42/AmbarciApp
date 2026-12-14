@@ -103,6 +103,13 @@ export class ProductListItemDto extends ProductDto implements ProductListItem {
       'Eşik tanımlı aktif ürün ve en az bir aktif depoda eşiğin altında (kritik stok listesiyle aynı kural)',
   })
   belowMinimum!: boolean;
+
+  @ApiProperty({
+    type: [String],
+    example: ['Servis Aracı 1'],
+    description: 'Eşiğin altındaki aktif depoların adları; kritik değilse boş. Çalışan yalnızca yetkili olduğu depoları görür',
+  })
+  criticalWarehouses!: string[];
 }
 
 export class ProductListWithStockDto implements ProductListWithStock {

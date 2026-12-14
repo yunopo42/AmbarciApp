@@ -1,12 +1,14 @@
 'use client';
 
 import { recordStatusFilterSchema } from '@ambarci/shared';
-import type { ProductListItem, RecordStatusFilter } from '@ambarci/shared';
+import { stockFilterSchema } from '@ambarci/shared';
+import type { ProductListItem, ProductSort, RecordStatusFilter, SortDirection, StockFilter } from '@ambarci/shared';
 import { keepPreviousData } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
 import type { PaginationState } from '@tanstack/react-table';
-import { ChevronRight, Package, Pencil, Plus, SearchX, Upload } from 'lucide-react';
+import { Check, ChevronRight, Package, Pencil, Plus, SearchX, Upload } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 
@@ -15,6 +17,7 @@ import { EmptyState } from '@/components/empty-state';
 import { OrganizationGate } from '@/components/organization-gate';
 import { useOrganizations } from '@/components/organization-provider';
 import { PageHeader } from '@/components/page-header';
+import { StockFilterControl } from '@/components/stock-filter-control';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -30,7 +33,7 @@ import { RECORD_STATUS_LABELS } from '@/lib/labels';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { cn } from '@/lib/utils';
 
-// Ürünler (#132, yenileme): arama, durum süzgeci ve sayfalama sunucuda. Satırda görünen depolardaki stok toplamı ve
+// Ürünler (#132, yenileme): arama, durum ve stok süzgeci, sıralama (#143) ve sayfalama sunucuda. Satırda görünen depolardaki stok toplamı ve
 // kritik işareti (#124'teki stockTotal ve belowMinimum; toplam ve eşik karşılaştırması SQL'de, miktar sayıya
 // çevrilmez). Satıra tıklanınca sağdan ürün paneli açılır: depolara göre stok, birimler ve barkodlar, alternatif adlar
 // ve eşik. Ekleme, içe aktarma ve düzenleme yalnızca yöneticiye görünür; asıl yetki API'de.
@@ -75,11 +78,12 @@ function productColumns(stockHeader: string, open: (product: ProductListItem) =>
           ) : null}
         </button>
       ),
+      meta: { sortKey: 'name' },
     }),
     column.accessor('sku', {
       header: 'SKU',
       cell: (info) => <span className="whitespace-nowrap text-text-muted tabular-nums">{info.getValue()}</span>,
-      meta: { className: 'hidden @xl:table-cell' },
+      meta: { className: 'hidden @xl:table-cell', sortKey: 'sku' },
     }),
     column.display({
       id: 'units',
@@ -104,22 +108,24 @@ function productColumns(stockHeader: string, open: (product: ProductListItem) =>
     column.accessor('stockTotal', {
       header: stockHeader,
       // Kritik kuralı depo başınadır (bir depoda eşiğin altı); toplam eşiğin üstünde olabilir. Bu yüzden toplam
-      // kırmızı yazılmaz, anlamı rozet taşır. Hangi deponun kritik olduğu ürün panelinde.
+      // kırmızı yazılmaz; rozetin altında hangi depoda eşiğin altına inildiği yazar.
       cell: ({ row }) => (
-        // Dar sayfa alanında rozet miktarın altına iner; tablo 390 px'te yatay kaymaz.
-        <span className="inline-flex flex-col-reverse items-end gap-1 whitespace-nowrap @xl:flex-row @xl:items-center @xl:gap-2">
-          {row.original.belowMinimum ? (
-            <Badge variant="critical" title="En az bir depoda stok kritik eşiğin altında">
-              Kritik
-              <span className="sr-only">: en az bir depoda stok eşiğin altında</span>
-            </Badge>
-          ) : null}
-          <span className="text-body-md-medium text-text tabular-nums">
-            {formatDecimal(row.original.stockTotal)} {row.original.baseUnit}
+        <span className="inline-flex flex-col items-end gap-1">
+          {/* Dar sayfa alanında rozet miktarın altına iner; tablo 390 px'te yatay kaymaz. */}
+          <span className="inline-flex flex-col-reverse items-end gap-1 whitespace-nowrap @xl:flex-row @xl:items-center @xl:gap-2">
+            {row.original.belowMinimum ? <Badge variant="critical">Kritik</Badge> : null}
+            <span className="text-body-md-medium text-text tabular-nums">
+              {formatDecimal(row.original.stockTotal)} {row.original.baseUnit}
+            </span>
           </span>
+          {row.original.belowMinimum ? (
+            <span className="max-w-36 text-label-md font-normal text-balance text-text-muted @xl:max-w-56">
+              Eşik altı: {warehouseSummary(row.original.criticalWarehouses)}
+            </span>
+          ) : null}
         </span>
       ),
-      meta: { className: 'text-right' },
+      meta: { className: 'text-right', sortKey: 'stock' },
     }),
     column.accessor('minStock', {
       header: 'Kritik eşik',
@@ -140,6 +146,11 @@ function productColumns(stockHeader: string, open: (product: ProductListItem) =>
       meta: { className: 'hidden w-0 pl-0 @xl:table-cell' },
     }),
   ]);
+}
+
+/** "Merkez Depo, Servis Aracı 1"; ikiden fazla depoda "Merkez Depo ve 2 depo daha" (hepsi ürün panelinde). */
+function warehouseSummary(names: string[]): string {
+  return names.length > 2 ? `${names[0]} ve ${names.length - 1} depo daha` : names.join(', ');
 }
 
 export function ProductList(): JSX.Element {
@@ -174,6 +185,10 @@ function ProductTable({ canEdit }: { canEdit: boolean }): JSX.Element {
   const { $api } = useApi();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<RecordStatusFilter>('active');
+  // Stok süzgeci adreste durur: gösterge paneli listeyi süzülmüş açar, yenilemede ve ürün sayfasından geri dönünce
+  // süzgeç korunur. Bilinmeyen değer yok sayılır.
+  const stock = stockFilterSchema.catch('all').parse(useSearchParams().get('stock'));
+  const [order, setOrder] = useState<{ sort: ProductSort; direction: SortDirection }>({ sort: 'name', direction: 'asc' });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
   // Paneldeki ürün: tıklandığı andaki satır. Liste bu arada yeniden okunsa da panel kapanmaz.
   const [selected, setSelected] = useState<ProductListItem | null>(null);
@@ -187,6 +202,8 @@ function ProductTable({ canEdit }: { canEdit: boolean }): JSX.Element {
         query: {
           search: debouncedSearch || undefined,
           status,
+          stock,
+          ...order,
           page: pagination.pageIndex + 1,
           pageSize: pagination.pageSize,
         },
@@ -195,6 +212,9 @@ function ProductTable({ canEdit }: { canEdit: boolean }): JSX.Element {
     // Yeni sayfa ya da arama sonucu gelene kadar önceki sonuç ekranda kalır; tablo boşalıp dolmaz.
     { placeholderData: keepPreviousData },
   );
+
+  const criticalCount = useProductCount('critical', debouncedSearch, status);
+  const outCount = useProductCount('out', debouncedSearch, status);
 
   // Çalışan yalnızca yetkili olduğu depoları görür; toplam da o depoların toplamıdır (API'de).
   const stockHeader = canEdit ? 'Stok, tüm depolar' : 'Stok, yetkili depolar';
@@ -217,7 +237,7 @@ function ProductTable({ canEdit }: { canEdit: boolean }): JSX.Element {
   } else if (query.data.total === 0 && !query.isPlaceholderData) {
     content = (
       <Card className="py-6">
-        <ProductEmptyState search={debouncedSearch} status={status} canEdit={canEdit} />
+        <ProductEmptyState search={debouncedSearch} status={status} stock={stock} canEdit={canEdit} />
       </Card>
     );
   } else {
@@ -230,6 +250,13 @@ function ProductTable({ canEdit }: { canEdit: boolean }): JSX.Element {
           getRowId={(product) => product.id}
           emptyMessage="Bu sayfada ürün yok."
           pagination={{ state: pagination, onChange: setPagination, rowCount: query.data.total }}
+          sorting={{
+            ...order,
+            onChange: (sort, direction) => {
+              setOrder({ sort, direction });
+              resetPage();
+            },
+          }}
           isFetching={query.isPlaceholderData}
           onRowClick={setSelected}
         />
@@ -255,16 +282,28 @@ function ProductTable({ canEdit }: { canEdit: boolean }): JSX.Element {
             }}
           />
         </div>
-        <SegmentedControl
-          name="product-status"
-          legend="Durum"
-          value={status}
-          options={STATUS_OPTIONS}
-          onChange={(next) => {
-            setStatus(next);
-            resetPage();
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <StockFilterControl
+            name="product-stock"
+            value={stock}
+            criticalCount={criticalCount}
+            outCount={outCount}
+            onChange={(next) => {
+              window.history.replaceState(null, '', next === 'all' ? '/products' : `/products?stock=${next}`);
+              resetPage();
+            }}
+          />
+          <SegmentedControl
+            name="product-status"
+            legend="Durum"
+            value={status}
+            options={STATUS_OPTIONS}
+            onChange={(next) => {
+              setStatus(next);
+              resetPage();
+            }}
+          />
+        </div>
       </div>
 
       {content}
@@ -283,13 +322,27 @@ function ProductTable({ canEdit }: { canEdit: boolean }): JSX.Element {
   );
 }
 
+/** Süzgeç seçeneğinin yanındaki sayı: aynı arama ve durumla, o stok durumundaki ürün sayısı (listenin `total` alanı). */
+function useProductCount(stock: StockFilter, search: string, status: RecordStatusFilter): number | null {
+  const { $api } = useApi();
+  const query = $api.useQuery(
+    'get',
+    '/v1/products',
+    { params: { query: { search: search || undefined, status, stock, pageSize: 1 } } },
+    { placeholderData: keepPreviousData },
+  );
+  return query.data?.total ?? null;
+}
+
 function ProductEmptyState({
   search,
   status,
+  stock,
   canEdit,
 }: {
   search: string;
   status: RecordStatusFilter;
+  stock: StockFilter;
   canEdit: boolean;
 }): JSX.Element {
   const newProduct = canEdit ? (
@@ -298,6 +351,27 @@ function ProductEmptyState({
       Yeni ürün ekle
     </Link>
   ) : undefined;
+  if (stock !== 'all') {
+    const critical = stock === 'critical';
+    return search ? (
+      <EmptyState
+        icon={SearchX}
+        title={`“${search}” aramasında ${critical ? 'kritik stokta' : 'stokta olmayan'} ürün yok`}
+        text="Aramayı değiştir ya da stok süzgecinde “Tüm stok”u seç."
+      />
+    ) : (
+      <EmptyState
+        tone="success"
+        icon={Check}
+        title={critical ? 'Kritik stokta ürün yok' : 'Stokta olmayan ürün yok'}
+        text={
+          critical
+            ? 'Bir depoda kritik eşiğin altına düşen ürün olunca burada listelenir.'
+            : 'Görünen bütün depolarda stoğu sıfır olan ürün olunca burada listelenir.'
+        }
+      />
+    );
+  }
   if (search) {
     return (
       <EmptyState

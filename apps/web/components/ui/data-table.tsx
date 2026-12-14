@@ -2,8 +2,9 @@
 
 import { rowPaginationFeature, tableFeatures, useTable } from '@tanstack/react-table';
 import type { ColumnDef, OnChangeFn, PaginationState, RowData } from '@tanstack/react-table';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { JSX } from 'react';
+import type { ProductSort, SortDirection } from '@ambarci/shared';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from 'lucide-react';
+import type { JSX, ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -12,6 +13,8 @@ import { cn } from '@/lib/utils';
 /** Kolon başına ek bilgi: başlık ve hücreye birlikte verilen sınıf (ör. sağa yaslama, dar kolon). */
 interface DataTableColumnMeta {
   className?: string;
+  /** Kolon başlığına basınca istenecek sıra. Tablo satırları kendisi sıralamaz; sıra API sorgusuna gider. */
+  sortKey?: ProductSort;
 }
 
 /**
@@ -32,6 +35,16 @@ export interface ServerPagination {
 }
 
 /**
+ * Sunucu tarafı sıralama: yalnızca görünen sayfa değil, süzgece uyan bütün kayıtlar sıralanır. Durum çağıran
+ * bileşende tutulur.
+ */
+export interface ServerSorting {
+  sort: ProductSort;
+  direction: SortDirection;
+  onChange: (sort: ProductSort, direction: SortDirection) => void;
+}
+
+/**
  * shadcn/ui'ın "data table" kalıbı: TanStack Table satır ve kolon modelini üretir, işaretleme ve stil bizde.
  * `pagination` verilmezse bütün satırlar tek sayfada gösterilir (ör. depolar).
  */
@@ -42,6 +55,7 @@ export function DataTable<TData extends RowData>({
   getRowId,
   emptyMessage,
   pagination,
+  sorting,
   isFetching = false,
   onRowClick,
 }: {
@@ -52,6 +66,8 @@ export function DataTable<TData extends RowData>({
   getRowId: (row: TData) => string;
   emptyMessage: string;
   pagination?: ServerPagination;
+  /** Verilirse `sortKey`li kolonların başlığı sıralama düğmesi olur. */
+  sorting?: ServerSorting;
   /** Yeni sayfa yüklenirken önceki sayfa soluk gösterilir. */
   isFetching?: boolean;
   /**
@@ -77,11 +93,28 @@ export function DataTable<TData extends RowData>({
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id} className="h-auto border-0">
-              {group.headers.map((header) => (
-                <TableHead key={header.id} className={header.column.columnDef.meta?.className}>
-                  {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                </TableHead>
-              ))}
+              {group.headers.map((header) => {
+                const meta = header.column.columnDef.meta;
+                const label = header.isPlaceholder ? null : <table.FlexRender header={header} />;
+                const sortKey = sorting ? meta?.sortKey : undefined;
+                return (
+                  <TableHead
+                    key={header.id}
+                    className={meta?.className}
+                    aria-sort={
+                      sorting && sortKey === sorting.sort ? (sorting.direction === 'asc' ? 'ascending' : 'descending') : undefined
+                    }
+                  >
+                    {sorting && sortKey ? (
+                      <SortButton sorting={sorting} sortKey={sortKey}>
+                        {label}
+                      </SortButton>
+                    ) : (
+                      label
+                    )}
+                  </TableHead>
+                );
+              })}
             </TableRow>
           ))}
         </TableHeader>
@@ -128,6 +161,33 @@ export function DataTable<TData extends RowData>({
         </nav>
       ) : null}
     </div>
+  );
+}
+
+/** Sıralama başlığı: ilk basışta artan, aynı başlığa yeniden basınca ters yön. Yönü ekran okuyucuya `aria-sort` söyler. */
+function SortButton({
+  sorting,
+  sortKey,
+  children,
+}: {
+  sorting: ServerSorting;
+  sortKey: ProductSort;
+  children: ReactNode;
+}): JSX.Element {
+  const active = sorting.sort === sortKey;
+  const Icon = !active ? ChevronsUpDown : sorting.direction === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <button
+      type="button"
+      onClick={() => sorting.onChange(sortKey, active && sorting.direction === 'asc' ? 'desc' : 'asc')}
+      className={cn(
+        '-my-1.5 inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-sm uppercase hover:text-text focus-visible:outline-2 focus-visible:outline-primary-action',
+        active && 'text-text',
+      )}
+    >
+      {children}
+      <Icon aria-hidden className={cn('size-3.5 shrink-0', !active && 'opacity-60')} />
+    </button>
   );
 }
 

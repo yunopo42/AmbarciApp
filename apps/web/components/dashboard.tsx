@@ -44,6 +44,8 @@ const RECENT_MOVEMENTS = 10;
 const PENDING_SHOWN = 5;
 const CRITICAL_FETCHED = 20;
 const CRITICAL_SHOWN = 6;
+/** Ürünler listesi, "Kritik" süzgeciyle açık (#143). */
+const CRITICAL_PRODUCTS_HREF = '/products?stock=critical';
 
 const todayFormat = new Intl.DateTimeFormat('tr-TR', {
   weekday: 'long',
@@ -149,7 +151,7 @@ function DashboardBody({ isAdmin }: { isAdmin: boolean }): JSX.Element {
           value={critical.data ? String(critical.data.total) : null}
           error={critical.isError ? errorMessage(critical.error) : null}
           note={criticalNote(critical.data?.items ?? null, critical.data?.total ?? 0)}
-          href="/stock"
+          href={CRITICAL_PRODUCTS_HREF}
         />
         <KpiCard
           label="Bugünkü hareket"
@@ -491,7 +493,7 @@ function CriticalStockPanel({
         </ul>
         {total > shown.length ? (
           <p className="text-body-md text-text-muted">
-            Toplam {total} kayıttan {shown.length} tanesi. Depoyu seçip Stok durumu sayfasında hepsine bakabilirsin.
+            Toplam {total} kayıttan {shown.length} tanesi. Hepsi Ürünler sayfasında, “Kritik” süzgecinde.
           </p>
         ) : null}
       </>
@@ -499,7 +501,7 @@ function CriticalStockPanel({
   }
 
   return (
-    <Panel id="dashboard-critical" title="Kritik stok" link={{ href: '/stock', label: 'Stok durumu' }}>
+    <Panel id="dashboard-critical" title="Kritik stok" link={{ href: CRITICAL_PRODUCTS_HREF, label: 'Kritik ürünler' }}>
       {content}
     </Panel>
   );

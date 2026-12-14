@@ -708,6 +708,13 @@ export interface components {
             stockTotal: string;
             /** @description Eşik tanımlı aktif ürün ve en az bir aktif depoda eşiğin altında (kritik stok listesiyle aynı kural) */
             belowMinimum: boolean;
+            /**
+             * @description Eşiğin altındaki aktif depoların adları; kritik değilse boş. Çalışan yalnızca yetkili olduğu depoları görür
+             * @example [
+             *       "Servis Aracı 1"
+             *     ]
+             */
+            criticalWarehouses: string[];
         };
         ProductListWithStockDto: {
             items: components["schemas"]["ProductListItemDto"][];
@@ -2061,6 +2068,12 @@ export interface operations {
                 /** @description En fazla 100 */
                 pageSize?: number;
                 page?: number;
+                /** @description Varsayılan asc */
+                direction?: "asc" | "desc";
+                /** @description Varsayılan name */
+                sort?: "name" | "sku" | "stock";
+                /** @description critical: kritik eşiğin altında; out: stok sıfır */
+                stock?: "all" | "critical" | "out";
                 status?: "active" | "inactive" | "all";
                 search?: unknown;
             };
@@ -2853,6 +2866,12 @@ export interface operations {
                 /** @description En fazla 100 */
                 pageSize?: number;
                 page?: number;
+                /** @description Varsayılan asc */
+                direction?: "asc" | "desc";
+                /** @description Varsayılan name */
+                sort?: "name" | "sku" | "stock";
+                /** @description critical: kritik eşiğin altında; out: stok sıfır */
+                stock?: "all" | "critical" | "out";
                 /** @description Ad, SKU, barkod ya da alternatif ad */
                 search?: string;
             };

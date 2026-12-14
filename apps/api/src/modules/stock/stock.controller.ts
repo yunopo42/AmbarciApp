@@ -35,6 +35,14 @@ export class StockController {
     summary: 'Depodaki stok: aktif ürünler ve miktarları; çalışan yalnızca yetkili olduğu depoyu görür',
   })
   @ApiQuery({ name: 'search', required: false, type: String, description: 'Ad, SKU, barkod ya da alternatif ad' })
+  @ApiQuery({
+    name: 'stock',
+    required: false,
+    enum: ['all', 'critical', 'out'],
+    description: 'critical: kritik eşiğin altında; out: stok sıfır',
+  })
+  @ApiQuery({ name: 'sort', required: false, enum: ['name', 'sku', 'stock'], description: 'Varsayılan name' })
+  @ApiQuery({ name: 'direction', required: false, enum: ['asc', 'desc'], description: 'Varsayılan asc' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'pageSize', required: false, type: Number, description: 'En fazla 100' })
   @ApiOkResponse({ type: WarehouseStockDto })

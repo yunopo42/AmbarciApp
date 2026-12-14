@@ -26,6 +26,8 @@ export async function refreshOperationQueries(queryClient: QueryClient): Promise
     // Stok listesi, hareket geçmişi ve onay bekleyen işlemler bir sonraki açılışta sunucudan yeniden okunur.
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/operations'] }),
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/warehouses/{warehouseId}/stock'] }),
+    // Ürün listesindeki stok toplamı, kritik işareti ve süzgeç sayıları.
+    queryClient.invalidateQueries({ queryKey: ['get', '/v1/products'] }),
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/products/{productId}/movements'] }),
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/products/{productId}/stock'] }),
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/stock/critical'] }),

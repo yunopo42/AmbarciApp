@@ -104,10 +104,32 @@ export const pageQuery = {
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 };
 
-/** GET /v1/products: ad, SKU, barkod ya da alternatif adda arama. */
+/**
+ * Stok durumuna göre süzgeç (#143). "critical": stok satırı olan aktif bir depoda kritik eşiğin altında (kritik stok
+ * listesiyle aynı kural). "out": görünen depolarda toplam stok sıfır; depoya hiç girmemiş ürün de buna girer.
+ */
+export const stockFilterSchema = z.enum(['all', 'critical', 'out']);
+export type StockFilter = z.infer<typeof stockFilterSchema>;
+
+/** Ürün ve stok listelerinin sırası (#143): ad, SKU ya da stok miktarı. Eşit miktarlar ada göre sıralanır. */
+export const productSortSchema = z.enum(['name', 'sku', 'stock']);
+export type ProductSort = z.infer<typeof productSortSchema>;
+
+export const sortDirectionSchema = z.enum(['asc', 'desc']);
+export type SortDirection = z.infer<typeof sortDirectionSchema>;
+
+/** Stoğa göre süzme ve sıralama parametreleri; ürün listesi ve depo stoğu ortak kullanır. */
+export const stockOrderQuery = {
+  stock: stockFilterSchema.default('all'),
+  sort: productSortSchema.default('name'),
+  direction: sortDirectionSchema.default('asc'),
+};
+
+/** GET /v1/products: ad, SKU, barkod ya da alternatif adda arama; stok durumuna göre süzme ve sıralama. */
 export const productListQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   status: recordStatusFilterSchema.default('active'),
+  ...stockOrderQuery,
   ...pageQuery,
 });
 export type ProductListQuery = z.infer<typeof productListQuerySchema>;
@@ -132,6 +154,8 @@ export const productListItemSchema = productSchema.extend({
    * olan depo sayılır.
    */
   belowMinimum: z.boolean(),
+  /** Eşiğin altındaki aktif depoların adları, ada göre (#143). Kritik değilse boş; çalışan yalnızca kendi depolarını görür. */
+  criticalWarehouses: z.array(z.string()),
 });
 export type ProductListItem = z.infer<typeof productListItemSchema>;
 

@@ -49,7 +49,7 @@ const movementColumns: DataTableColumns<ProductMovement> = column.columns([
   }),
   column.accessor('unitCost', {
     header: 'Birim maliyet',
-    cell: (info) => <span className="whitespace-nowrap">{formatDecimal(info.getValue())} TL</span>,
+    cell: (info) => <span className="whitespace-nowrap">{formatDecimal(info.getValue())} ₺</span>,
     meta: { className: 'text-right tabular-nums' },
   }),
   column.display({
