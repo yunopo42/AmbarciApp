@@ -1,6 +1,6 @@
-# Ambarcı — 8 haftalık plan
+# Ambarcı — 9 haftalık plan
 
-Kaynak: `docs/raporlar/hafta-01-arastirma-ve-oneri.md`, bölüm 8 (kapılar) ve bölüm 9 (görevler). Dönem: 5 Ekim – 13 Aralık 2026.
+Kaynak: `docs/raporlar/hafta-01-arastirma-ve-oneri.md`, bölüm 8 (kapılar) ve bölüm 9 (görevler). Dönem: 5 Ekim – 20 Aralık 2026.
 
 **Plan değişikliği (17 Ekim 2026):** 1. hafta işleri 17 Ekim'e uzadı; yetişmeyen 1. hafta maddeleri 2. haftanın başına devredildi. 2. haftanın kapısı 22 Ekim'e alındı, 3. hafta 23–25 Ekim'e sıkıştırıldı. 4. haftanın kapısı ve sonraki haftalar değişmedi.
 
@@ -30,7 +30,14 @@ Kaynak: `docs/raporlar/hafta-01-arastirma-ve-oneri.md`, bölüm 8 (kapılar) ve 
 - **Bitiş:** Tasarım 9 Aralık akşamı donar. 8. haftadaki form ile asistan süre deneyi son arayüzle yapılır. Yetişmeyen ekran eski tasarımıyla kalır.
 - **8. hafta:** "yeni özellik yok" kuralı değişmez.
 
-Her hafta bir GitHub milestone'u, her görev bir issue olarak açılır. Dört kapı vardır: 2., 4., 5. ve 8. hafta. Kapı geçilmeden sonraki faza geçilmez; geçilemezse kapsam daraltılır. Öncelik sırası: sohbet → öneri → onay → stok akışı, sonra irsaliye, sonra ses ve barkod. Son haftada yeni özellik eklenmez.
+**Plan değişikliği (14 Aralık 2026):** Arayüz ve kullanıcı deneyimi ayrı bir hafta oldu, plan bir hafta uzadı (#142).
+- **8. hafta, 10–16 Aralık:** arayüz. 7 Aralık'ta kararlaştırılan on adım 12 Aralık'ta tamamlandı. Kalan günlerde stok ve ürün listelerine süzme ve sıralama gelir, maketin kalan ekranları yapılır. Arayüz 16 Aralık'ta danışmana teslim edilir ve o gün donar.
+- **9. hafta, 17–20 Aralık:** test, rapor, demo. Önceki planın 8. haftası, maddeleriyle birlikte buraya taşındı. Final demo 13 Aralık'tan 20 Aralık'a alındı.
+- **Neden:** Yenileme başlı başına bir haftalık iş oldu ve son haftanın ölçüm ve rapor günlerini aldı. Kullanımda iki eksik görüldü: web'de kritik stoktaki ürünler süzülemiyordu, web ve mobilde listeler yalnızca ada göre sıralıydı.
+- **Öne alınan iş:** bilgisayara bağlı olmadan açılan Android APK'sı 8. haftada alınır; danışmana gösterim telefonda onunla yapılır.
+- **Değişmeyen:** stok yazan kod ve veritabanı şeması. Süzme ve sıralama yalnızca okuma uçlarına eklenir.
+
+Her hafta bir GitHub milestone'u, her görev bir issue olarak açılır. Dört kapı vardır: 2., 4., 5. ve 9. hafta. Kapı geçilmeden sonraki faza geçilmez; geçilemezse kapsam daraltılır. Öncelik sırası: sohbet → öneri → onay → stok akışı, sonra irsaliye, sonra ses ve barkod. Son haftada yeni özellik eklenmez.
 
 | Hafta | Tarih | Odak | Kapı |
 | --- | --- | --- | --- |
@@ -41,7 +48,8 @@ Her hafta bir GitHub milestone'u, her görev bir issue olarak açılır. Dört k
 | 5 | 9–20 Kasım | Öneri ve onay | Onay stoğu tam bir kez değiştirir (20 Kasım) |
 | 6 | 21–22 Kasım | Ölçüm ve onay kuyruğu | — |
 | 7 | 30 Kasım – 9 Aralık | Belge, ses, barkod; bildirim | — |
-| 8 | 10–13 Aralık | Test, rapor, demo | Final demo ve ölçülmüş sonuçlar (13 Aralık) |
+| 8 | 10–16 Aralık | Arayüz ve kullanıcı deneyimi | — |
+| 9 | 17–20 Aralık | Test, rapor, demo | Final demo ve ölçülmüş sonuçlar (20 Aralık) |
 
 ## Hafta 1 — Araştırma ve iskelet (5–11 Ekim)
 
@@ -144,19 +152,36 @@ Bir hafta kaydırıldı (Plan değişikliği, 30 Kasım); 9 Aralık'a uzatıldı
 - [x] Barkod okutma (#108). e-irsaliye XML okuma yol haritasına alındı
 - [ ] Pilot kullanıcı denemesi (#110) — proje sonrasına ertelendi (Plan değişikliği, 7 Aralık)
 - [x] Cihazda ses tanıma ve sohbete bağlama — 4. haftada yapıldı (#58: sohbet ekranındaki "Konuş" düğmesi)
-- Tesseract + Haiku ile kıyas deneyi 8. haftaya alındı (#112)
+- Tesseract + Haiku ile kıyas deneyi 8. haftaya alındı (#112); 14 Aralık'ta 9. haftaya geçti
 
 Planda olmayan, eklenen iş: asistanın günlük sınırının token yerine maliyete göre sayılması (#109; 5. hafta kapı denemesinde çalışan hesabı 16 mesajda sınıra takılmıştı). Tamamlandı.
 
 Not: Hafta sonunda (9 Aralık) kapsam dondurulur; bu bir kapı değildir.
 
-## Hafta 8 — Test, rapor, demo (10–13 Aralık)
+## Hafta 8 — Arayüz ve kullanıcı deneyimi (10–16 Aralık)
 
-**Kapı:** Final demo ve ölçülmüş sonuçlar (13 Aralık)
+**Kapı:** —
+
+Yenileme 7 Aralık'ta başladı (Plan değişikliği, 7 Aralık akşam). Arayüz 16 Aralık'ta danışmana teslim edilir.
+
+- [x] Tasarım değerleri (#122) ve okuma uçları (#124)
+- [x] Web: kenar menüsü (#126), gösterge paneli (#128), onay kuyruğu (#130), ürünler (#132)
+- [x] Mobil: sekme çubuğu (#134), asistan (#136), stok ve tarama (#138), işlemler (#140)
+- [ ] Stok ve ürün listelerinde süzme (tümü, kritik, stokta yok) ve sıralama: web (#143), sonra mobil
+- [ ] Web: işlem ayrıntısı, ekip ve davet, kayıt ve şirket kurulumu
+- [ ] Mobil: hesap ekranı
+- [ ] Bilgisayara bağlı olmadan açılan Android APK'sı (`preview` profili; 9. haftadan öne alındı)
+- [ ] Birleşik `main` üzerinde tam veritabanı testi ve gösterim provası
+
+Yetişmeyen ekran eski tasarımıyla kullanılmaya devam eder.
+
+## Hafta 9 — Test, rapor, demo (17–20 Aralık)
+
+**Kapı:** Final demo ve ölçülmüş sonuçlar (20 Aralık)
 
 - [ ] Final değerlendirme ve işlem süresi deneyi (form vs. asistan)
 - [ ] Belge okuma kıyası: Sonnet 5.5, Haiku 5.5 ve Tesseract + Haiku, 15–20 belge (#112; 7. haftadan, planda 30–50 belgeydi). Yeni özellik değil, ölçüm
 - [ ] Hata düzeltme; yeni özellik yok
-- [ ] Android dahili test yayını veya APK; web canlı adres
+- [ ] Son sürümle Android APK'sı ve web canlı adres
 - [ ] Kurulum, mimari ve kullanım dokümantasyonu
 - [ ] Bitirme raporu, sunum ve yedek demo videosu

@@ -1,6 +1,6 @@
 # Ambarcı
 
-Ambarcı, saha çalışanlarının mobil uygulamadaki yapay zekâ asistanıyla yazarak veya konuşarak stok işlemi yapacağı, yöneticilerin ise web panelinden yöneteceği çok şirketli bir stok takip sistemidir. Asistan işlemi yalnızca önerecek; stok, kullanıcı öneriyi onayladığında değişecek. Proje bir bitirme projesidir (Senior Design Project) ve [8 haftalık plana](docs/plan.md) göre geliştirilmektedir.
+Ambarcı, saha çalışanlarının mobil uygulamadaki yapay zekâ asistanıyla yazarak veya konuşarak stok işlemi yapacağı, yöneticilerin ise web panelinden yöneteceği çok şirketli bir stok takip sistemidir. Asistan işlemi yalnızca önerecek; stok, kullanıcı öneriyi onayladığında değişecek. Proje bir bitirme projesidir (Senior Design Project) ve [9 haftalık plana](docs/plan.md) göre geliştirilmektedir.
 
 **Durum:** Geliştirme aşamasında. Monorepo iskeleti, CI, web ve API yayını, mobil development build, veritabanı ve şirketler arası izolasyon, kimlik doğrulama, stok işlemlerinin API'si (onay transaction'ı) ve web'de ürün, depo, cari yönetimi ile stok işlem fişleri (özet ve onay), depo bazında stok ve hareket geçmişi hazırdır. Ürünler Excel/CSV ile içe aktarılabiliyor; mobilde stok listesi ve ürün detayı da var. Asistan 4. haftada gelecek.
 
@@ -55,7 +55,7 @@ packages/
   api-client/      OpenAPI'den üretilen tipli istemci (pnpm gen:api; ADR-005)
 eval/              Deneme ve değerlendirme sonuçları
 docs/
-  plan.md          8 haftalık plan
+  plan.md          9 haftalık plan
   raporlar/        Haftalık raporlar
   kararlar/        Mimari karar kayıtları (ADR)
   tasarim.md       Ekran tasarımları ve tasarım değerleri (renk, yazı, boşluk)
