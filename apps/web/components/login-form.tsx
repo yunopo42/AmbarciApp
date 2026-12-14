@@ -1,21 +1,22 @@
 'use client';
 
 import { describeSignInError } from '@ambarci/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { FormEvent, JSX } from 'react';
 
-import { PrivacyLink } from '@/components/privacy-link';
+import { AuthCard } from '@/components/auth-shell';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export function LoginForm({ next }: { next: string }): JSX.Element {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -34,16 +35,15 @@ export function LoginForm({ next }: { next: string }): JSX.Element {
       setPending(false);
       return;
     }
+    // Aynı sekmede önce başka bir hesap açıksa onun şirket listesi ve rolü önbellekte kalmasın.
+    queryClient.clear();
     // Sunucu bileşenleri yeni oturum çerezleriyle yeniden çizilsin.
     router.replace(next);
     router.refresh();
   }
 
   return (
-    <Card className="w-full max-w-sm p-6">
-      <CardHeader>
-        <CardTitle>Giriş yap</CardTitle>
-      </CardHeader>
+    <AuthCard title="Giriş yap" description="Yönetim paneline e-postan ve şifrenle gir.">
       <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
         <Field id="email" label="E-posta">
           <Input id="email" name="email" type="email" autoComplete="email" required />
@@ -56,13 +56,12 @@ export function LoginForm({ next }: { next: string }): JSX.Element {
           {pending ? 'Giriş yapılıyor…' : 'Giriş yap'}
         </Button>
       </form>
-      <p className="text-text-muted">
+      <p className="text-body-md text-text-muted">
         Hesabın yok mu?{' '}
         <Link href="/register" className="text-body-md-medium text-primary-action underline">
-          Hesap oluştur
+          Hesap aç
         </Link>
       </p>
-      <PrivacyLink />
-    </Card>
+    </AuthCard>
   );
 }

@@ -43,10 +43,10 @@ export function OrganizationGate({
     return (
       <p>
         Önce{' '}
-        <Link href="/" className="text-primary-action underline">
-          ana sayfadan
-        </Link>{' '}
-        bir şirket kur ya da bir şirkete katıl.
+        <Link href="/onboarding" className="text-primary-action underline">
+          bir şirket kur ya da davet koduyla katıl
+        </Link>
+        .
       </p>
     );
   }

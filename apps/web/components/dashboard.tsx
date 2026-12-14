@@ -3,20 +3,19 @@
 import { decimalPercent, isZeroDecimal } from '@ambarci/api-client';
 import type { CriticalStockItem, MovementType, OperationSummary, RecentMovement } from '@ambarci/shared';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Check, ChevronRight, MessageSquareText, Plus } from 'lucide-react';
+import { Building2, Check, ChevronRight, MessageSquareText, Plus } from 'lucide-react';
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 
 import { useApi } from '@/components/api-provider';
 import { CHAT_PANEL_ID } from '@/components/chat/chat-panel';
 import { useChatPanelOpen } from '@/components/chat/use-chat-panel-open';
-import { CreateOrganizationForm } from '@/components/create-organization-form';
 import { EmptyState } from '@/components/empty-state';
-import { JoinOrganizationForm } from '@/components/join-organization-form';
 import { OPERATION_ICONS } from '@/components/operation-icons';
 import { OrganizationGate } from '@/components/organization-gate';
 import { useOrganizations } from '@/components/organization-provider';
 import { PageHeader } from '@/components/page-header';
+import { SetupChecklist } from '@/components/setup-checklist';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -37,8 +36,8 @@ import { cn } from '@/lib/utils';
 
 // Gösterge paneli (#87, yenileme maketi #128): dört gösterge kartı (onay bekleyen, kritik stok, bugünkü hareket, stok
 // değeri), onay bekleyen işlemler, son hareketler, kritik stok ve bugünkü asistan kullanımı. Hepsi yalnızca okur;
-// çalışan yalnızca yetkili olduğu depoları görür (API). Maketteki "Kurulumu tamamla" kartı kayıt ve kurulum adımında
-// gelecek. Maketteki satır içi "Onayla" alınmadı: onay, kalemleri ve stok değişimini gösteren işlem özetinde verilir.
+// çalışan yalnızca yetkili olduğu depoları görür (API). Yeni şirketin yöneticisi üstte "Kurulumu tamamla" kartını görür
+// (#152). Maketteki satır içi "Onayla" alınmadı: onay, kalemleri ve stok değişimini gösteren işlem özetinde verilir.
 
 const RECENT_MOVEMENTS = 10;
 const PENDING_SHOWN = 5;
@@ -68,11 +67,19 @@ export function Dashboard(): JSX.Element {
   if (status === 'ready' && !active) {
     return (
       <>
-        <PageHeader title="Hoş geldin" description="Başlamak için şirketini kur ya da yöneticinden aldığın davet koduyla katıl." />
-        <div className="grid gap-4 md:grid-cols-2">
-          <CreateOrganizationForm />
-          <JoinOrganizationForm />
-        </div>
+        <PageHeader title="Hoş geldin" />
+        <Card>
+          <EmptyState
+            icon={Building2}
+            title="Henüz bir şirketin yok"
+            text="Başlamak için şirketini kur ya da yöneticinden aldığın davet koduyla katıl."
+            action={
+              <Link href="/onboarding" className={buttonVariants()}>
+                Şirket kurulumuna geç
+              </Link>
+            }
+          />
+        </Card>
       </>
     );
   }
@@ -107,16 +114,8 @@ export function Dashboard(): JSX.Element {
       <OrganizationGate>
         {(organization) => (
           <>
+            {organization.role === 'ADMIN' ? <SetupChecklist organizationId={organization.id} /> : null}
             <DashboardBody isAdmin={organization.role === 'ADMIN'} />
-            <details className="rounded-lg border border-border bg-card p-4 shadow-1">
-              <summary className="cursor-pointer text-body-md-medium text-primary">
-                Başka bir şirkete katıl ya da yeni şirket kur
-              </summary>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <JoinOrganizationForm />
-                <CreateOrganizationForm />
-              </div>
-            </details>
           </>
         )}
       </OrganizationGate>

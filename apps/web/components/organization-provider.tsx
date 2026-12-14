@@ -14,8 +14,8 @@ interface OrganizationState {
   /** Aktif şirket; API'ye X-Organization-Id başlığıyla gider ve orada üyelikle doğrulanır. */
   active: OrganizationMembership | null;
   selectOrganization: (organizationId: string) => void;
-  /** Şirket listesini yeniden yükler; verilirse o şirketi aktif yapar (şirket kurma, davetle katılma sonrası). */
-  reload: (preferredId?: string) => Promise<void>;
+  /** Şirket listesini yeniden yükler (bağlantı hatasından sonra). */
+  reload: () => Promise<void>;
 }
 
 const OrganizationContext = createContext<OrganizationState | null>(null);
@@ -31,7 +31,8 @@ function readStoredId(): string | null {
   }
 }
 
-function storeId(organizationId: string): void {
+/** Sonraki açılışta aktif olacak şirketi hatırlar; kurulum sayfası (/onboarding) yeni şirketi böyle seçtirir. */
+export function rememberOrganization(organizationId: string): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, organizationId);
   } catch {
@@ -58,19 +59,13 @@ export function OrganizationProvider({ children }: { children: ReactNode }): JSX
 
   useEffect(() => {
     if (active) {
-      storeId(active.id);
+      rememberOrganization(active.id);
     }
   }, [active]);
 
-  const reload = useCallback(
-    async (preferredId?: string): Promise<void> => {
-      if (preferredId) {
-        setSelectedId(preferredId);
-      }
-      await refetch();
-    },
-    [refetch],
-  );
+  const reload = useCallback(async (): Promise<void> => {
+    await refetch();
+  }, [refetch]);
 
   const value = useMemo<OrganizationState>(
     () => ({

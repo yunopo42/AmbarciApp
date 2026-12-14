@@ -76,6 +76,8 @@ kullanımlık bir hesapla denendi. Hesapta bir sohbet ve bir bildirim token'ı v
 
 - **Yurt dışına aktarım (KVKK m. 9).** Sağlayıcıların hepsi yurt dışında. Sağlayıcılarla KVKK standart sözleşmesi
   yapıldığına dair bir kayıt yok; metin yalnızca aktarımı anlatır, hukuki dayanağının yeterli olduğunu söylemez.
+- **"Aydınlatma metnini okudum" kutusu.** Web'de hesap açarken zorunludur (#152), ama işaretlendiği sunucuda saklanmaz;
+  okunduğunun kanıtı olarak gösterilemez. Aydınlatma açık rıza değildir, metinde de öyle sunulmaz.
 - **Serbest metin.** İşlem notu ve cari adı kullanıcının yazdığı metindir; hesap silinince kalır. İçine kişisel veri
   yazılmışsa başvuruyla düzeltilir.
 - **Üyenin rolü değiştirilemez.** Tek yönetici, var olan bir çalışanı yönetici yapamaz; yeni bir kişi davet etmesi gerekir.
