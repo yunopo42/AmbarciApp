@@ -1,9 +1,11 @@
 import { isZeroDecimal } from '@ambarci/api-client';
 import { formatDecimal, WAREHOUSE_TYPE_LABELS } from '@ambarci/shared';
+import type { ProductSort, SortDirection, StockFilter, StockLevel } from '@ambarci/shared';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { Tabs, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { JSX } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { useApi } from '@/api/api-provider';
 import { useWarehouses } from '@/api/use-warehouses';
@@ -18,25 +20,28 @@ import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { colors, radius, spacing, touchTarget, typography } from '@/theme';
 
 const PAGE_SIZE = 25;
-/** Kritik liste kısa olur; sayfalar tamamı yüklenene kadar art arda istenir, arama yerelde yapılır (aşağıda). */
-const CRITICAL_PAGE_SIZE = 100;
+const STOCK_PATH = '/v1/warehouses/{warehouseId}/stock';
 
-type StockFilter = 'all' | 'critical';
+type SortId = 'name' | 'least' | 'most';
 
-/** Listedeki satır: depo stoğundan (Tümü) ya da kritik stok listesinden (Kritik) gelir; ekran ikisini aynı çizer. */
-interface StockRowView {
-  productId: string;
-  name: string;
-  sku: string;
-  quantity: string;
-  baseUnit: string;
-  minStock: string | null;
-  critical: boolean;
-}
+/** Sıralama seçenekleri. Sıra sunucuda, bütün listede uygulanır; telefondaki sayfa kendi içinde sıralanmaz. */
+const SORT_OPTIONS: readonly { id: SortId; label: string; sort: ProductSort; direction: SortDirection }[] = [
+  { id: 'name', label: 'Ada göre (A–Z)', sort: 'name', direction: 'asc' },
+  { id: 'least', label: 'Önce en az stok', sort: 'stock', direction: 'asc' },
+  { id: 'most', label: 'Önce en çok stok', sort: 'stock', direction: 'desc' },
+];
+const DEFAULT_SORT = SORT_OPTIONS[0] as (typeof SORT_OPTIONS)[number];
+
+const EMPTY_MESSAGES: Record<StockFilter, { plain: string; search: string }> = {
+  all: { plain: 'Bu şirkette henüz aktif ürün yok.', search: 'Aramaya uyan ürün yok.' },
+  critical: { plain: 'Bu depoda kritik stokta ürün yok.', search: 'Aramaya uyan kritik ürün yok.' },
+  out: { plain: 'Bu depoda stokta olmayan ürün yok.', search: 'Aramaya uyan ve stokta olmayan ürün yok.' },
+};
 
 /**
  * Stok sekmesi (yenileme maketi "Mobil — Stok", #138): başlıkta seçili depo (birden fazlaysa dokununca depo seçimi),
- * ad/SKU/barkod araması, aramanın içinde Tara sekmesine giden barkod düğmesi, Tümü/Kritik süzgeci ve sade satırlar.
+ * ad/SKU/barkod araması, aramanın içinde Tara sekmesine giden barkod düğmesi, Tümü/Kritik/Stokta yok süzgeci,
+ * sıralama (#146) ve sade satırlar. Arama, süzme ve sıralama sunucuda; web Stok durumu ile aynı uç (#143).
  * Miktarlar sunucudan gelen metinle gösterilir, uygulamada hesaplanmaz.
  */
 export default function StockScreen(): JSX.Element {
@@ -125,101 +130,91 @@ function StockTitle({ warehouseName, onPress }: { warehouseName: string; onPress
 
 function StockList({ warehouseId }: { warehouseId: string }): JSX.Element {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { $api } = useApi();
   const [filter, setFilter] = useState<StockFilter>('all');
+  const [sortId, setSortId] = useState<SortId>(DEFAULT_SORT.id);
+  const [sortOpen, setSortOpen] = useState(false);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search.trim());
+  const order = SORT_OPTIONS.find((option) => option.id === sortId) ?? DEFAULT_SORT;
 
-  const all = $api.useInfiniteQuery(
+  const list = $api.useInfiniteQuery(
     'get',
-    '/v1/warehouses/{warehouseId}/stock',
-    { params: { path: { warehouseId }, query: { search: debouncedSearch || undefined, pageSize: PAGE_SIZE } } },
+    STOCK_PATH,
+    {
+      params: {
+        path: { warehouseId },
+        query: {
+          search: debouncedSearch || undefined,
+          stock: filter,
+          sort: order.sort,
+          direction: order.direction,
+          pageSize: PAGE_SIZE,
+        },
+      },
+    },
     {
       pageParamName: 'page',
       initialPageParam: 1,
       getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined),
+      // Süzgeç ya da sıra değişince yenisi gelene kadar eski satırlar soluk kalır; ekran boşalıp dolmaz.
+      placeholderData: keepPreviousData,
     },
   );
-  // Kritik stok ucunda arama yok. Liste kısa olduğu için bütün sayfalar alınır ve arama ad/SKU üzerinde yerelde
-  // yapılır; böylece "Kritik" çipindeki sayı da aramaya uyar.
-  const critical = $api.useInfiniteQuery(
-    'get',
-    '/v1/stock/critical',
-    { params: { query: { warehouseId, pageSize: CRITICAL_PAGE_SIZE } } },
-    {
-      pageParamName: 'page',
-      initialPageParam: 1,
-      getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined),
-    },
-  );
-  const { hasNextPage: criticalHasNext, isFetchingNextPage: criticalFetching, fetchNextPage: fetchNextCritical } = critical;
-  useEffect(() => {
-    if (criticalHasNext && !criticalFetching) {
-      void fetchNextCritical();
-    }
-  }, [criticalHasNext, criticalFetching, fetchNextCritical]);
-
-  const allRows = useMemo(
-    () =>
-      (all.data?.pages.flatMap((page) => page.items) ?? []).map(
-        (level): StockRowView => ({
-          productId: level.productId,
-          name: level.name,
-          sku: level.sku,
-          quantity: level.quantity,
-          baseUnit: level.baseUnit,
-          minStock: level.minStock,
-          critical: level.belowMinimum,
-        }),
-      ),
-    [all.data],
-  );
-  const criticalRows = useMemo(() => {
-    const needle = debouncedSearch.toLocaleLowerCase('tr-TR');
-    return (critical.data?.pages.flatMap((page) => page.items) ?? [])
-      .filter(
-        (item) =>
-          !needle ||
-          item.product.name.toLocaleLowerCase('tr-TR').includes(needle) ||
-          item.product.sku.toLocaleLowerCase('tr-TR').includes(needle),
-      )
-      .map(
-        (item): StockRowView => ({
-          productId: item.product.id,
-          name: item.product.name,
-          sku: item.product.sku,
-          quantity: item.quantity,
-          baseUnit: item.product.baseUnit,
-          minStock: item.minStock,
-          critical: true,
-        }),
-      );
-  }, [critical.data, debouncedSearch]);
-
-  const allCount = all.data?.pages[0]?.total ?? null;
-  const criticalCount = critical.data && !critical.hasNextPage ? criticalRows.length : null;
-  const active = filter === 'all' ? all : critical;
-  const rows = filter === 'all' ? allRows : criticalRows;
+  const allCount = useStockCount(warehouseId, 'all', debouncedSearch);
+  const criticalCount = useStockCount(warehouseId, 'critical', debouncedSearch);
+  const outCount = useStockCount(warehouseId, 'out', debouncedSearch);
+  const rows = useMemo(() => list.data?.pages.flatMap((page) => page.items) ?? [], [list.data]);
 
   const header = (
     <View style={styles.header}>
       <SearchField value={search} onChangeText={setSearch} onScan={() => router.navigate('/scan')} />
-      <View style={styles.filters} accessibilityRole="radiogroup" accessibilityLabel="Stok filtresi">
+      {/* Yazı boyutu büyütülmüş telefonda üç çip sığmazsa yana kaydırılır. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={styles.filterBar}
+        contentContainerStyle={styles.filters}
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Stok filtresi"
+      >
         <FilterChip label="Tümü" count={allCount} countNoun="ürün" selected={filter === 'all'} onPress={() => setFilter('all')} />
         <FilterChip label="Kritik" count={criticalCount} countNoun="ürün" selected={filter === 'critical'} onPress={() => setFilter('critical')} />
-      </View>
+        <FilterChip label="Stokta yok" count={outCount} countNoun="ürün" selected={filter === 'out'} onPress={() => setFilter('out')} />
+      </ScrollView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Sıralamayı değiştir: ${order.label}`}
+        hitSlop={8}
+        onPress={() => setSortOpen(true)}
+        style={({ pressed }) => [styles.sort, pressed ? styles.pressed : null]}
+      >
+        <AppText variant="bodyMd" tone="muted">
+          Sırala:
+        </AppText>
+        <AppText variant="labelLg">{order.label}</AppText>
+        <Icon name="chevron-down" size={16} color={colors.textMuted} />
+      </Pressable>
+      <OptionSheet
+        visible={sortOpen}
+        title="Sıralama"
+        options={SORT_OPTIONS}
+        selectedId={order.id}
+        onSelect={(id) => setSortId(SORT_OPTIONS.find((option) => option.id === id)?.id ?? DEFAULT_SORT.id)}
+        onClose={() => setSortOpen(false)}
+      />
     </View>
   );
 
   let empty: JSX.Element;
-  if (active.isPending) {
+  if (list.isError) {
+    empty = <StateMessage message={errorMessage(list.error)} onRetry={() => void list.refetch()} />;
+  } else if (list.isPending || list.isPlaceholderData) {
     empty = <StateMessage loading message="Stok yükleniyor…" />;
-  } else if (active.isError) {
-    empty = <StateMessage message={errorMessage(active.error)} onRetry={() => void active.refetch()} />;
-  } else if (filter === 'critical') {
-    empty = <StateMessage message={debouncedSearch ? 'Aramaya uyan kritik ürün yok.' : 'Bu depoda kritik stokta ürün yok.'} />;
   } else {
-    empty = <StateMessage message={debouncedSearch ? 'Aramaya uyan ürün yok.' : 'Bu şirkette henüz aktif ürün yok.'} />;
+    empty = <StateMessage message={EMPTY_MESSAGES[filter][debouncedSearch ? 'search' : 'plain']} />;
   }
 
   // Arama kutusu listenin başlığında; liste yeniden kurulmaz, yalnızca verisi değişir. Kurulsaydı kutu her aramada
@@ -230,14 +225,15 @@ function StockList({ warehouseId }: { warehouseId: string }): JSX.Element {
       keyExtractor={(row) => row.productId}
       renderItem={({ item }) => (
         <StockRow
-          row={item}
+          level={item}
+          stale={list.isPlaceholderData}
           onPress={() => router.push({ pathname: '/products/[productId]', params: { productId: item.productId, warehouseId } })}
         />
       )}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       ListFooterComponent={
-        all.isFetchingNextPage && filter === 'all' ? (
+        list.isFetchingNextPage ? (
           <ActivityIndicator color={colors.primary} style={styles.footer} />
         ) : rows.length > 0 ? (
           <AppText variant="labelMd" tone="muted" style={styles.footnote}>
@@ -246,18 +242,16 @@ function StockList({ warehouseId }: { warehouseId: string }): JSX.Element {
         ) : null
       }
       onEndReached={() => {
-        if (filter === 'all' && all.hasNextPage && !all.isFetchingNextPage) {
-          void all.fetchNextPage();
+        if (list.hasNextPage && !list.isFetchingNextPage && !list.isPlaceholderData) {
+          void list.fetchNextPage();
         }
       }}
       onEndReachedThreshold={0.5}
       refreshControl={
         <RefreshControl
-          refreshing={(all.isRefetching && !all.isFetchingNextPage) || (critical.isRefetching && !critical.isFetchingNextPage)}
-          onRefresh={() => {
-            void all.refetch();
-            void critical.refetch();
-          }}
+          refreshing={list.isRefetching && !list.isFetchingNextPage && !list.isPlaceholderData}
+          // Liste ve çiplerdeki sayılar aynı ucun sorgularıdır; birlikte yenilenir.
+          onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['get', STOCK_PATH] })}
         />
       }
       contentContainerStyle={styles.list}
@@ -265,6 +259,18 @@ function StockList({ warehouseId }: { warehouseId: string }): JSX.Element {
       keyboardShouldPersistTaps="handled"
     />
   );
+}
+
+/** Çipteki sayı: aynı arama ve depoda, o stok durumundaki ürün sayısı (listenin `total` alanı). */
+function useStockCount(warehouseId: string, stock: StockFilter, search: string): number | null {
+  const { $api } = useApi();
+  const query = $api.useQuery(
+    'get',
+    STOCK_PATH,
+    { params: { path: { warehouseId }, query: { search: search || undefined, stock, pageSize: 1 } } },
+    { placeholderData: keepPreviousData },
+  );
+  return query.data?.total ?? null;
 }
 
 /**
@@ -315,30 +321,30 @@ function SearchField({
  * Stok satırı: ad, altında SKU ve durum rozeti; sağda miktar. Sıfır stok "Stokta yok", eşiğin altı "Kritik · eşik N";
  * ikisinde de miktar kırmızı. Dokununca ürünün depolara göre stoğu ve son hareketleri açılır.
  */
-function StockRow({ row, onPress }: { row: StockRowView; onPress: () => void }): JSX.Element {
-  const zero = isZeroDecimal(row.quantity);
-  const quantity = `${formatDecimal(row.quantity)} ${row.baseUnit}`;
+function StockRow({ level, stale, onPress }: { level: StockLevel; stale: boolean; onPress: () => void }): JSX.Element {
+  const zero = isZeroDecimal(level.quantity);
+  const quantity = `${formatDecimal(level.quantity)} ${level.baseUnit}`;
   let badge: string | null = null;
   if (zero) {
     badge = 'Stokta yok';
-  } else if (row.critical) {
-    badge = row.minStock === null ? 'Kritik' : `Kritik · eşik ${formatDecimal(row.minStock)}`;
+  } else if (level.belowMinimum) {
+    badge = level.minStock === null ? 'Kritik' : `Kritik · eşik ${formatDecimal(level.minStock)}`;
   }
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${row.name}, ${quantity}${badge ? `, ${badge}` : ''}`}
+      accessibilityLabel={`${level.name}, ${quantity}${badge ? `, ${badge}` : ''}`}
       accessibilityHint="Ürünün depolara göre stoğunu ve son hareketlerini açar"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null, stale ? styles.stale : null]}
     >
       <View style={styles.rowMain}>
         <AppText variant="bodyLgBold" numberOfLines={1}>
-          {row.name}
+          {level.name}
         </AppText>
         <View style={styles.rowMeta}>
           <AppText variant="labelMd" tone="muted" tabular numberOfLines={1} style={styles.shrink}>
-            {row.sku}
+            {level.sku}
           </AppText>
           {badge ? (
             <View style={styles.badge}>
@@ -349,7 +355,7 @@ function StockRow({ row, onPress }: { row: StockRowView; onPress: () => void }):
           ) : null}
         </View>
       </View>
-      <AppText variant="bodyLgBold" tone={zero || row.critical ? 'critical' : 'text'} tabular>
+      <AppText variant="bodyLgBold" tone={zero || level.belowMinimum ? 'critical' : 'text'} tabular>
         {quantity}
       </AppText>
     </Pressable>
@@ -416,9 +422,28 @@ const styles = StyleSheet.create({
   scanButtonPressed: {
     backgroundColor: colors.primaryBorder,
   },
+  // Çipler ekran kenarına kadar kayar; boşluk içeriktedir.
+  filterBar: {
+    flexGrow: 0,
+    marginHorizontal: -spacing.md,
+  },
   filters: {
-    flexDirection: 'row',
     gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+  },
+  sort: {
+    alignSelf: 'flex-start',
+    minHeight: 32,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    marginLeft: -spacing.xs,
+    borderRadius: radius.md,
+  },
+  stale: {
+    opacity: 0.5,
   },
   row: {
     minHeight: 68,

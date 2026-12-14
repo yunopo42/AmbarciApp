@@ -103,7 +103,6 @@ export function OperationCard({
       queryClient.invalidateQueries({ queryKey: ['get', PREVIEW_PATH] }),
       // Stok listesi, ürün detayı ve hareketler bir sonraki açılışta sunucudan yeniden okunur.
       queryClient.invalidateQueries({ queryKey: ['get', '/v1/warehouses/{warehouseId}/stock'] }),
-      queryClient.invalidateQueries({ queryKey: ['get', '/v1/stock/critical'] }),
       queryClient.invalidateQueries({ queryKey: ['get', '/v1/products/{productId}/stock'] }),
       queryClient.invalidateQueries({ queryKey: ['get', '/v1/products/{productId}/movements'] }),
       // İşlemler ekranının listeleri ve sekmedeki bekleyen sayısı.
