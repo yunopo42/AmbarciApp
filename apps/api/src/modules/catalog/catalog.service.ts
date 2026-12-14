@@ -16,6 +16,7 @@ export type { StockChangeInput, ThresholdCrossing } from './catalog.repository.j
 import { PartiesRepository } from './parties.repository.js';
 import { ProductsRepository } from './products.repository.js';
 import type { SimilarProduct } from './products.repository.js';
+import { ProductsService } from './products.service.js';
 
 /** Diğer modüllerin katalog tablolarına erişim yolu (modül sınırı: tablolar yalnızca bu modülün repository'sinde). */
 @Injectable()
@@ -24,6 +25,7 @@ export class CatalogService {
     @Inject(CatalogRepository) private readonly repository: CatalogRepository,
     @Inject(ProductsRepository) private readonly products: ProductsRepository,
     @Inject(PartiesRepository) private readonly parties: PartiesRepository,
+    @Inject(ProductsService) private readonly productList: ProductsService,
   ) {}
 
   /** Ürün, birimleriyle; bu şirkette yoksa (başka şirketinki de) null. Asistan, bulunamayan birimde seçenekleri söyler. */
@@ -106,8 +108,11 @@ export class CatalogService {
     return this.products.listExtraUnits(organizationId, [...new Set(productIds)]);
   }
 
-  /** Ürün listesi (arama ve sayfalama ürün yönetimindekiyle aynı); depo bazında stok listesi bunun üzerine kurulur. */
-  listProducts(organizationId: string, query: ProductListQuery): Promise<ProductList> {
-    return this.products.list(organizationId, query);
+  /**
+   * Ürün listesi (arama, süzme, sıralama ve sayfalama ürün yönetimindekiyle aynı); depo bazında stok listesi bunun
+   * üzerine kurulur. Stoğa göre süzme ve sıralama yalnızca `warehouseIds` depolarına bakar.
+   */
+  listProducts(organizationId: string, query: ProductListQuery, warehouseIds: string[] | null): Promise<ProductList> {
+    return this.productList.listPage(organizationId, query, warehouseIds);
   }
 }

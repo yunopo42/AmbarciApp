@@ -1,6 +1,6 @@
 import { inventory, inventoryMovements, stockCounts, warehouses } from '@ambarci/db';
 import type { DbExecutor } from '@ambarci/db';
-import type { Movement, MovementType, ProductMovement, WarehouseType } from '@ambarci/shared';
+import type { Movement, MovementType, ProductMovement, SortDirection, StockFilter, WarehouseType } from '@ambarci/shared';
 import { Injectable } from '@nestjs/common';
 import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
@@ -541,7 +541,8 @@ export class StockLedgerRepository {
   /**
    * Ürünlerin görünen depolardaki toplam stoğu ve kritik eşik durumu (ürün listesi, #124). Toplam, ürün ekranındaki
    * depo bazında toplamla aynı: görünen bütün depolar, pasifler dahil. Eşik kuralı kritik stok listesiyle aynı: yalnızca
-   * stok satırı olan aktif depo sayılır. Eşiği verilmeyen (null) ürün kritik sayılmaz. Karşılaştırma SQL'de, NUMERIC ile.
+   * stok satırı olan aktif depo sayılır. Eşiği verilmeyen (null) ürün kritik sayılmaz: null ile karşılaştırma doğru
+   * dönmez. Karşılaştırma SQL'de, NUMERIC ile.
    */
   async productTotals(
     executor: DbExecutor,
@@ -553,7 +554,7 @@ export class StockLedgerRepository {
       return [];
     }
     if (warehouseIds?.length === 0) {
-      return products.map((product) => ({ productId: product.productId, stockTotal: '0.000', belowMinimum: false }));
+      return products.map(({ productId }) => ({ productId, stockTotal: '0.000', belowMinimum: false, criticalWarehouses: [] }));
     }
     const values = sql.join(
       products.map((product) => sql`(${product.productId}::uuid, ${product.minStock}::numeric)`),
@@ -568,12 +569,85 @@ export class StockLedgerRepository {
     return executor.execute<ProductTotalRow>(sql`
       select v.product_id as "productId",
              round(coalesce(sum(i.quantity), 0), 3) as "stockTotal",
-             coalesce(bool_or(v.min_stock is not null and w.is_active and i.quantity < v.min_stock), false) as "belowMinimum"
+             coalesce(bool_or(w.is_active and i.quantity < v.min_stock), false) as "belowMinimum",
+             coalesce(
+               array_agg(w.name::text order by w.name) filter (where w.is_active and i.quantity < v.min_stock),
+               '{}'
+             ) as "criticalWarehouses"
       from (values ${values}) as v(product_id, min_stock)
       left join ${inventory} i on i.organization_id = ${organizationId} and i.product_id = v.product_id ${visible}
       left join ${warehouses} w on w.organization_id = i.organization_id and w.id = i.warehouse_id
       group by v.product_id`);
   }
+
+  /**
+   * Verilen ürünlerden stok süzgecine uyanların bir sayfası (#143). Toplam ve kritik kuralı productTotals ile aynı: tek
+   * depo verilince toplam o deponun miktarıdır. Süzme, sıralama ve karşılaştırma SQL'de, NUMERIC ile; miktar sayıya
+   * çevrilmez. `products` sırası korunur: miktara göre sıra istenmezse liste o sırada, istenirse eşit miktarlar o sırada.
+   *
+   * Ürünler tek bir JSON parametresiyle gider; her ürün ayrı parametre olsaydı PostgreSQL'in 65.535 sınırı büyük
+   * katalogda aşılabilirdi (productTotals yalnızca bir sayfalık ürün alır).
+   */
+  async selectByStock(
+    executor: DbExecutor,
+    organizationId: string,
+    products: { productId: string; minStock: string | null }[],
+    warehouseIds: string[] | null,
+    { stock, byQuantity, page, pageSize }: StockSelection,
+  ): Promise<{ productIds: string[]; total: number }> {
+    if (products.length === 0) {
+      return { productIds: [], total: 0 };
+    }
+    const rows = JSON.stringify(
+      products.map((product, index) => ({ product_id: product.productId, min_stock: product.minStock, position: index })),
+    );
+    // Boş liste (hiçbir depoya yetkisi olmayan çalışan): bütün toplamlar 0, kritik ürün yok.
+    const visible =
+      warehouseIds === null
+        ? sql``
+        : warehouseIds.length === 0
+          ? sql`and false`
+          : sql`and i.warehouse_id in (${sql.join(
+              warehouseIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})`;
+    const matching = sql`
+      with totals as (
+        select v.product_id, v.position, coalesce(sum(i.quantity), 0) as quantity,
+               coalesce(bool_or(w.is_active and i.quantity < v.min_stock), false) as critical
+        from jsonb_to_recordset(${rows}::jsonb) as v(product_id uuid, min_stock numeric, position int)
+        left join ${inventory} i on i.organization_id = ${organizationId} and i.product_id = v.product_id ${visible}
+        left join ${warehouses} w on w.organization_id = i.organization_id and w.id = i.warehouse_id
+        group by v.product_id, v.position
+      ), matching as (
+        select product_id, position, quantity from totals where ${STOCK_CONDITIONS[stock]}
+      )`;
+    const order =
+      byQuantity === null ? sql`position` : byQuantity === 'asc' ? sql`quantity, position` : sql`quantity desc, position`;
+    const [[totalRow], selected] = await Promise.all([
+      executor.execute<{ total: number }>(sql`${matching} select count(*)::int as total from matching`),
+      executor.execute<{ productId: string }>(sql`${matching}
+        select product_id as "productId" from matching
+        order by ${order}
+        limit ${pageSize} offset ${(page - 1) * pageSize}`),
+    ]);
+    return { productIds: selected.map((row) => row.productId), total: totalRow?.total ?? 0 };
+  }
+}
+
+const STOCK_CONDITIONS: Record<StockFilter, SQL> = {
+  all: sql`true`,
+  critical: sql`critical`,
+  out: sql`quantity = 0`,
+};
+
+/** Stoğa göre seçim: süzgeç, sıra ve sayfa. */
+export interface StockSelection {
+  stock: StockFilter;
+  /** Miktara göre sıra; null ise ürünlerin veriliş sırası. */
+  byQuantity: SortDirection | null;
+  page: number;
+  pageSize: number;
 }
 
 /** Gösterge panelinin stok özeti: değer metin (NUMERIC), hareket sayısı tam sayı. */
@@ -587,6 +661,8 @@ export type ProductTotalRow = {
   productId: string;
   stockTotal: string;
   belowMinimum: boolean;
+  /** Eşiğin altındaki aktif depoların adları, ada göre. */
+  criticalWarehouses: string[];
 };
 
 /** Hareket listelerinin süzgeci ve sayfası. */

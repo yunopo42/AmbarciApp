@@ -56,7 +56,7 @@ describe('Katalog ve depo yönetimi: yetki ve doğrulama', () => {
   });
 
   // Senkron olmalı: supertest isteği "thenable"dır; await edilirse .expect() çağrılmadan gönderilir.
-  function call(method: 'post' | 'put', path: string, userId: string): request.Test {
+  function call(method: 'get' | 'post' | 'put', path: string, userId: string): request.Test {
     const agent = request(app.getHttpServer());
     return agent[method](path).set('Authorization', `Bearer ${tokenOf.get(userId) ?? ''}`).set(ORGANIZATION_HEADER, org);
   }
@@ -114,6 +114,14 @@ describe('Katalog ve depo yönetimi: yetki ve doğrulama', () => {
         .expect(400);
       const details = apiErrorSchema.parse(response.body).error.details as { path: string }[];
       expect(details.map((detail) => detail.path).sort()).toEqual(['units.0.factor', 'units.0.unit']);
+    });
+
+    it('listelerde bilinmeyen stok süzgeci, sıra ya da yön: 400 ve alan ayrıntısı (#143)', async () => {
+      for (const path of ['/v1/products', `/v1/warehouses/${warehouse}/stock`]) {
+        const response = await call('get', `${path}?stock=az&sort=price&direction=up`, ADMIN).expect(400);
+        const details = apiErrorSchema.parse(response.body).error.details as { path: string }[];
+        expect(details.map((detail) => detail.path).sort()).toEqual(['direction', 'sort', 'stock']);
+      }
     });
   });
 });

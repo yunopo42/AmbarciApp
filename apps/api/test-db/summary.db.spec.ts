@@ -1,10 +1,17 @@
 // Gösterge panelinin yeni okuma uçları gerçek veritabanında (#124):
 // - stok özeti: stok değeri ve bugünkü hareket sayısı;
 // - ürün listesinde stok toplamı ve kritik eşik durumu;
+// - ürün ve depo stoğu listelerinde stoğa göre süzme ve sıralama (#143);
 // - asistanın bugünkü kullanımı.
 // Hesaplar SQL'de NUMERIC ile yapılır. Çalışan yalnızca yetkili olduğu depoları görür, başka şirketin verisi görünmez.
 // Testler sırayla çalışır ve aynı stoğu kullanır. Oluşturulan her şey sonunda silinir.
-import { assistantUsageSchema, memberSchema, productListWithStockSchema, stockSummarySchema } from '@ambarci/shared';
+import {
+  assistantUsageSchema,
+  memberSchema,
+  productListWithStockSchema,
+  stockSummarySchema,
+  warehouseStockSchema,
+} from '@ambarci/shared';
 import type { AssistantUsage, ProductListItem, StockSummary } from '@ambarci/shared';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
@@ -28,6 +35,18 @@ describe('Gösterge paneli: stok özeti, ürün stok toplamı, asistan kullanım
     const body = (await fx.call('get', '/v1/products?status=all&pageSize=100', userId).expect(200)).body;
     const list = productListWithStockSchema.parse(body);
     return new Map(list.items.map((item) => [item.id, item]));
+  }
+
+  /** Süzülmüş ve sıralanmış listenin SKU'ları ve toplamı. */
+  async function listed(query: string, userId?: string): Promise<{ skus: string[]; total: number }> {
+    const list = productListWithStockSchema.parse((await fx.call('get', `/v1/products?${query}`, userId).expect(200)).body);
+    return { skus: list.items.map((item) => item.sku), total: list.total };
+  }
+
+  async function depotListed(warehouseId: string, query: string): Promise<{ skus: string[]; total: number }> {
+    const response = await fx.call('get', `/v1/warehouses/${warehouseId}/stock?${query}`).expect(200);
+    const list = warehouseStockSchema.parse(response.body);
+    return { skus: list.items.map((item) => item.sku), total: list.total };
   }
 
   async function usage(userId?: string): Promise<AssistantUsage> {
@@ -118,11 +137,11 @@ describe('Gösterge paneli: stok özeti, ürün stok toplamı, asistan kullanım
   it('ürün listesi: görünen depoların toplamı ve kritik eşik; pasif depo toplama girer ama kritik sayılmaz', async () => {
     const list = await products();
     // A: Merkez 4 (eşik 10'un altında) + Ostim 10.
-    expect(list.get(p.a)).toMatchObject({ stockTotal: '14.000', belowMinimum: true });
+    expect(list.get(p.a)).toMatchObject({ stockTotal: '14.000', belowMinimum: true, criticalWarehouses: ['Merkez'] });
     // B: Merkez 15 + Ostim 5 (eşik 6'nın altında) + pasif araç 2.
-    expect(list.get(p.b)).toMatchObject({ stockTotal: '22.000', belowMinimum: true });
+    expect(list.get(p.b)).toMatchObject({ stockTotal: '22.000', belowMinimum: true, criticalWarehouses: ['Ostim'] });
     // C: pasif ürün; Merkez 1 eşik 3'ün altında ama pasif ürün kritik sayılmaz.
-    expect(list.get(p.c)).toMatchObject({ stockTotal: '1.000', belowMinimum: false, isActive: false });
+    expect(list.get(p.c)).toMatchObject({ stockTotal: '1.000', belowMinimum: false, criticalWarehouses: [], isActive: false });
     // D: hiç hareketi yok. E: eşiği yok.
     expect(list.get(p.d)).toMatchObject({ stockTotal: '0.000', belowMinimum: false });
     expect(list.get(p.e)).toMatchObject({ stockTotal: '1.500', belowMinimum: false });
@@ -132,9 +151,52 @@ describe('Gösterge paneli: stok özeti, ürün stok toplamı, asistan kullanım
 
   it('ürün listesi: çalışan yalnızca yetkili olduğu deponun toplamını ve eşiğini görür', async () => {
     const list = await products(employee);
-    expect(list.get(p.a)).toMatchObject({ stockTotal: '4.000', belowMinimum: true });
+    expect(list.get(p.a)).toMatchObject({ stockTotal: '4.000', belowMinimum: true, criticalWarehouses: ['Merkez'] });
     // B'nin eşik altı satırı Ostim'de; çalışan Merkez'i (15) görür.
-    expect(list.get(p.b)).toMatchObject({ stockTotal: '15.000', belowMinimum: false });
+    expect(list.get(p.b)).toMatchObject({ stockTotal: '15.000', belowMinimum: false, criticalWarehouses: [] });
+  });
+
+  it('ürün listesi: stoğa göre süzme; pasif ürün ve pasif depo kritik sayılmaz, süzgeç aramayla birlikte çalışır', async () => {
+    expect(await listed('stock=critical&status=all')).toEqual({ skus: ['OZ-A', 'OZ-B'], total: 2 });
+    expect(await listed('stock=out&status=all')).toEqual({ skus: ['OZ-D'], total: 1 });
+    expect(await listed('stock=critical&search=oz-b')).toEqual({ skus: ['OZ-B'], total: 1 });
+    expect(await listed('stock=out&search=oz-b')).toEqual({ skus: [], total: 0 });
+    // Süzülmüş satırlar da stok toplamını ve kritik işaretini taşır.
+    const [critical] = productListWithStockSchema.parse((await fx.call('get', '/v1/products?stock=critical').expect(200)).body).items;
+    expect(critical).toMatchObject({ id: p.a, stockTotal: '14.000', belowMinimum: true, minStock: '10.000' });
+  });
+
+  it('ürün listesi: stoğa göre sıralama sayısaldır (metin sırası değil); ad ve SKU iki yönde', async () => {
+    // Toplamlar: D 0, C 1, E 1,5, A 14, B 22.
+    expect((await listed('sort=stock&status=all')).skus).toEqual(['OZ-D', 'OZ-C', 'OZ-E', 'OZ-A', 'OZ-B']);
+    expect((await listed('sort=stock&direction=desc&status=all')).skus).toEqual(['OZ-B', 'OZ-A', 'OZ-E', 'OZ-C', 'OZ-D']);
+    expect((await listed('direction=desc')).skus).toEqual(['OZ-E', 'OZ-D', 'OZ-B', 'OZ-A']);
+    expect((await listed('sort=sku&direction=desc')).skus).toEqual(['OZ-E', 'OZ-D', 'OZ-B', 'OZ-A']);
+    expect((await listed('stock=critical&direction=desc')).skus).toEqual(['OZ-B', 'OZ-A']);
+  });
+
+  it('ürün listesi: süzülmüş listede sayfalama; sayfanın ötesinde liste boş, toplam doğru', async () => {
+    expect(await listed('stock=critical&pageSize=1&page=2')).toEqual({ skus: ['OZ-B'], total: 2 });
+    expect(await listed('stock=critical&pageSize=1&page=3')).toEqual({ skus: [], total: 2 });
+    expect(await listed('sort=stock&pageSize=2&page=2&status=all')).toEqual({ skus: ['OZ-E', 'OZ-A'], total: 5 });
+  });
+
+  it('ürün listesi: çalışanda süzme ve sıralama yalnızca yetkili depoya bakar; yetkisi olmayan hiç stok görmez', async () => {
+    // B'nin eşik altı satırı Ostim'de. Merkez: D 0, E 1,5, A 4, B 15 (metin sırasında 15, 4'ten önce gelirdi).
+    expect(await listed('stock=critical', employee)).toEqual({ skus: ['OZ-A'], total: 1 });
+    expect((await listed('sort=stock', employee)).skus).toEqual(['OZ-D', 'OZ-E', 'OZ-A', 'OZ-B']);
+    const noAccess = await fx.addMember('EMPLOYEE');
+    expect(await listed('stock=critical', noAccess)).toEqual({ skus: [], total: 0 });
+    expect(await listed('stock=out', noAccess)).toEqual({ skus: ['OZ-A', 'OZ-B', 'OZ-D', 'OZ-E'], total: 4 });
+  });
+
+  it('depo stoğu: süzme ve sıralama yalnızca o deponun miktarına bakar; pasif depoda kritik yok', async () => {
+    expect(await depotListed(fx.main, 'stock=critical')).toEqual({ skus: ['OZ-A'], total: 1 });
+    expect(await depotListed(fx.branch, 'stock=critical')).toEqual({ skus: ['OZ-B'], total: 1 });
+    // Ostim'e D ve E hiç girmedi; kritik değiller, stokta yoklar.
+    expect(await depotListed(fx.branch, 'stock=out')).toEqual({ skus: ['OZ-D', 'OZ-E'], total: 2 });
+    expect((await depotListed(fx.main, 'sort=stock&direction=desc')).skus).toEqual(['OZ-B', 'OZ-A', 'OZ-E', 'OZ-D']);
+    expect(await depotListed(van, 'stock=critical')).toEqual({ skus: [], total: 0 });
   });
 
   it('asistan kullanımı: kullanıcının ve şirketin bugünkü harcaması; dün ve başka şirket sayılmaz', async () => {

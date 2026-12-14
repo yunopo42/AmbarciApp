@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { pageQuery } from './catalog.js';
+import { pageQuery, stockOrderQuery } from './catalog.js';
 import { warehouseSchema } from './inventory.js';
 import { movementTypeSchema, operationStatusSchema, operationTypeSchema } from './operations.js';
 
@@ -75,9 +75,13 @@ export const operationPreviewSchema = z.object({
 });
 export type OperationPreview = z.infer<typeof operationPreviewSchema>;
 
-/** GET /v1/warehouses/{id}/stock: depodaki ürünler; ad, SKU, barkod ya da alternatif adda arama. */
+/**
+ * GET /v1/warehouses/{id}/stock: depodaki ürünler; ad, SKU, barkod ya da alternatif adda arama, stok durumuna göre
+ * süzme ve sıralama (#143). Süzgeç ve sıra yalnızca bu deponun stoğuna bakar.
+ */
 export const stockListQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
+  ...stockOrderQuery,
   ...pageQuery,
 });
 export type StockListQuery = z.infer<typeof stockListQuerySchema>;

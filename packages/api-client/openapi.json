@@ -810,6 +810,47 @@
             }
           },
           {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "description": "Varsayılan asc",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Varsayılan name",
+            "schema": {
+              "enum": [
+                "name",
+                "sku",
+                "stock"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "stock",
+            "required": false,
+            "in": "query",
+            "description": "critical: kritik eşiğin altında; out: stok sıfır",
+            "schema": {
+              "enum": [
+                "all",
+                "critical",
+                "out"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "status",
             "required": false,
             "in": "query",
@@ -2068,6 +2109,47 @@
             "in": "query",
             "schema": {
               "type": "number"
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "description": "Varsayılan asc",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Varsayılan name",
+            "schema": {
+              "enum": [
+                "name",
+                "sku",
+                "stock"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "stock",
+            "required": false,
+            "in": "query",
+            "description": "critical: kritik eşiğin altında; out: stok sıfır",
+            "schema": {
+              "enum": [
+                "all",
+                "critical",
+                "out"
+              ],
+              "type": "string"
             }
           },
           {
@@ -3540,6 +3622,16 @@
           "belowMinimum": {
             "type": "boolean",
             "description": "Eşik tanımlı aktif ürün ve en az bir aktif depoda eşiğin altında (kritik stok listesiyle aynı kural)"
+          },
+          "criticalWarehouses": {
+            "example": [
+              "Servis Aracı 1"
+            ],
+            "description": "Eşiğin altındaki aktif depoların adları; kritik değilse boş. Çalışan yalnızca yetkili olduğu depoları görür",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -3553,7 +3645,8 @@
           "units",
           "aliases",
           "stockTotal",
-          "belowMinimum"
+          "belowMinimum",
+          "criticalWarehouses"
         ]
       },
       "ProductListWithStockDto": {

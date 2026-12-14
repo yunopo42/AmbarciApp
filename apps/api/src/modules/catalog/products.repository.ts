@@ -2,7 +2,7 @@ import { productAliases, products, productUnits } from '@ambarci/db';
 import type { Database, DbExecutor } from '@ambarci/db';
 import type { Product, ProductInput, ProductList, ProductListQuery } from '@ambarci/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
 import { containsText, foldForSearch } from '../../common/search.js';
@@ -37,6 +37,20 @@ const PRODUCT_COLUMNS = {
 
 type ProductRow = Omit<Product, 'units' | 'aliases'>;
 
+/** Ürün listesinin katalogdaki süzgeci ve sırası. Stok bu modülde bilinmez; stoğa göre seçim inventory'de yapılır. */
+type ProductFilter = Pick<ProductListQuery, 'search' | 'status'>;
+interface ProductOrder {
+  sort: Exclude<ProductListQuery['sort'], 'stock'>;
+  direction: ProductListQuery['direction'];
+}
+
+/** Süzgece uyan ürün ve kritik eşiği (stoğa göre süzme ve sıralamanın girdisi). */
+export interface MatchingProduct {
+  productId: string;
+  /** Pasif üründe null: pasif ürün kritik sayılmaz (kritik stok listesiyle aynı kural). */
+  minStock: string | null;
+}
+
 /**
  * Ürün, birim ve alternatif ad sorguları; her sorgu şirket kimliğiyle sınırlanır. Kısıt ihlalleri (aynı SKU,
  * kullanılan birimin silinmesi) burada yakalanmaz; ProductsService kısıt adına göre anlamlı hataya çevirir.
@@ -45,7 +59,57 @@ type ProductRow = Omit<Product, 'units' | 'aliases'>;
 export class ProductsRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  async list(organizationId: string, query: ProductListQuery): Promise<ProductList> {
+  async list(
+    organizationId: string,
+    query: ProductFilter & ProductOrder & Pick<ProductListQuery, 'page' | 'pageSize'>,
+  ): Promise<ProductList> {
+    const where = this.matches(organizationId, query);
+    const [totalRow] = await this.db.select({ total: count() }).from(products).where(where);
+    const rows = await this.db
+      .select(PRODUCT_COLUMNS)
+      .from(products)
+      .where(where)
+      .orderBy(...orderColumns(query))
+      .limit(query.pageSize)
+      .offset((query.page - 1) * query.pageSize);
+
+    return {
+      items: await this.withDetails(this.db, organizationId, rows),
+      total: totalRow?.total ?? 0,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
+  }
+
+  /** Süzgece uyan bütün ürünler, istenen sırayla ve sayfasız; yalnızca kimlik ve eşik (#143). */
+  async listMatching(organizationId: string, query: ProductFilter & ProductOrder): Promise<MatchingProduct[]> {
+    const rows = await this.db
+      .select({ productId: products.id, minStock: products.minStock, isActive: products.isActive })
+      .from(products)
+      .where(this.matches(organizationId, query))
+      .orderBy(...orderColumns(query));
+    return rows.map((row) => ({ productId: row.productId, minStock: row.isActive ? row.minStock : null }));
+  }
+
+  /** Kimlikleri verilen ürünler, verilen sırayla; bu şirkette olmayan kimlik dönmez. */
+  async findMany(organizationId: string, productIds: string[]): Promise<Product[]> {
+    if (productIds.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select(PRODUCT_COLUMNS)
+      .from(products)
+      .where(and(eq(products.organizationId, organizationId), inArray(products.id, productIds)));
+    const rowOf = new Map(rows.map((row) => [row.id, row]));
+    return this.withDetails(
+      this.db,
+      organizationId,
+      productIds.flatMap((id) => rowOf.get(id) ?? []),
+    );
+  }
+
+  /** Listenin süzgeci: şirket, durum ve arama (ad, SKU, ürün ya da birim barkodu, alternatif ad). */
+  private matches(organizationId: string, query: ProductFilter): SQL | undefined {
     const conditions: SQL[] = [eq(products.organizationId, organizationId)];
     if (query.status !== 'all') {
       conditions.push(eq(products.isActive, query.status === 'active'));
@@ -85,23 +149,7 @@ export class ProductsRepository {
         conditions.push(matches);
       }
     }
-    const where = and(...conditions);
-
-    const [totalRow] = await this.db.select({ total: count() }).from(products).where(where);
-    const rows = await this.db
-      .select(PRODUCT_COLUMNS)
-      .from(products)
-      .where(where)
-      .orderBy(asc(products.name), asc(products.sku))
-      .limit(query.pageSize)
-      .offset((query.page - 1) * query.pageSize);
-
-    return {
-      items: await this.withDetails(this.db, organizationId, rows),
-      total: totalRow?.total ?? 0,
-      page: query.page,
-      pageSize: query.pageSize,
-    };
+    return and(...conditions);
   }
 
   /**
@@ -286,6 +334,12 @@ export class ProductsRepository {
       aliases: aliases.filter((alias) => alias.productId === row.id).map(({ alias }) => alias),
     }));
   }
+}
+
+/** SKU şirkette tekildir; ada göre sırada aynı adlı ürünleri SKU ayırır, böylece sayfalar arasında satır kaymaz. */
+function orderColumns({ sort, direction }: ProductOrder): SQL[] {
+  const by = direction === 'asc' ? asc : desc;
+  return sort === 'sku' ? [by(products.sku)] : [by(products.name), by(products.sku)];
 }
 
 // Toplu INSERT'te satır sayısı: PostgreSQL bir ifadede en fazla 65.535 parametre alır (1.000 ürün × 7 kolon = 7.000).

@@ -8,7 +8,7 @@ Okuma şirketin her aktif üyesine, ekleme ve değiştirme yalnızca yöneticiye
 
 | Uç nokta | Ne yapar |
 | --- | --- |
-| `GET /v1/products?search=&status=&page=&pageSize=` | Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama (birim barkodu #108'de eklendi). `status`: `active` (varsayılan), `inactive`, `all`. Sayfa en fazla 100 kayıt |
+| `GET /v1/products?search=&status=&stock=&sort=&direction=&page=&pageSize=` | Ürünler; ad, SKU, ürün ya da birim barkodu veya alternatif adda arama (birim barkodu #108'de eklendi). `status`: `active` (varsayılan), `inactive`, `all`. `stock`, `sort` ve `direction`: stoğa göre süzme ve sıralama (aşağıda, #143). Sayfa en fazla 100 kayıt |
 | `GET /v1/products/{id}` | Ürün, birimleri ve alternatif adları |
 | `POST /v1/products`, `PUT /v1/products/{id}` | Ürünü birimleri ve adlarıyla ekler ya da günceller (tek transaction) |
 | `GET /v1/parties?search=&type=&status=&page=&pageSize=`, `GET /v1/parties/{id}` | Cariler; ad içinde ya da vergi numarasının başında arama, türe göre süzme |
@@ -16,6 +16,24 @@ Okuma şirketin her aktif üyesine, ekleme ve değiştirme yalnızca yöneticiye
 | `POST /v1/warehouses`, `PUT /v1/warehouses/{id}` | Depo, şube ya da araç deposu ekler ya da günceller (listeleme 2. haftadan beri var) |
 
 Kodlar: `apps/api/src/modules/catalog/` (ürün ve cari), `apps/api/src/modules/inventory/warehouses.controller.ts` ve `inventory.service.ts` (depo). Şemalar: `packages/shared/src/catalog.ts`, `packages/shared/src/inventory.ts`.
+
+## Stoğa göre süzme ve sıralama (#143)
+
+Ürün listesi (`GET /v1/products`) ve depo stoğu (`GET /v1/warehouses/{id}/stock`) aynı üç parametreyi alır. Verilmezse liste eskisi gibidir: süzgeçsiz, ada göre.
+
+| Parametre | Değerler |
+| --- | --- |
+| `stock` | `all` (varsayılan); `critical`: stok satırı olan aktif bir depoda kritik eşiğin altında; `out`: stok sıfır |
+| `sort` | `name` (varsayılan), `sku`, `stock` (miktar) |
+| `direction` | `asc` (varsayılan), `desc` |
+
+- **Hangi depo:** Ürün listesinde yönetici için bütün depolar, çalışan için yetkili olduğu depolar. Depo stoğunda yalnızca o depo. Bir ürün toplamda eşiğin üstünde olup tek bir depoda kritik olabilir; ürün listesinde yine "kritik" süzgecine girer. Satır bu yüzden eşiğin altındaki depoların adını da taşır (`criticalWarehouses`); ekranda "Eşik altı: Servis Aracı 1" yazar.
+- **Sıralama bütün listededir**, görünen sayfada değil. Bu yüzden tarayıcıda değil sunucuda yapılır: tarayıcı yalnızca 25 satırı bilir.
+- **Miktar SQL'de karşılaştırılır** (`NUMERIC`, ADR-003). Miktarlar metin taşındığı için JavaScript'te sıralamak "15"i "4"ten önce koyardı.
+- **Modül sınırı:** Ürün `catalog`, miktar `inventory` tablosunda. `catalog` süzgece uyan ürünleri ve eşiklerini verir, `inventory` miktara bakıp sayfaya düşen kimlikleri seçer, `catalog` o ürünleri döner (`ProductsService.listPage`, `StockLedgerRepository.selectByStock`). Ada ya da SKU'ya göre süzgeçsiz listede bu adım atlanır; sorgu sayısı artmaz.
+- **Eşit miktarlar** ada göre dizilir; böylece sayfalar arasında satır kaymaz.
+
+Şema ve stok yazan kod değişmedi. Testler: `apps/api/test/product-list.spec.ts` (hangi modül ne zaman sorulur) ve `apps/api/test-db/summary.db.spec.ts` (gerçek veritabanında süzme, sayısal sıra, sayfalama, depo yetkisi).
 
 ## Kurallar
 
@@ -39,7 +57,7 @@ Kodlar: `apps/api/src/modules/catalog/` (ürün ve cari), `apps/api/src/modules/
 
 | Sayfa | Ne var |
 | --- | --- |
-| `/products` | Ürün tablosu: SKU, ad ve alternatif adlar, ana ve ek birimler, barkod, kritik stok, durum. Arama, durum süzgeci (aktif, pasif, tümü), 25'erli sayfalama |
+| `/products` | Ürün tablosu: SKU, ad ve alternatif adlar, ana ve ek birimler, barkod, kritik stok, durum. Arama, durum süzgeci (aktif, pasif, tümü), stok süzgeci (tüm stok, kritik, stokta yok; sayılarıyla), ad, SKU ve stok başlığına basarak sıralama, 25'erli sayfalama. Stok süzgeci adreste durur (`/products?stock=critical`): gösterge paneli listeyi süzülmüş açar, yenilemede ve geri dönüşte süzgeç korunur |
 | `/products/new`, `/products/{id}` | Ürün formu: bilgiler, ek birimler (birim, katsayı, barkod; satır ekle/kaldır), alternatif adlar (ekle/kaldır), aktif kutusu |
 | `/warehouses` | Depo tablosu (sayfalamasız, pasifler rozetle); ekleme ve düzenleme penceresi: ad, tür, aktif |
 | `/parties` | Cari tablosu: arama, tür ve durum süzgeci, sayfalama; ekleme ve düzenleme penceresi: ad, tür, VKN/TCKN, aktif |

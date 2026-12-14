@@ -36,12 +36,13 @@ export class StockService {
   ) {}
 
   /**
-   * Depodaki stok: aktif ürünler (ürün listesindeki arama ve sayfalama) ve her birinin bu depodaki miktarı.
+   * Depodaki stok: aktif ürünler (ürün listesindeki arama, süzme, sıralama ve sayfalama; stok olarak yalnızca bu depo)
+   * ve her birinin bu depodaki miktarı.
    * Depoda hiç hareketi olmayan ürün 0 görünür. Çalışanın depo yetkisi controller'daki guard'da denetlenir.
    */
   async warehouseStock(organizationId: string, warehouseId: string, query: StockListQuery): Promise<WarehouseStock> {
     const warehouse = await this.inventory.getWarehouse(organizationId, warehouseId);
-    const products = await this.catalog.listProducts(organizationId, { ...query, status: 'active' });
+    const products = await this.catalog.listProducts(organizationId, { ...query, status: 'active' }, [warehouseId]);
     const levels = await this.inventory.stockLevels(
       organizationId,
       warehouseId,

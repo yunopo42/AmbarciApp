@@ -28,8 +28,36 @@ export class ProductsService {
     @Inject(OrganizationsService) private readonly organizations: OrganizationsService,
   ) {}
 
-  list(organizationId: string, query: ProductListQuery): Promise<ProductList> {
-    return this.repository.list(organizationId, query);
+  /**
+   * Ürün listesinin bir sayfası. `warehouseIds` stoğun hangi depolarda arandığıdır: null bütün depolar (yönetici), tek
+   * depo depo stoğu ekranı, boş liste hiçbir depo.
+   *
+   * Ada ya da SKU'ya göre sıralı süzgeçsiz liste tek modülün işidir ve doğrudan katalogdan gelir. Stoğa göre süzme ya da
+   * sıralama iki modülün bilgisini ister (#143): katalog uyan ürünleri ve eşiklerini verir, inventory miktarı SQL'de
+   * karşılaştırıp sayfaya düşen kimlikleri seçer, katalog o ürünleri döner. Hiçbir modül diğerinin tablosuna bakmaz.
+   */
+  async listPage(organizationId: string, query: ProductListQuery, warehouseIds: string[] | null): Promise<ProductList> {
+    const { stock, sort, direction, page, pageSize } = query;
+    if (stock === 'all' && sort !== 'stock') {
+      return this.repository.list(organizationId, { ...query, sort });
+    }
+    const matching = await this.repository.listMatching(organizationId, {
+      ...query,
+      // Stoğa göre sırada eşit miktarlar ada göre (A'dan Z'ye) dizilir.
+      ...(sort === 'stock' ? { sort: 'name', direction: 'asc' } : { sort }),
+    });
+    const selected = await this.inventory.selectByStock(organizationId, matching, warehouseIds, {
+      stock,
+      byQuantity: sort === 'stock' ? direction : null,
+      page,
+      pageSize,
+    });
+    return {
+      items: await this.repository.findMany(organizationId, selected.productIds),
+      total: selected.total,
+      page,
+      pageSize,
+    };
   }
 
   /**
@@ -38,10 +66,8 @@ export class ProductsService {
    * Pasif ürün kritik sayılmaz (kritik stok listesiyle aynı kural): eşiği bu hesaba gönderilmez.
    */
   async listWithStock(organization: OrganizationContext, query: ProductListQuery): Promise<ProductListWithStock> {
-    const [page, warehouseIds] = await Promise.all([
-      this.repository.list(organization.id, query),
-      this.organizations.visibleWarehouseIds(organization),
-    ]);
+    const warehouseIds = await this.organizations.visibleWarehouseIds(organization);
+    const page = await this.listPage(organization.id, query, warehouseIds);
     const totals = await this.inventory.productTotals(
       organization.id,
       page.items.map((product) => ({ productId: product.id, minStock: product.isActive ? product.minStock : null })),
@@ -55,7 +81,8 @@ export class ProductsService {
         if (!total) {
           throw new Error(`Ürünün stok toplamı hesaplanmadı (${product.id}).`);
         }
-        return { ...product, stockTotal: total.stockTotal, belowMinimum: total.belowMinimum };
+        const { stockTotal, belowMinimum, criticalWarehouses } = total;
+        return { ...product, stockTotal, belowMinimum, criticalWarehouses };
       }),
     };
   }

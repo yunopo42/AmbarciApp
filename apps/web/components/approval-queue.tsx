@@ -5,7 +5,7 @@ import type { BulkConfirmOutcome, CardConfirmKey } from '@ambarci/api-client';
 import { operationTypeSchema } from '@ambarci/shared';
 import type { ActionSource, OperationPreview, OperationStatus, OperationSummary, OperationType } from '@ambarci/shared';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import { CheckCheck, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, SearchX } from 'lucide-react';
+import { CheckCheck, ChevronLeft, ChevronRight, ClipboardCheck, SearchX } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
@@ -29,6 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FilterSelect } from '@/components/ui/filter-select';
 import { Checkbox } from '@/components/ui/input';
 import { refreshOperationQueries, useOperationActions } from '@/components/use-operation-actions';
 import { usePendingCount } from '@/components/use-pending-count';
@@ -498,47 +499,6 @@ function QueueBody({ isAdmin }: { isAdmin: boolean }): JSX.Element {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-/**
- * Sıkı süzgeç: "Depo: Tümü" biçiminde küçük açılır liste. Görünen ad "Depo:" yazısıdır; seçenek listesinin başında
- * "Tümü" bulunur.
- */
-function FilterSelect({
-  id,
-  label,
-  value,
-  disabled,
-  onChange,
-  children,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <label
-      htmlFor={id}
-      className="relative flex min-h-10 cursor-pointer items-center rounded-md border border-border-strong bg-card pl-3 text-label-md text-text focus-within:outline-2 focus-within:outline-primary-action has-disabled:cursor-not-allowed has-disabled:opacity-50"
-    >
-      <span className="font-normal text-text-muted">{label}:</span>
-      <select
-        id={id}
-        aria-label={label}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-10 cursor-pointer appearance-none bg-transparent pr-8 pl-1 text-label-md text-text focus:outline-none disabled:cursor-not-allowed"
-      >
-        <option value="">Tümü</option>
-        {children}
-      </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 size-4 text-text-muted" />
-    </label>
   );
 }
 
