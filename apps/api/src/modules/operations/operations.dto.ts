@@ -9,6 +9,9 @@ import type {
   OperationItem,
   OperationItemInput,
   OperationCreator,
+  OperationEvent,
+  OperationEventKind,
+  OperationHistory,
   OperationList,
   OperationPreview,
   OperationPreviewLine,
@@ -45,6 +48,8 @@ export const MOVEMENT_TYPES: MovementType[] = [
   'WASTE',
   'REVERSAL',
 ];
+
+const EVENT_KINDS: OperationEventKind[] = ['CREATED', 'REVISED', 'APPLIED', 'CANCELLED', 'EXPIRED', 'REVERSED'];
 
 const QUANTITY = 'Metin olarak ondalık sayı, ayırıcı nokta (ör. "12.5"); en fazla 3 ondalık hane';
 
@@ -379,4 +384,44 @@ export class OperationListDto implements OperationList {
 
   @ApiProperty()
   pageSize!: number;
+}
+
+export class OperationEventDto implements OperationEvent {
+  @ApiProperty({ enum: EVENT_KINDS })
+  kind!: OperationEventKind;
+
+  @ApiProperty({ format: 'date-time' })
+  at!: string;
+
+  @ApiProperty({
+    type: OperationCreatorDto,
+    nullable: true,
+    description: 'Adımı atan; sistemin attığı adımda ya da hesabı silinmiş kullanıcıda null',
+  })
+  actor!: OperationCreatorDto | null;
+
+  @ApiProperty({ format: 'uuid', nullable: true, type: String, description: 'Yalnızca REVERSED: bu işlemi geri alan ters kayıt' })
+  reversalOperationId!: string | null;
+}
+
+export class OperationHistoryDto implements OperationHistory {
+  @ApiProperty({ format: 'uuid' })
+  operationId!: string;
+
+  @ApiProperty({ enum: SOURCES })
+  source!: ActionSource;
+
+  @ApiProperty({ type: [OperationEventDto], description: 'Eskiden yeniye' })
+  events!: OperationEventDto[];
+
+  @ApiProperty({ type: [MovementDto], description: 'Onayla yazılan hareketler; onaylanmamış işlemde boş' })
+  movements!: MovementDto[];
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    example: '8832.00',
+    description: 'Hareketlerin maliyet tutarı; yalnızca uygulanmış giriş, açılış, çıkış ve firede',
+  })
+  costTotal!: string | null;
 }

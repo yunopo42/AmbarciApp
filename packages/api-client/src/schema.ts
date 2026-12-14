@@ -286,6 +286,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/operations/{operationId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** İşlemin geçmişi: kim açtı, düzenledi, onayladı, iptal etti ya da geri aldı (denetim kaydından) ve onayla yazılan hareketler */
+        get: operations["OperationsController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/operations/{operationId}/confirm": {
         parameters: {
             query?: never;
@@ -1057,9 +1074,18 @@ export interface components {
             reversibleUntil: string | null;
             lines: components["schemas"]["OperationPreviewLineDto"][];
         };
-        ConfirmOperationDto: {
-            /** @description Kullanıcının gördüğü sürüm; işlem bu arada düzenlendiyse onay reddedilir */
-            version: number;
+        OperationEventDto: {
+            /** @enum {string} */
+            kind: "CREATED" | "REVISED" | "APPLIED" | "CANCELLED" | "EXPIRED" | "REVERSED";
+            /** Format: date-time */
+            at: string;
+            /** @description Adımı atan; sistemin attığı adımda ya da hesabı silinmiş kullanıcıda null */
+            actor: components["schemas"]["OperationCreatorDto"] | null;
+            /**
+             * Format: uuid
+             * @description Yalnızca REVERSED: bu işlemi geri alan ters kayıt
+             */
+            reversalOperationId: string | null;
         };
         MovementDto: {
             /** @example 1 */
@@ -1090,6 +1116,25 @@ export interface components {
              * @example 10.0000
              */
             averageCostAfter: string;
+        };
+        OperationHistoryDto: {
+            /** Format: uuid */
+            operationId: string;
+            /** @enum {string} */
+            source: "SCREEN" | "CHAT" | "DOCUMENT" | "IMPORT" | "SYSTEM";
+            /** @description Eskiden yeniye */
+            events: components["schemas"]["OperationEventDto"][];
+            /** @description Onayla yazılan hareketler; onaylanmamış işlemde boş */
+            movements: components["schemas"]["MovementDto"][];
+            /**
+             * @description Hareketlerin maliyet tutarı; yalnızca uygulanmış giriş, açılış, çıkış ve firede
+             * @example 8832.00
+             */
+            costTotal: string | null;
+        };
+        ConfirmOperationDto: {
+            /** @description Kullanıcının gördüğü sürüm; işlem bu arada düzenlendiyse onay reddedilir */
+            version: number;
         };
         ConfirmOperationResultDto: {
             operation: components["schemas"]["OperationDto"];
@@ -2630,6 +2675,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OperationPreviewDto"];
+                };
+            };
+            /** @description Şirket seçilmemiş ya da kimlik geçersiz */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Şirkete, role ya da depoya erişim yok */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    OperationsController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                operationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationHistoryDto"];
                 };
             };
             /** @description Şirket seçilmemiş ya da kimlik geçersiz */

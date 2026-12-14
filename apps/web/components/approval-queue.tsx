@@ -15,12 +15,15 @@ import { EmptyState } from '@/components/empty-state';
 import { OPERATION_ICONS } from '@/components/operation-icons';
 import {
   AppliedMovements,
+  DetailField,
   OperationLinesTable,
   OperationStatusBadge,
   OperationStatusNotes,
+  operationSubject,
   PendingActions,
   ReversalAction,
   shortagesOf,
+  warehouseRoutes,
 } from '@/components/operation-review';
 import { OrganizationGate } from '@/components/organization-gate';
 import { PageHeader } from '@/components/page-header';
@@ -582,23 +585,6 @@ function QueueItem({
   );
 }
 
-/** Başlıktaki kısa ad: ilk kalemin ürünü, birden çok kalem varsa "ve N kalem daha". */
-function detailTitle(preview: OperationPreview): string {
-  const [first, ...rest] = preview.lines;
-  if (!first) {
-    return OPERATION_TYPE_LABELS[preview.type];
-  }
-  return rest.length > 0 ? `${first.productName} ve ${rest.length} kalem daha` : first.productName;
-}
-
-/** Kalemlerin depoları; transferde "çıkış → hedef". Aynı depo bir kez yazılır. */
-function warehouseRoutes(preview: OperationPreview): string[] {
-  const routes = new Set(
-    preview.lines.map((line) => (line.targetWarehouse ? `${line.warehouse.name} → ${line.targetWarehouse.name}` : line.warehouse.name)),
-  );
-  return [...routes];
-}
-
 /**
  * Seçilen işlemin ayrıntısı. Her işlem için ayrı çizilir (key): kancanın onay anahtarı, hata ve sonuç durumu işleme
  * özeldir. `onPin` onay, iptal ya da geri alden hemen önce çağrılır; işlem listeden düşse de panel sonucu gösterir.
@@ -648,7 +634,7 @@ function QueueDetail({
   };
   const summaryLink = (
     <Link href={`/operations/${preview.operationId}`} className={buttonVariants({ variant: 'ghost' })}>
-      Özeti aç
+      Ayrıntıyı aç
       <ChevronRight aria-hidden />
     </Link>
   );
@@ -658,7 +644,7 @@ function QueueDetail({
       <header className="flex flex-col gap-1 border-b border-divider px-5 pt-4 pb-3">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <h2 id="queue-detail-title" className="min-w-0 text-headline-sm text-text">
-            {OPERATION_TYPE_LABELS[preview.type]} · {detailTitle(preview)}
+            {OPERATION_TYPE_LABELS[preview.type]} · {operationSubject(preview)}
           </h2>
           <OperationStatusBadge status={preview.status} />
         </div>
@@ -720,15 +706,6 @@ function QueueDetail({
         </div>
       ) : null}
     </>
-  );
-}
-
-function DetailField({ label, children }: { label: string; children: ReactNode }): JSX.Element {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-label-md font-normal text-text-muted">{label}</dt>
-      <dd className="text-body-md-medium break-words text-text">{children}</dd>
-    </div>
   );
 }
 
@@ -800,7 +777,7 @@ function BulkResults({ results, onClose }: { results: BulkResultRow[]; onClose: 
               href={`/operations/${operation.id}`}
               className="ml-auto flex items-center gap-1 rounded-md text-label-md text-primary-action hover:underline focus-visible:outline-2 focus-visible:outline-primary-action"
             >
-              Özeti aç
+              Ayrıntıyı aç
               <ChevronRight aria-hidden className="size-4" />
             </Link>
             <p className="w-full text-text-muted">{outcome.message}</p>

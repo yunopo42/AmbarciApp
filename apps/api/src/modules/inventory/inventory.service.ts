@@ -76,6 +76,11 @@ export class InventoryService {
     return this.ledger.listByOperation(executor, organizationId, operationId);
   }
 
+  /** İşlemin hareketlerinin maliyet tutarı (#150); hareketi yoksa null. */
+  costTotalOf(executor: DbExecutor, organizationId: string, operationId: string): Promise<string | null> {
+    return this.ledger.costTotalOf(executor, organizationId, operationId);
+  }
+
   /** İşlemin depo-ürün başına önceki ve sonraki miktarı (#106, kritik stok kontrolünün girdisi). */
   stockChangesOf(executor: DbExecutor, organizationId: string, operationId: string): Promise<StockChange[]> {
     return this.ledger.stockChangesOf(executor, organizationId, operationId);

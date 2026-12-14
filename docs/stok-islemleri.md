@@ -12,6 +12,7 @@ Ekrandan, asistandan (5. hafta) ya da içe aktarmadan (#39) gelen her işlem ön
 | `GET /v1/operations?status=&type=&source=&warehouseId=&page=&pageSize=` | İşlemler, en yeni önce; varsayılan yalnızca onay bekleyenler. Satırda tür, kaynak, sürüm, açan kişi (e-posta), tarih, kalem sayısı, dokunduğu depolar ve sohbet önerisinde son onay anı (`expiresAt`). Süzgeçler isteğe bağlı: tür, kaynak ve depo (işlemin dokunduğu depolardan biri, transferde hedef dahil). Çalışan yalnızca bütün depolarında yetkili olduğu işlemleri görür; açılış işlemlerini yalnızca yönetici görür |
 | `GET /v1/operations/{id}` | İşlem ve kalemleri |
 | `GET /v1/operations/{id}/preview` | Onay ekranının özeti: ürün ve depo adları, ana birim karşılığı ve onay bekleyen işlemde stoğun önce → sonra hâli. Stok değişmez (aşağıda: Önizleme) |
+| `GET /v1/operations/{id}/history` | İşlemin geçmişi (#150): kim açtı, düzenledi, onayladı, iptal etti ya da geri aldı; onayla yazılan hareketler ve maliyet tutarı. Yetki özetle aynı |
 | `POST /v1/operations/{id}/confirm` | Onay. Gövde: `{ "version": 1 }`; başlık: `Idempotency-Key`. Stok, hareketler ve maliyet tek transaction'da yazılır. |
 | `POST /v1/operations/{id}/cancel` | Onay bekleyen işlemi iptal eder (açan kişi ya da yönetici) |
 | `POST /v1/operations/{id}/reverse` | Uygulanmış işlemi geri almak için ters kalemli, onay bekleyen bir ters kayıt (`REVERSAL`) açar; stok değişmez. İşlemin onay bekleyen ters kaydı varsa onu döner (201 yeni, 200 bekleyen). Aşağıda: Ters kayıt |
@@ -172,6 +173,22 @@ Seçenek olarak "normal giriş/çıkış gibi" kuralı vardı: geri giden mal or
 
 Kod: `operations.service.ts` (`preview`), `inventory/stock-preview.ts` ve `stock-ledger.repository.ts` (`previewEffects`).
 
+## İşlem geçmişi (#150)
+
+`GET /v1/operations/{id}/history` işlemin adımlarını ve yazılmış hareketlerini döner. Hiçbir şey yazmaz.
+
+- **Kaynak denetim kaydıdır.** Ayrı bir geçmiş tablosu yok. `audit_logs` satırı, anlattığı değişiklikle aynı
+  transaction'da yazılır (mimari değişmez 3); bu yüzden ekrandaki geçmiş stokla çelişemez.
+- **Neden özetten ayrı bir uç?** Özeti sohbet kartları da okur ve sık yenilenir. Geçmiş yalnızca ayrıntı ekranında
+  gerekir; kartlar bu sorguların bedelini ödemez.
+- **Modül sınırı:** operations modülü denetim satırlarını `AuditService.historyOf`, hareketleri ve tutarı
+  `InventoryService`, e-postaları `OrganizationsService` üzerinden okur; başka modülün tablosuna dokunmaz.
+- **Yetki:** Özetle aynı kural. Çalışan yalnızca bütün depolarında yetkili olduğu işlemin geçmişini görür. Şirketin
+  bütün denetim kaydını listeleyen bir ekran yoktur.
+- **Süresi dolan öneri:** Kimse dokunmadıysa `EXPIRED` kaydı yazılmamıştır; adım önerinin son onay anıyla hesaplanır.
+- **Tutar:** Hareketlerin miktar × birim maliyet toplamı, SQL'de `NUMERIC` ile, iki haneye yuvarlanır. Giriş, açılış,
+  çıkış ve firede vardır. Transferde mal şirketten çıkmadığı, sayımda fark iki yönlü olabildiği için yoktur.
+
 - Kalemler, onayın uygulayacağı sırayla stok etkilerine çevrilir: giriş +, çıkış ve fire −, transferde önce kaynaktan −, sonra hedefe +, sayımda stok sayılan miktara eşitlenir.
 - Hesap SQL'de yapılır. Her etkinin "önce"si, depodaki stok ile aynı depo ve ürüne düşen önceki etkilerin toplamıdır (`sum(...) over (partition by depo, ürün order by sıra)`). Aynı üründen iki çıkış kalemi varsa ikincisinin "önce"si birincinin "sonra"sıdır; onay da kalemleri bu sırayla uygular.
 - "Sonra" eksiye düşen kalem `sufficient: false` döner; web bu kalemi "Yetersiz stok" diye işaretler ve onay düğmesini kapatır.
@@ -184,7 +201,7 @@ Kod: `operations.service.ts` (`preview`), `inventory/stock-preview.ts` ve `stock
 | Sayfa | Ne var |
 | --- | --- |
 | `/operations/new` | Fiş formu: tür (giriş, çıkış, transfer, sayım, fire), depo (transferde çıkış ve hedef), girişte tedarikçi, çıkışta müşteri, not; kalemler: ürün arama penceresi, birim (ana birim ya da ek birimler, "1 koli = 12 adet"), miktar, girişte birim maliyet. Kaydedince işlem onay bekleyen olarak açılır |
-| `/operations/{id}` | Özet: kalem başına girilen miktar ve ana birim karşılığı, depo, stok önce → sonra (transferde iki depo), yeterli/yetersiz. "Onayla" ve "İptal et". Onaydan sonra yazılan hareketler ve yeni stok |
+| `/operations/{id}` | İşlem ayrıntısı (#150). Solda özet (depo, cari, kaynak, tutar, not) ve onay bekleyen işlemde kalemler: girilen miktar ve ana birim karşılığı, stok önce → sonra (transferde iki depo), yeterli/yetersiz. Uygulanmış işlemde kalemlerin yerinde yazılan hareketler: değişim, birim maliyet, sonraki stok ve ortalama. Sağda yapılacak iş ("Onayla" ve "İptal et" ya da "Geri al") ve geçmiş. "Onayla" stoğu değiştiren tek düğme; yetersiz kalem varsa kapalı |
 | `/` (gösterge paneli, #87) | Onay bekleyen işlem sayısı (kuyruğa bağlantı), kritik stoktaki ürün sayısı ve depo bazında listesi (ürün sayfasına bağlantı), son 10 hareket (ürün ve işleme bağlantı) |
 | `/approvals` (onay kuyruğu, #87) | Onay bekleyen işlemler: tür, kaynak, açan kişi, depolar, kalem sayısı, tarih, sohbet önerisinde son onay anı ve kalan süre; kaynak çipleri (Tümü, Sohbet, Ekran, İçe aktarma, Belge), tür ve depo süzgeci, sayfalama; satırdan özete bağlantı. Satır seçip toplu onay; sonuç işlem işlem gösterilir. Menüde bekleyen sayısı rozetle görünür |
 | `/stock` | Onay bekleyen işlemlerin kısa listesi (varsa; özete ve onay kuyruğuna bağlantıyla) ve depo bazında stok: depo seçimi, arama, stok süzgeci (tüm stok, kritik, stokta yok), ad, SKU ve miktara göre sıralama, sayfalama; miktar, kritik eşik, "Kritik"/"Stokta yok"/"Yeterli" rozeti, ortalama maliyet |
@@ -217,6 +234,8 @@ Kod: `operations.service.ts` (`preview`), `inventory/stock-preview.ts` ve `stock
 | `packages/api-client/test/bulk-confirm.spec.ts` | CI | Toplu onay: her işlem ayrı istek ve ayrı anahtarla, sırayla; biri reddedilse de ötekiler gider; ağ hatasından sonra aynı sürüm aynı anahtarla, yeni sürüm yeni anahtarla; sonuç eşlemesi (uygulandı, yetersiz stok, süresi doldu, sürüm değişti ve diğerleri) ve özet |
 | `packages/api-client/test/approval-deadline.spec.ts` | CI | Kuyruktaki kalan süre etiketi ve listenin yeniden okunacağı en yakın son onay anı |
 | `apps/api/test/stock-preview.spec.ts` | CI | Önizlemenin etkileri onayın uygulama sırasıyla üretmesi (transferde kaynak sonra hedef) |
+| `apps/api/test/operation-history.spec.ts` | CI | Denetim satırlarının geçmiş adımlarına çevrilmesi; süresi dolmuş önerinin kaydı yokken de görünmesi |
+| `apps/api/test-db/operation-history.db.spec.ts` | Gerçek veritabanı (`pnpm db:test`) | Geçmiş ucu gerçek veritabanında: adımlar, hareketler, maliyet tutarı, ters kaydın bağlantısı, 403 ve 404 |
 | `apps/api/test-db/stock.db.spec.ts` | Gerçek veritabanı (`pnpm db:test`) | Önizleme: aynı üründen iki çıkış kalemi, transfer, sayım, yetersiz kalem, onaylanmış işlem; depo bazında stok ve kritik eşik; hareket geçmişi, depo süzgeci ve sayfalama; çalışanın depo yetkisi; başka şirketin ürünü |
 | `apps/api/test-db/concurrency.db.spec.ts` | Gerçek veritabanı (`pnpm db:test`) | Eşzamanlı çıkış, deadlock tehlikesi ve kilit sırası, aynı anda gelen çift onay, çok kalemli rollback (aşağıda) |
 | `apps/api/test/operations-rules.spec.ts` (Ters kayıt kuralları) | CI | Geri alma kuralı (15 dakika, başkasının işlemi, açılış, ters kayıt, geri alınmış ve uygulanmamış işlem); ters kaydın kalemleri (ana birim, sayım farkı, hareketsiz kalem atlanır) ve adımları (tersten sıra, kaynak ve hedef) |

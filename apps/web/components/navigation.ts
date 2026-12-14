@@ -8,8 +8,10 @@ export interface NavItem {
   icon: LucideIcon;
   /** Yalnızca yöneticiye gösterilir. Asıl yetki API'de denetlenir; menü yalnızca gereksiz bağlantıyı gizler. */
   adminOnly?: boolean;
-  /** Bu bölüme ait sayılan diğer adresler (ör. stok işlemi sayfaları Stok durumu altında). */
+  /** Bu bölüme ait sayılan diğer adresler (ör. yeni stok işlemi Stok durumu, işlem ayrıntısı Onay kuyruğu altında). */
   also?: string[];
+  /** `also` altında olup başka bölüme ait adresler. */
+  except?: string[];
   /** Yanında onay bekleyen işlem sayısı gösterilir. */
   pendingBadge?: boolean;
 }
@@ -28,14 +30,14 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Genel',
     items: [
       { href: '/', label: 'Gösterge paneli', icon: LayoutDashboard },
-      { href: '/approvals', label: 'Onay kuyruğu', icon: ClipboardCheck, pendingBadge: true },
+      { href: '/approvals', label: 'Onay kuyruğu', icon: ClipboardCheck, pendingBadge: true, also: ['/operations'], except: ['/operations/new'] },
     ],
   },
   {
     label: 'Stok',
     items: [
       { href: '/products', label: 'Ürünler', icon: Package },
-      { href: '/stock', label: 'Stok durumu', icon: Boxes, also: ['/operations'] },
+      { href: '/stock', label: 'Stok durumu', icon: Boxes, also: ['/operations/new'] },
       { href: '/warehouses', label: 'Depolar ve araçlar', icon: Warehouse },
     ],
   },
@@ -55,5 +57,6 @@ export function isCurrentPath(pathname: string, item: NavItem): boolean {
   if (item.href === '/') {
     return pathname === '/';
   }
-  return [item.href, ...(item.also ?? [])].some((href) => pathname === href || pathname.startsWith(`${href}/`));
+  const under = (href: string): boolean => pathname === href || pathname.startsWith(`${href}/`);
+  return [item.href, ...(item.also ?? [])].some(under) && !(item.except ?? []).some(under);
 }

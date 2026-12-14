@@ -7,6 +7,7 @@ import type {
   CreateOperationInput,
   Movement,
   Operation,
+  OperationHistory,
   OperationItem,
   OperationList,
   OperationListQuery,
@@ -28,6 +29,7 @@ import type { ApplyLine, ReversalStep } from '../inventory/apply-stock.service.j
 import { InventoryService } from '../inventory/inventory.service.js';
 import type { OrganizationContext } from '../organizations/organization-context.js';
 import { OrganizationsService } from '../organizations/organizations.service.js';
+import { historyEvents } from './operation-history.js';
 import { canTransition } from './operation-state.js';
 import { OperationsRepository, toOperation } from './operations.repository.js';
 import type { MessageOperation, OperationRecord, PendingChatProposal } from './operations.repository.js';
@@ -39,6 +41,9 @@ import type { MessageOperation, OperationRecord, PendingChatProposal } from './o
 export type OperationActor = { kind: 'user'; userId: string; role: OrganizationRole } | { kind: 'system' };
 
 export type { PendingChatProposal } from './operations.repository.js';
+
+/** Maliyet tutarı anlamlı olan türler: malın şirkete girdiği ya da şirketten çıktığı işlemler. */
+const COSTED_TYPES: ReadonlySet<OperationType> = new Set(['STOCK_IN', 'OPENING', 'STOCK_OUT', 'WASTE']);
 
 /** Kalem doğrulama hatası; 422 OPERATION_LINES_INVALID cevabının details listesine girer. */
 export interface LineError {
@@ -593,14 +598,7 @@ export class OperationsService {
    * onaylayabilecek kullanıcıya gösterilir: depo yetkisi işlem açılırken ve onaydakiyle aynı kuralla denetlenir.
    */
   async preview(organizationId: string, actor: OperationActor, operationId: string): Promise<OperationPreview> {
-    const record = await this.repository.findRecord(this.db, organizationId, operationId);
-    if (!record) {
-      throw operationNotFound();
-    }
-    const operation = toOperation(record, await this.repository.listItems(this.db, organizationId, operationId));
-    if (actor.kind === 'user') {
-      await this.assertAccess(this.db, organizationId, actor.userId, operation.type, operation.items);
-    }
+    const { record, operation } = await this.readable(organizationId, actor, operationId);
     const [conversions, warehouses, partyName] = await Promise.all([
       this.catalog.convertToBaseUnits(this.db, organizationId, operation.items),
       this.inventory.findWarehouseStatuses(this.db, organizationId, warehousesOf(operation.items)),
@@ -690,6 +688,57 @@ export class OperationsService {
         targetStock: item.targetWarehouseId ? (effects?.get(`${item.lineNo}:target`) ?? null) : null,
       })),
     };
+  }
+
+  /**
+   * İşlemin geçmişi (#150): kim açtı, düzenledi, onayladı, iptal etti ya da geri aldı, ve onayla yazılan hareketler.
+   * Adımlar denetim kaydından okunur (audit modülü), hareketler inventory, e-postalar organizations modülünden (modül
+   * sınırı). Yetki özetle aynı: işlemi onaylayabilecek kullanıcı görür. Okumadır, hiçbir şey değişmez.
+   */
+  async history(organizationId: string, actor: OperationActor, operationId: string): Promise<OperationHistory> {
+    const { operation } = await this.readable(organizationId, actor, operationId);
+    const applied = operation.appliedAt !== null;
+    const [rows, movements, costTotal] = await Promise.all([
+      this.audit.historyOf(this.db, organizationId, 'operation', operationId),
+      applied ? this.inventory.listMovements(this.db, organizationId, operationId) : Promise.resolve([]),
+      applied && COSTED_TYPES.has(operation.type)
+        ? this.inventory.costTotalOf(this.db, organizationId, operationId)
+        : Promise.resolve(null),
+    ]);
+    const events = historyEvents(rows, operation);
+    const emailOf = await this.organizations.memberEmails(
+      organizationId,
+      events.flatMap((event) => (event.actorId ? [event.actorId] : [])),
+    );
+    return {
+      operationId,
+      source: operation.source,
+      events: events.map(({ kind, at, actorId, reversalOperationId }) => ({
+        kind,
+        at,
+        actor: actorId ? { userId: actorId, email: emailOf.get(actorId) ?? null } : null,
+        reversalOperationId,
+      })),
+      movements,
+      costTotal,
+    };
+  }
+
+  /** İşlemi okur ve kullanıcının onu görebildiğini denetler (özet ve geçmiş); yoksa 404, depo yetkisi yoksa 403. */
+  private async readable(
+    organizationId: string,
+    actor: OperationActor,
+    operationId: string,
+  ): Promise<{ record: OperationRecord; operation: Operation }> {
+    const record = await this.repository.findRecord(this.db, organizationId, operationId);
+    if (!record) {
+      throw operationNotFound();
+    }
+    const operation = toOperation(record, await this.repository.listItems(this.db, organizationId, operationId));
+    if (actor.kind === 'user') {
+      await this.assertAccess(this.db, organizationId, actor.userId, operation.type, operation.items);
+    }
+    return { record, operation };
   }
 
   /**

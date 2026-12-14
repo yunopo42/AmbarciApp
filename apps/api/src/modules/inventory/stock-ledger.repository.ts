@@ -258,6 +258,18 @@ export class StockLedgerRepository {
   }
 
   /**
+   * İşlemin hareketlerinin maliyet tutarı (#150): miktar × birim maliyet toplamı, iki haneye yuvarlanmış metin. Hareketi
+   * olmayan işlemde null. Çarpma ve toplama SQL'de NUMERIC ile yapılır (ADR-003).
+   */
+  async costTotalOf(executor: DbExecutor, organizationId: string, operationId: string): Promise<string | null> {
+    const [row] = await executor.execute<{ total: string | null }>(sql`
+      select round(sum(abs(quantity_change) * unit_cost), 2)::text as "total"
+      from ${inventoryMovements}
+      where organization_id = ${organizationId} and operation_id = ${operationId}`);
+    return row?.total ?? null;
+  }
+
+  /**
    * İşlemin depo-ürün başına stok değişimi (#106, operation.applied olayının yükü): ilk hareketten önceki ve son
    * hareketten sonraki miktar. Aynı üründen iki kalem olabilir; önce ilk kalemin, sonra son kalemin satırından alınır.
    * Çıkarma SQL'de NUMERIC ile yapılır (ADR-003); miktarlar metin döner.

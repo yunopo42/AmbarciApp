@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { pageQuery } from './catalog.js';
-import { actionSourceSchema, operationStatusSchema, operationTypeSchema } from './operations.js';
+import { actionSourceSchema, movementSchema, operationStatusSchema, operationTypeSchema } from './operations.js';
 import { warehouseRefSchema } from './stock.js';
 
 // İşlem listesi: onay kuyruğu (#87) ve onay bekleyen işlemlere geri dönmek için (ekrandan açılıp bırakılan fiş,
@@ -53,3 +53,36 @@ export const operationListSchema = z.object({
   pageSize: z.number().int(),
 });
 export type OperationList = z.infer<typeof operationListSchema>;
+
+/** İşlemin geçtiği adımlar; denetim kaydındaki operation.* eylemlerinin karşılığı. */
+export const operationEventKindSchema = z.enum(['CREATED', 'REVISED', 'APPLIED', 'CANCELLED', 'EXPIRED', 'REVERSED']);
+export type OperationEventKind = z.infer<typeof operationEventKindSchema>;
+
+export const operationEventSchema = z.object({
+  kind: operationEventKindSchema,
+  at: z.iso.datetime({ offset: true }),
+  /** Adımı atan; sistemin attığı adımda (süre aşımı, açılış betiği) ya da hesabı silinmiş kullanıcıda null. */
+  actor: operationCreatorSchema.nullable(),
+  /** Yalnızca REVERSED: bu işlemi geri alan ters kayıt. */
+  reversalOperationId: z.uuid().nullable(),
+});
+export type OperationEvent = z.infer<typeof operationEventSchema>;
+
+/**
+ * GET /v1/operations/{id}/history (#150): işlem ayrıntısı ekranının geçmişi. Özet (preview) onay kararı için gerekeni
+ * taşır ve sohbet kartlarında sık okunur; geçmiş ve yazılmış hareketler bu yüzden ayrı uçtadır.
+ */
+export const operationHistorySchema = z.object({
+  operationId: z.uuid(),
+  source: actionSourceSchema,
+  /** Eskiden yeniye. */
+  events: z.array(operationEventSchema),
+  /** Onayla yazılan hareketler, kalem sırasıyla; onaylanmamış işlemde boş. */
+  movements: z.array(movementSchema),
+  /**
+   * Hareketlerin maliyet tutarı (miktar × birim maliyet, iki hane; SQL'de). Yalnızca uygulanmış giriş, açılış, çıkış ve
+   * firede; transferde mal şirketten çıkmadığı, sayımda fark iki yönlü olabildiği için null.
+   */
+  costTotal: z.string().nullable(),
+});
+export type OperationHistory = z.infer<typeof operationHistorySchema>;

@@ -9,10 +9,11 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useApi } from '@/components/api-provider';
 
-// İşlemin önizlemesi, onayı ve iptali: web'deki özet sayfası (operation-review.tsx, 3. hafta) ve sohbet panelindeki
+// İşlemin önizlemesi, onayı ve iptali: web'deki ayrıntı sayfası (operation-detail.tsx) ve sohbet panelindeki
 // işlem kartı (#77) aynı istekleri ve aynı kuralları kullanır. Stok yalnızca onay ucunda değişir (mimari değişmez 2).
 
 const PREVIEW_PATH = '/v1/operations/{operationId}/preview';
+export const HISTORY_PATH = '/v1/operations/{operationId}/history';
 
 /**
  * Bir işlemin durumu ya da stok değişince eskiyen sorgular: önizlemeler, işlem listesi (onay kuyruğu ve menüdeki
@@ -23,6 +24,8 @@ export async function refreshOperationQueries(queryClient: QueryClient): Promise
   await Promise.all([
     // Bütün önizlemeler: ters kayıt onaylanınca geri aldığı işlemin kartı ve özeti de "Geri alındı" olur (#78).
     queryClient.invalidateQueries({ queryKey: ['get', PREVIEW_PATH] }),
+    // İşlem ayrıntısındaki geçmiş ve yazılan hareketler (#150).
+    queryClient.invalidateQueries({ queryKey: ['get', HISTORY_PATH] }),
     // Stok listesi, hareket geçmişi ve onay bekleyen işlemler bir sonraki açılışta sunucudan yeniden okunur.
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/operations'] }),
     queryClient.invalidateQueries({ queryKey: ['get', '/v1/warehouses/{warehouseId}/stock'] }),

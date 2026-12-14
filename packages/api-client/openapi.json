@@ -1798,6 +1798,75 @@
         ]
       }
     },
+    "/v1/operations/{operationId}/history": {
+      "get": {
+        "operationId": "OperationsController_history",
+        "parameters": [
+          {
+            "name": "operationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationHistoryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Şirket seçilmemiş ya da kimlik geçersiz",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Şirkete, role ya da depoya erişim yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "organization": []
+          }
+        ],
+        "summary": "İşlemin geçmişi: kim açtı, düzenledi, onayladı, iptal etti ya da geri aldı (denetim kaydından) ve onayla yazılan hareketler",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
     "/v1/operations/{operationId}/confirm": {
       "post": {
         "operationId": "OperationsController_confirm",
@@ -4551,17 +4620,46 @@
           "lines"
         ]
       },
-      "ConfirmOperationDto": {
+      "OperationEventDto": {
         "type": "object",
         "properties": {
-          "version": {
-            "type": "number",
-            "minimum": 1,
-            "description": "Kullanıcının gördüğü sürüm; işlem bu arada düzenlendiyse onay reddedilir"
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "REVISED",
+              "APPLIED",
+              "CANCELLED",
+              "EXPIRED",
+              "REVERSED"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "nullable": true,
+            "description": "Adımı atan; sistemin attığı adımda ya da hesabı silinmiş kullanıcıda null",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OperationCreatorDto"
+              }
+            ]
+          },
+          "reversalOperationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Yalnızca REVERSED: bu işlemi geri alan ters kayıt"
           }
         },
         "required": [
-          "version"
+          "kind",
+          "at",
+          "actor",
+          "reversalOperationId"
         ]
       },
       "MovementDto": {
@@ -4622,6 +4720,65 @@
           "unitCost",
           "quantityAfter",
           "averageCostAfter"
+        ]
+      },
+      "OperationHistoryDto": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "SCREEN",
+              "CHAT",
+              "DOCUMENT",
+              "IMPORT",
+              "SYSTEM"
+            ]
+          },
+          "events": {
+            "description": "Eskiden yeniye",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationEventDto"
+            }
+          },
+          "movements": {
+            "description": "Onayla yazılan hareketler; onaylanmamış işlemde boş",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovementDto"
+            }
+          },
+          "costTotal": {
+            "type": "string",
+            "nullable": true,
+            "example": "8832.00",
+            "description": "Hareketlerin maliyet tutarı; yalnızca uygulanmış giriş, açılış, çıkış ve firede"
+          }
+        },
+        "required": [
+          "operationId",
+          "source",
+          "events",
+          "movements",
+          "costTotal"
+        ]
+      },
+      "ConfirmOperationDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Kullanıcının gördüğü sürüm; işlem bu arada düzenlendiyse onay reddedilir"
+          }
+        },
+        "required": [
+          "version"
         ]
       },
       "ConfirmOperationResultDto": {
