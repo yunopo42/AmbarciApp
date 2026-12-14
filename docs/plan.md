@@ -167,7 +167,7 @@ Yenileme 7 Aralık'ta başladı (Plan değişikliği, 7 Aralık akşam). Arayüz
 - [x] Tasarım değerleri (#122) ve okuma uçları (#124)
 - [x] Web: kenar menüsü (#126), gösterge paneli (#128), onay kuyruğu (#130), ürünler (#132)
 - [x] Mobil: sekme çubuğu (#134), asistan (#136), stok ve tarama (#138), işlemler (#140)
-- [ ] Stok ve ürün listelerinde süzme (tümü, kritik, stokta yok) ve sıralama: web (#143), sonra mobil
+- [x] Stok ve ürün listelerinde süzme (tümü, kritik, stokta yok) ve sıralama: web (#143), mobil (#146)
 - [ ] Web: işlem ayrıntısı, ekip ve davet, kayıt ve şirket kurulumu
 - [ ] Mobil: hesap ekranı
 - [ ] Bilgisayara bağlı olmadan açılan Android APK'sı (`preview` profili; 9. haftadan öne alındı)
