@@ -59,28 +59,30 @@ export function Chip({ label, selected, ...props }: PressableProps & { label: st
 
 /**
  * Ana ve ikincil düğme: en az 48 yükseklik, yatay 20, köşe 8, label-lg (mobil panellerde tam genişlik). İsteğe bağlı
- * ikon yazının solunda, 18 px ve yazıyla aynı renkte.
+ * ikon yazının solunda, 18 px ve yazıyla aynı renkte. `danger`: geri alınamaz iş (hesap silme), kritik renkte dolu zemin.
  */
 export function Button({
   label,
   variant = 'primary',
   icon,
   ...props
-}: PressableProps & { label: string; variant?: 'primary' | 'secondary'; icon?: IconName }): JSX.Element {
-  const primary = variant === 'primary';
+}: PressableProps & { label: string; variant?: 'primary' | 'secondary' | 'danger'; icon?: IconName }): JSX.Element {
+  const secondary = variant === 'secondary';
+  const fill = variant === 'danger' ? colors.critical : colors.primary;
+  const pressedFill = variant === 'danger' ? colors.criticalFill : colors.primaryAction;
   return (
     <Pressable
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
-        primary ? { backgroundColor: pressed ? colors.primaryAction : colors.primary } : styles.buttonSecondary,
-        pressed && !primary ? { backgroundColor: colors.primarySoft } : null,
+        secondary ? styles.buttonSecondary : { backgroundColor: pressed ? pressedFill : fill },
+        pressed && secondary ? { backgroundColor: colors.primarySoft } : null,
         props.disabled ? { opacity: 0.5 } : null,
       ]}
       {...props}
     >
-      {icon ? <Icon name={icon} size={18} color={primary ? colors.onPrimary : colors.primary} /> : null}
-      <AppText variant="labelLg" tone={primary ? 'onPrimary' : 'primary'}>
+      {icon ? <Icon name={icon} size={18} color={secondary ? colors.primary : colors.onPrimary} /> : null}
+      <AppText variant="labelLg" tone={secondary ? 'primary' : 'onPrimary'}>
         {label}
       </AppText>
     </Pressable>
@@ -179,15 +181,17 @@ export function HeaderTextButton({ label, ...props }: PressableProps & { label: 
   );
 }
 
-/** Yükleniyor, hata ya da boş liste mesajı; hatada "Tekrar dene". */
+/** Yükleniyor, hata ya da boş liste mesajı; hatada "Tekrar dene", boş durumda isteğe bağlı tek düğme (`action`). */
 export function StateMessage({
   loading = false,
   message,
   onRetry,
+  action,
 }: {
   loading?: boolean;
   message: string;
   onRetry?: () => void;
+  action?: { label: string; onPress: () => void };
 }): JSX.Element {
   return (
     <View style={styles.state} accessibilityLiveRegion="polite">
@@ -196,6 +200,7 @@ export function StateMessage({
         {message}
       </AppText>
       {onRetry ? <Button label="Tekrar dene" variant="secondary" onPress={onRetry} /> : null}
+      {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
     </View>
   );
 }
