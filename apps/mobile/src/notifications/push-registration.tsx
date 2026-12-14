@@ -8,18 +8,18 @@ import { Modal, StyleSheet, View } from 'react-native';
 
 import { useApi } from '@/api/api-provider';
 import { useOrganizations } from '@/api/organization-provider';
+import { useAuth } from '@/auth/auth-provider';
 import { AppText } from '@/components/app-text';
 import { Button, Card } from '@/components/ui';
-import { errorMessage } from '@/lib/api';
 import { colors, spacing } from '@/theme';
 
 import {
-  devicePushToken,
   markPushPromptAnswered,
+  pushDisabled,
   pushPermission,
   pushPromptAnswered,
+  registerPushToken,
   requestPushPermission,
-  storePushToken,
 } from './push';
 
 /**
@@ -33,10 +33,12 @@ let pending: { target: PushData; id: string } | null = null;
  * Girişten sonra bildirim kaydı ve bildirime dokunma (#106). Aktif şirket için:
  * - izin verilmişse token'ı API'ye kaydeder (her açılışta ve şirket değişince: token değişebilir);
  * - izin hiç sorulmamışsa önce ne için istendiğini anlatan bir pencere gösterir, sonra sistem iznini ister;
- * - izin verilmezse hiçbir şey yapmaz: uygulama bildirimsiz aynı şekilde çalışır.
+ * - izin verilmezse ya da kullanıcı Hesap'taki anahtarı kapattıysa (#148) hiçbir şey yapmaz: uygulama bildirimsiz aynı
+ *   şekilde çalışır.
  */
 export function PushRegistration(): JSX.Element | null {
   const { client } = useApi();
+  const userId = useAuth().session?.user.id;
   const { active, organizations, selectOrganization } = useOrganizations();
   const router = useRouter();
   const [explaining, setExplaining] = useState(false);
@@ -45,12 +47,7 @@ export function PushRegistration(): JSX.Element | null {
 
   const register = useCallback(async (): Promise<void> => {
     try {
-      const token = await devicePushToken();
-      const { error } = await client.PUT('/v1/notifications/push-token', { body: { token } });
-      if (error) {
-        throw new Error(errorMessage(error));
-      }
-      await storePushToken(token);
+      await registerPushToken(client);
     } catch (error) {
       // Emülatör, ağ ya da Expo hatası: bildirim gelmez, uygulama çalışmaya devam eder; bir sonraki açılışta denenir.
       // Kullanıcıya gösterilmez ama geliştirirken Metro'da görünsün (token yazılmaz).
@@ -59,11 +56,14 @@ export function PushRegistration(): JSX.Element | null {
   }, [client]);
 
   useEffect(() => {
-    if (!active) {
+    if (!active || !userId) {
       return;
     }
     let cancelled = false;
     void (async () => {
+      if (await pushDisabled(userId)) {
+        return;
+      }
       const permission = await pushPermission();
       if (cancelled) {
         return;
@@ -77,7 +77,7 @@ export function PushRegistration(): JSX.Element | null {
     return () => {
       cancelled = true;
     };
-  }, [active, register]);
+  }, [active, register, userId]);
 
   const open = useCallback(
     (target: PushData, id: string): void => {
@@ -146,7 +146,8 @@ export function PushRegistration(): JSX.Element | null {
           <AppText variant="titleMd">Bildirimlere izin ver</AppText>
           <AppText tone="muted">
             Ambarcı iki durumda bildirim gönderir: bir ürün kritik stok eşiğinin altına düştüğünde (yöneticilere) ve
-            sohbette açtığın öneri 10 dakikadır onay beklediğinde. İzin vermezsen uygulama aynı şekilde çalışır.
+            sohbette açtığın öneri 10 dakikadır onay beklediğinde. İzin vermezsen uygulama aynı şekilde çalışır; sonradan
+            Hesap sekmesinden açabilirsin.
           </AppText>
           <Button label="İzin ver" onPress={() => void answer(true)} />
           <Button label="Şimdi değil" variant="secondary" onPress={() => void answer(false)} />

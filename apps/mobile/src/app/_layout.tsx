@@ -55,6 +55,7 @@ function RootStack(): JSX.Element {
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Ambarcı' }} />
         <Stack.Screen name="products/[productId]" options={{ title: 'Ürün' }} />
         <Stack.Screen name="operations/[operationId]" options={{ title: 'İşlem' }} />
+        <Stack.Screen name="join-organization" options={{ title: 'Davet koduyla katıl' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Hesabımı sil' }} />
         <Stack.Screen name="documents/new" options={{ title: 'İrsaliye' }} />
       </Stack.Protected>

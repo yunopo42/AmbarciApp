@@ -8,6 +8,7 @@ import { errorMessage } from '@/lib/api';
 
 interface OrganizationState {
   status: 'loading' | 'ready' | 'error';
+  /** Son isteğin hatası; `ready` durumunda da dolu olabilir (liste var ama yenilenemedi). */
   error: string | null;
   organizations: OrganizationMembership[];
   /** Aktif şirket; API'ye X-Organization-Id başlığıyla gider ve orada üyelikle doğrulanır. */
@@ -66,14 +67,15 @@ export function OrganizationProvider({ children }: { children: ReactNode }): JSX
 
   const value = useMemo<OrganizationState>(
     () => ({
-      status: query.isPending ? 'loading' : query.isError ? 'error' : 'ready',
+      // Yenileme (Hesap'ta aşağı çekme) başarısız olursa eldeki liste durur; hata yalnızca hiç liste yokken ekranı kapatır.
+      status: query.data ? 'ready' : query.isError ? 'error' : 'loading',
       error: query.isError ? errorMessage(query.error) : null,
       organizations,
       active,
       selectOrganization,
       reload,
     }),
-    [query.isPending, query.isError, query.error, organizations, active, selectOrganization, reload],
+    [query.data, query.isError, query.error, organizations, active, selectOrganization, reload],
   );
 
   return (

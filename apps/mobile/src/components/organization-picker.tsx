@@ -57,9 +57,18 @@ export function CompanyTitle({ onPress }: { onPress: () => void }): JSX.Element 
 
 /**
  * Şirket seçimi: kullanıcının şirketleri ve her birindeki rolü. Seçilince aktif şirket değişir; bütün ekranlar o
- * şirketin verisiyle baştan kurulur (OrganizationProvider). Hesap sekmesindeki seçimle aynı iş.
+ * şirketin verisiyle baştan kurulur (OrganizationProvider). Asistan başlığında ve Hesap'ta aynı pencere; `onSelected`
+ * seçimden sonra çağrılır.
  */
-export function OrganizationPicker({ visible, onClose }: { visible: boolean; onClose: () => void }): JSX.Element {
+export function OrganizationPicker({
+  visible,
+  onClose,
+  onSelected,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSelected?: () => void;
+}): JSX.Element {
   const { organizations, active, selectOrganization } = useOrganizations();
   return (
     <OptionSheet
@@ -71,7 +80,10 @@ export function OrganizationPicker({ visible, onClose }: { visible: boolean; onC
         detail: ROLE_LABELS[organization.role],
       }))}
       selectedId={active?.id ?? null}
-      onSelect={selectOrganization}
+      onSelect={(organizationId) => {
+        selectOrganization(organizationId);
+        onSelected?.();
+      }}
       onClose={onClose}
     />
   );

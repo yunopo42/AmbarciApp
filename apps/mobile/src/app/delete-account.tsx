@@ -1,7 +1,8 @@
 import { ACCOUNT_DELETION_CONFIRMATION, isAccountDeletionConfirmed } from '@ambarci/shared';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import type { JSX } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useApi } from '@/api/api-provider';
 import { useAuth } from '@/auth/auth-provider';
@@ -17,6 +18,7 @@ import { spacing } from '@/theme';
  * silinmez. Sunucu da aynı metni ister. Silinince bu cihazdaki oturum kapanır ve giriş ekranına dönülür.
  */
 export default function DeleteAccountScreen(): JSX.Element {
+  const router = useRouter();
   const { client } = useApi();
   const { signOut } = useAuth();
   const [text, setText] = useState('');
@@ -47,18 +49,27 @@ export default function DeleteAccountScreen(): JSX.Element {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Card style={styles.gap}>
-          <AppText variant="titleMd">Silinir</AppText>
-          <AppText tone="muted">
-            Hesabın, şirket üyeliklerin ve depo yetkilerin, sohbetlerin ve mesajların, bildirim kaydın.
+        <Card style={styles.card}>
+          <AppText variant="headlineSm" accessibilityRole="header">
+            Hesabın kalıcı olarak silinsin mi?
           </AppText>
-          <AppText variant="titleMd">Kalır, adının bağlantısı boşalır</AppText>
-          <AppText tone="muted">
-            Yaptığın stok işlemleri, denetim kayıtları ve asistanın kullanım kaydı. Şirketin stoğu bu kayıtlara dayanır.
+          <View style={styles.gap}>
+            <AppText variant="bodyLgBold">Silinir</AppText>
+            <AppText tone="muted">
+              Hesabın, şirket üyeliklerin ve depo yetkilerin, sohbetlerin ve mesajların, bildirim kaydın.
+            </AppText>
+          </View>
+          <View style={styles.gap}>
+            <AppText variant="bodyLgBold">Kalır, adının bağlantısı boşalır</AppText>
+            <AppText tone="muted">
+              Yaptığın stok işlemleri, denetim kayıtları ve asistanın kullanım kaydı. Şirketin stoğu bu kayıtlara dayanır.
+            </AppText>
+          </View>
+          <AppText variant="labelLg" tone="critical">
+            Bu işlem geri alınamaz.
           </AppText>
-          <AppText tone="critical">Bu işlem geri alınamaz.</AppText>
         </Card>
-        <Card style={styles.gap}>
+        <Card style={styles.card}>
           <AppText>
             Onaylamak için <AppText variant="bodyLgBold">{ACCOUNT_DELETION_CONFIRMATION}</AppText> yaz:
           </AppText>
@@ -75,11 +86,19 @@ export default function DeleteAccountScreen(): JSX.Element {
               {error}
             </AppText>
           ) : null}
-          <Button
-            label={pending ? 'Siliniyor…' : 'Hesabımı kalıcı olarak sil'}
-            disabled={!confirmed || pending}
-            onPress={() => void handleDelete()}
-          />
+          <View style={styles.actions}>
+            <View style={styles.flex}>
+              <Button label="Vazgeç" variant="secondary" disabled={pending} onPress={() => router.back()} />
+            </View>
+            <View style={styles.flex}>
+              <Button
+                label={pending ? 'Siliniyor…' : 'Hesabı sil'}
+                variant="danger"
+                disabled={!confirmed || pending}
+                onPress={() => void handleDelete()}
+              />
+            </View>
+          </View>
         </Card>
         <PrivacyLink />
       </ScrollView>
@@ -95,7 +114,14 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.md,
   },
+  card: {
+    gap: spacing.md,
+  },
   gap: {
+    gap: spacing.xs,
+  },
+  actions: {
+    flexDirection: 'row',
     gap: spacing.sm,
   },
 });

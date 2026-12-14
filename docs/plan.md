@@ -169,7 +169,7 @@ Yenileme 7 Aralık'ta başladı (Plan değişikliği, 7 Aralık akşam). Arayüz
 - [x] Mobil: sekme çubuğu (#134), asistan (#136), stok ve tarama (#138), işlemler (#140)
 - [x] Stok ve ürün listelerinde süzme (tümü, kritik, stokta yok) ve sıralama: web (#143), mobil (#146)
 - [ ] Web: işlem ayrıntısı, ekip ve davet, kayıt ve şirket kurulumu
-- [ ] Mobil: hesap ekranı
+- [x] Mobil: hesap ekranı, bildirim anahtarı ve davet koduyla katılma (#148)
 - [ ] Bilgisayara bağlı olmadan açılan Android APK'sı (`preview` profili; 9. haftadan öne alındı)
 - [ ] Birleşik `main` üzerinde tam veritabanı testi ve gösterim provası
 

@@ -109,8 +109,14 @@ Render Free, 15 dakika istek almayan servisi uyutur; worker API ile aynı süre�
 - İzin verilirse Expo token'ı alınır ve `PUT /v1/notifications/push-token` ile aktif şirket için kaydedilir (her
   açılışta ve şirket değişince: token değişebilir).
 - İzin verilmezse uygulama eskisi gibi çalışır; bildirim gelmez.
+- Hesap ekranında "Bu telefona bildirim gönder" anahtarı var (#148). Anahtar gerçek durumu gösterir: izin verilmiş ve
+  telefon API'de kayıtlıysa açıktır. Kapatınca kayıt `DELETE` ile bütün şirketlerden silinir ve bu hesap için açılışta
+  yeniden yapılmaz (tercih yalnızca telefonda durur). Açınca gerekiyorsa izin istenir ve aktif şirket için kayıt yapılır;
+  diğer şirketlerin kaydı o şirkete geçilince yapılır. İzin daha önce reddedildiyse telefonun ayarları açılır, dönünce
+  kayıt kendiliğinden tamamlanır.
 - Çıkışta `DELETE /v1/notifications/push-token` ile bu telefonun kaydı kullanıcının bütün şirketlerinden silinir.
-  Ağ yoksa kayıt kalır; aynı telefonda başka biri giriş yapınca kayıt ona geçer.
+  Ağ yoksa kayıt kalır; aynı telefonda başka biri giriş yapınca kayıt ona geçer. Silme isteği en fazla 5 saniye
+  beklenir (#148): sunucu uykudaysa istek yine de gönderilmiş olur, kullanıcı uyanmasını beklemeden çıkar.
 - Android bildirimi için Firebase anahtarı EAS'te durur (#103, `GOOGLE_SERVICES_JSON`); uygulama açılışta `default`
   adlı Android kanalını kurar, API bu kanala gönderir.
 
