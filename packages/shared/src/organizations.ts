@@ -39,6 +39,9 @@ export const invitationSchema = z.object({
 });
 export type Invitation = z.infer<typeof invitationSchema>;
 
+/** GET /v1/invitations (yalnızca yönetici): kullanılmamış ve süresi dolmamış kodlar, en yeni önce. */
+export const invitationListSchema = z.array(invitationSchema);
+
 /** POST /v1/invitations/accept */
 export const acceptInvitationSchema = z.object({
   code: z.string().trim().min(8).max(32),

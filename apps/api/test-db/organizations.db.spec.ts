@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { createDatabase } from '@ambarci/db';
-import { apiErrorSchema, invitationSchema, ORGANIZATION_HEADER, organizationMembershipSchema } from '@ambarci/shared';
+import { apiErrorSchema, invitationListSchema, invitationSchema, ORGANIZATION_HEADER, organizationMembershipSchema } from '@ambarci/shared';
 import type { INestApplication } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import request from 'supertest';
@@ -139,6 +139,20 @@ describe('Şirketler, davetler ve izolasyon (gerçek veritabanı)', () => {
     const anyMember = (members.body as { id: string }[])[0]?.id;
     const grant = await call('put', `/v1/members/${anyMember}/warehouses/${warehouseC}`, ADMIN_A, orgA).expect(404);
     expect(apiErrorSchema.parse(grant.body).error.code).toBe('WAREHOUSE_NOT_FOUND');
+  });
+
+  it('davet listesi: kullanılan ve süresi dolan kod düşer, en yeni önce, başka şirketin yöneticisi göremez', async () => {
+    const codesOf = async (): Promise<string[]> =>
+      invitationListSchema.parse((await call('get', '/v1/invitations', ADMIN_A, orgA).expect(200)).body).map((row) => row.code);
+    const before = await codesOf();
+    const older = await createInvitation();
+    const newer = await createInvitation();
+    expect(await codesOf()).toEqual([newer, older, ...before]);
+
+    await db.execute(sql`update invitations set expires_at = now() - interval '1 minute' where code = ${newer}`);
+    await db.execute(sql`update invitations set used_at = now() where code = ${older}`);
+    expect(await codesOf()).toEqual(before);
+    await call('get', '/v1/invitations', ADMIN_C, orgA).expect(403);
   });
 
   it('aynı davet kodu aynı anda iki kez gönderilirse yalnızca biri üye olur', async () => {

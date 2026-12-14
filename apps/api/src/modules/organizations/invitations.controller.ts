@@ -1,6 +1,6 @@
 import { acceptInvitationSchema, createInvitationSchema } from '@ambarci/shared';
 import type { AcceptInvitationInput, AuthUser, CreateInvitationInput } from '@ambarci/shared';
-import { Body, Controller, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -26,6 +26,14 @@ import { OrganizationsService } from './organizations.service.js';
 @Controller('invitations')
 export class InvitationsController {
   constructor(@Inject(OrganizationsService) private readonly organizations: OrganizationsService) {}
+
+  @Get()
+  @OrganizationScoped({ roles: ['ADMIN'] })
+  @ApiOperation({ summary: 'Aktif şirketin kullanılmamış ve süresi dolmamış davet kodları, en yeni önce (yalnızca yönetici)' })
+  @ApiOkResponse({ type: [InvitationDto] })
+  list(@CurrentOrganization() organization: OrganizationContext): Promise<InvitationDto[]> {
+    return this.organizations.listInvitations(organization.id);
+  }
 
   @Post()
   @OrganizationScoped({ roles: ['ADMIN'] })

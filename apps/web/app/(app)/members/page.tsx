@@ -2,18 +2,16 @@ import type { Metadata } from 'next';
 import type { JSX } from 'react';
 
 import { MembersManager } from '@/components/members-manager';
-import { PageHeader } from '@/components/page-header';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
   title: 'Ekip · Ambarcı',
 };
 
-// Yetki API'de denetlenir (yalnızca yönetici); bu sayfa çalışana yalnızca bilgi mesajı gösterir.
-export default function MembersPage(): JSX.Element {
-  return (
-    <>
-      <PageHeader title="Ekip" description="Çalışanları davet kodu ile ekle, hangi depolarda işlem yapacaklarını seç." />
-      <MembersManager />
-    </>
-  );
+// Yetki API'de denetlenir (yalnızca yönetici); bu sayfa çalışana yalnızca bilgi mesajı gösterir. Kullanıcı kimliği
+// yalnızca listede "(sen)" yazmak içindir.
+export default async function MembersPage(): Promise<JSX.Element> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getClaims();
+  return <MembersManager currentUserId={data?.claims.sub ?? null} />;
 }

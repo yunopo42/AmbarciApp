@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { apiErrorSchema, invitationSchema, ORGANIZATION_HEADER, organizationMembershipSchema } from '@ambarci/shared';
+import { apiErrorSchema, invitationListSchema, invitationSchema, ORGANIZATION_HEADER, organizationMembershipSchema } from '@ambarci/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -139,6 +139,26 @@ describe('Şirket bağlamı, roller ve davetler', () => {
       const days = (new Date(invitation.expiresAt).getTime() - Date.now()) / 86_400_000;
       expect(days).toBeGreaterThan(6.9);
       expect(days).toBeLessThanOrEqual(7);
+    });
+
+    it('geçerli davet kodları en yeni önce listelenir; kullanılan, süresi dolan ve başka şirketin kodu görünmez', async () => {
+      store.addInvitation({ organizationId: orgA, code: 'ESKIKOD234', role: 'EMPLOYEE', expiresAt: new Date(Date.now() - 1000), usedAt: null });
+      store.addInvitation({ organizationId: orgB, code: 'BASKASI234', role: 'ADMIN', expiresAt: new Date(Date.now() + 60_000), usedAt: null });
+      const used = invitationSchema.parse((await call('post', '/v1/invitations', ADMIN_A, orgA).send({}).expect(201)).body);
+      await call('post', '/v1/invitations/accept', NEWCOMER).send({ code: used.code }).expect(200);
+      const first = invitationSchema.parse((await call('post', '/v1/invitations', ADMIN_A, orgA).send({}).expect(201)).body);
+      const second = invitationSchema.parse(
+        (await call('post', '/v1/invitations', ADMIN_A, orgA).send({ role: 'ADMIN', expiresInDays: 1 }).expect(201)).body,
+      );
+
+      const response = await call('get', '/v1/invitations', ADMIN_A, orgA).expect(200);
+      expect(invitationListSchema.parse(response.body)).toEqual([second, first]);
+    });
+
+    it('çalışan davet kodlarını göremez: 403 ROLE_FORBIDDEN', async () => {
+      const response = await call('get', '/v1/invitations', EMPLOYEE_A, orgA).expect(403);
+      expect(errorCode(response.body)).toBe('ROLE_FORBIDDEN');
+      await call('get', '/v1/invitations', ADMIN_B, orgA).expect(403);
     });
 
     it('geçersiz davet isteği: 400 VALIDATION_FAILED ve alan ayrıntısı', async () => {

@@ -326,6 +326,7 @@ Kararlar:
 - A şirketinin yöneticisi `X-Organization-Id` başlığına C şirketini yazınca 403 alır; C de A'ya erişemez (depolar, üyeler, davet üretimi).
 - Kendi şirketinin depo listesinde başka şirketin deposu yoktur. Başka şirketin depo kimliği bilinse bile 404 döner ve o depoya yetki verilemez; bunu bileşik yabancı anahtar engeller.
 - Aynı davet kodu iki kullanıcı tarafından aynı anda gönderildiğinde yalnızca biri üye olur (satır kilidi, `FOR UPDATE`).
+- Davet listesinde (`GET /v1/invitations`, #152) yalnızca kullanılmamış ve süresi dolmamış kodlar, en yeni önce görünür; başka şirketin yöneticisi 403 alır.
 
 Guard, rol, depo yetkisi ve davet kurallarının ayrıntılı senaryoları veritabanı olmadan CI'da çalışır (`apps/api/test/organizations.e2e.spec.ts`).
 
