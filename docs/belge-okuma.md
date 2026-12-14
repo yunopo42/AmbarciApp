@@ -78,7 +78,7 @@ sohbet Haiku, belge Sonnet). Effort `CLAUDE_DOC_EFFORT` (varsayılan `low`): iş
 değil. İlk denemede kalem hataları görülürse `medium` denenir; deploy gerekmez. Sonnet 5.5'te düşünme kapatılamıyor
 (adaptive). Sunucu tarafı yedek model (beta `server-side-fallback-2026-07-01`, `fallbacks: "default"`) açık:
 güvenlik sınıflandırıcısı bir belgeyi reddederse API aynı isteği Sonnet 5'te tekrarlar. Sonnet 5 aynı fiyatta;
-kayıtta `model` kolonu cevabı veren modeli gösterir. Sonnet ile Haiku'nun belge okumadaki kıyası 8. haftada ölçülür
+kayıtta `model` kolonu cevabı veren modeli gösterir. Sonnet ile Haiku'nun belge okumadaki kıyası 9. haftada ölçülür
 (#112).
 
 **8. Gövde sınırı ve süre.** API'nin JSON gövde sınırı 2 MB; bu uç için ayrı sınır açılmadı. Görüntünün base64
@@ -176,7 +176,7 @@ Telefon denemesi (1 Aralık 2026): `claude-sonnet-5-5`, effort `low`, 6 okuma, h
 - İlk belgede not "İrsaliye 2026000451" geldi: model sıra numarasını aldı, seri harflerini ("AKT") almadı. Belgede
   ikisi ayrı etiketlerle yazıyordu.
 - Okumanın ham çıktısı saklanmadığı için modelin alan alan doğruluğu ölçülmedi. Bu ölçüm, 15–20 gerçek belgeyle
-  8. haftadaki kıyasta yapılacak (#112).
+  9. haftadaki kıyasta yapılacak (#112).
 
 ## Yol haritası
 
