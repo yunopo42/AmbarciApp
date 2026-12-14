@@ -2,7 +2,7 @@ import { invitations, organizations, organizationUsers, userWarehouseAccess } fr
 import type { Database, DbExecutor } from '@ambarci/db';
 import type { Member, OrganizationMembership, OrganizationRole } from '@ambarci/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
 
 import { postgresErrorOf } from '../../common/postgres-error.js';
@@ -96,6 +96,18 @@ export class OrganizationsRepository {
     createdBy: string;
   }): Promise<void> {
     await this.db.insert(invitations).values(input);
+  }
+
+  /** Hâlâ kullanılabilen davetler (kullanılmamış ve süresi dolmamış), en yeni önce. */
+  async listValidInvitations(
+    organizationId: string,
+    now: Date,
+  ): Promise<{ code: string; role: OrganizationRole; expiresAt: Date }[]> {
+    return this.db
+      .select({ code: invitations.code, role: invitations.role, expiresAt: invitations.expiresAt })
+      .from(invitations)
+      .where(and(eq(invitations.organizationId, organizationId), isNull(invitations.usedAt), gt(invitations.expiresAt, now)))
+      .orderBy(desc(invitations.createdAt), asc(invitations.code));
   }
 
   /**

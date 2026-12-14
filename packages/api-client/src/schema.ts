@@ -64,7 +64,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Aktif şirketin kullanılmamış ve süresi dolmamış davet kodları, en yeni önce (yalnızca yönetici) */
+        get: operations["InvitationsController_list"];
         put?: never;
         /** Aktif şirket için tek kullanımlık, süreli davet kodu üretir (yalnızca yönetici) */
         post: operations["InvitationsController_create"];
@@ -622,6 +623,17 @@ export interface components {
             /** @description Çalışanın stok işlemi yapabildiği depolar; yönetici bütün depolarda yetkilidir (liste boş gelir) */
             warehouseIds: string[];
         };
+        InvitationDto: {
+            /**
+             * @description Tek kullanımlık davet kodu
+             * @example K7M2XQ9RTA
+             */
+            code: string;
+            /** @enum {string} */
+            role: "ADMIN" | "EMPLOYEE";
+            /** Format: date-time */
+            expiresAt: string;
+        };
         CreateInvitationDto: {
             /**
              * @default EMPLOYEE
@@ -633,17 +645,6 @@ export interface components {
              * @default 7
              */
             expiresInDays: number;
-        };
-        InvitationDto: {
-            /**
-             * @description Tek kullanımlık davet kodu
-             * @example K7M2XQ9RTA
-             */
-            code: string;
-            /** @enum {string} */
-            role: "ADMIN" | "EMPLOYEE";
-            /** Format: date-time */
-            expiresAt: string;
         };
         AcceptInvitationDto: {
             /**
@@ -1682,6 +1683,43 @@ export interface operations {
                 };
             };
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    InvitationsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationDto"][];
+                };
+            };
+            /** @description Şirket seçilmemiş ya da kimlik geçersiz */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Şirkete, role ya da depoya erişim yok */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

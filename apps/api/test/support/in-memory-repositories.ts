@@ -113,6 +113,12 @@ export function inMemoryOrganizationsRepository(store: InMemoryStore): Organizat
     async createInvitation(input) {
       store.addInvitation({ ...input, usedAt: null });
     },
+    async listValidInvitations(organizationId, now) {
+      return store.invitations
+        .filter((row) => row.organizationId === organizationId && !row.usedAt && row.expiresAt > now)
+        .map(({ code, role, expiresAt }) => ({ code, role, expiresAt }))
+        .reverse();
+    },
     async acceptInvitation(code, userId, now): Promise<AcceptInvitationResult> {
       const invitation = store.invitations.find((row) => row.code === code);
       if (!invitation) {

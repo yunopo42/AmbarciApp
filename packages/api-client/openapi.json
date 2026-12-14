@@ -194,6 +194,57 @@
       }
     },
     "/v1/invitations": {
+      "get": {
+        "operationId": "InvitationsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Şirket seçilmemiş ya da kimlik geçersiz",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Şirkete, role ya da depoya erişim yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "organization": []
+          }
+        ],
+        "summary": "Aktif şirketin kullanılmamış ve süresi dolmamış davet kodları, en yeni önce (yalnızca yönetici)",
+        "tags": [
+          "invitations"
+        ]
+      },
       "post": {
         "operationId": "InvitationsController_create",
         "parameters": [],
@@ -3455,26 +3506,6 @@
           "warehouseIds"
         ]
       },
-      "CreateInvitationDto": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "type": "string",
-            "enum": [
-              "ADMIN",
-              "EMPLOYEE"
-            ],
-            "default": "EMPLOYEE"
-          },
-          "expiresInDays": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 30,
-            "default": 7,
-            "description": "Kodun geçerli olacağı gün sayısı"
-          }
-        }
-      },
       "InvitationDto": {
         "type": "object",
         "properties": {
@@ -3500,6 +3531,26 @@
           "role",
           "expiresAt"
         ]
+      },
+      "CreateInvitationDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "EMPLOYEE"
+            ],
+            "default": "EMPLOYEE"
+          },
+          "expiresInDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 7,
+            "description": "Kodun geçerli olacağı gün sayısı"
+          }
+        }
       },
       "AcceptInvitationDto": {
         "type": "object",

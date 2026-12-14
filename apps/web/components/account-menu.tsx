@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronUp, ShieldCheck } from 'lucide-react';
+import { Building2, ChevronUp, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import type { JSX } from 'react';
 
@@ -12,8 +12,8 @@ import { initialsOf } from '@/lib/utils';
 const MENU_ID = 'account-menu';
 
 /**
- * Kenar menüsünün altındaki hesap düğmesi: oturumdaki e-posta. Açılınca gizlilik ve KVKK metni ile çıkış. Kullanıcının
- * görünen adı tutulmadığı için e-posta gösterilir.
+ * Kenar menüsünün altındaki hesap düğmesi: oturumdaki e-posta. Açılınca başka bir şirket kurma ya da davetle katılma,
+ * gizlilik ve KVKK metni ile çıkış. Kullanıcının görünen adı tutulmadığı için e-posta gösterilir.
  */
 export function AccountMenu({ email }: { email: string | null }): JSX.Element {
   const { open, toggle, close, containerRef, triggerRef, onKeyDown } = usePopover();
@@ -26,6 +26,14 @@ export function AccountMenu({ email }: { email: string | null }): JSX.Element {
           id={MENU_ID}
           className="absolute inset-x-0 bottom-full z-30 mb-1 flex flex-col gap-1 rounded-md border border-border-strong bg-card p-2 shadow-2"
         >
+          <Link
+            href="/onboarding"
+            onClick={close}
+            className="flex min-h-10 items-center gap-2 rounded-sm px-2 text-body-md text-text hover:bg-divider focus-visible:outline-2 focus-visible:outline-primary-action"
+          >
+            <Building2 aria-hidden className="size-4 shrink-0 text-text-muted" />
+            Şirket kur ya da katıl
+          </Link>
           <Link
             href={PRIVACY_PATH}
             onClick={close}

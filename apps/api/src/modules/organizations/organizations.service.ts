@@ -75,6 +75,12 @@ export class OrganizationsService {
     return { code, role: input.role, expiresAt: expiresAt.toISOString() };
   }
 
+  /** Şirketin geçerli davet kodları (#152). Yönetici, ürettiği kodu pencereyi kapattıktan sonra da görüp iletebilir. */
+  async listInvitations(organizationId: string, now = new Date()): Promise<Invitation[]> {
+    const rows = await this.repository.listValidInvitations(organizationId, now);
+    return rows.map((row) => ({ ...row, expiresAt: row.expiresAt.toISOString() }));
+  }
+
   async acceptInvitation(code: string, userId: string, now = new Date()): Promise<OrganizationMembership> {
     const result = await this.repository.acceptInvitation(normalizeInvitationCode(code), userId, now);
     switch (result.kind) {
