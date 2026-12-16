@@ -2,14 +2,14 @@ import { acceptInvitationSchema, ROLE_LABELS } from '@ambarci/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import type { JSX } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useApi } from '@/api/api-provider';
 import { useOrganizations } from '@/api/organization-provider';
 import { AppText } from '@/components/app-text';
 import { Button, Card, TextField } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
-import { spacing } from '@/theme';
+import { spacing, typography } from '@/theme';
 
 /**
  * Davet koduyla şirkete katılma (#148): web'deki formla aynı uç (POST /v1/invitations/accept). Katılınan şirket aktif
@@ -58,32 +58,43 @@ export default function JoinOrganizationScreen(): JSX.Element {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Card style={styles.card}>
-          <AppText tone="muted">
-            Yöneticinden aldığın kodu yaz. Büyük/küçük harf ve tire farkı önemli değil; her kod bir kez kullanılır.
-          </AppText>
-          <TextField
-            accessibilityLabel="Davet kodu"
-            placeholder="Davet kodu"
-            value={code}
-            onChangeText={setCode}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            autoComplete="off"
-            maxLength={32}
-            editable={!joining}
-            returnKeyType="done"
-            onSubmitEditing={() => void handleJoin()}
-          />
+          <View style={styles.gapXs}>
+            <AppText variant="headlineSm" accessibilityRole="header">
+              Şirketine katıl
+            </AppText>
+            <AppText tone="muted">
+              Yöneticin web panelindeki Ekip ekranından bir davet kodu oluşturur. Kodla katıldığın şirkette rolün de o kodla belirlenir.
+            </AppText>
+          </View>
+          <View style={styles.gapXs}>
+            <AppText variant="bodyMdMedium" nativeID="join-code-label">
+              Davet kodu
+            </AppText>
+            <TextField
+              accessibilityLabel="Davet kodu"
+              accessibilityLabelledBy="join-code-label"
+              placeholder="K7Q4M-2XP9R"
+              style={styles.code}
+              value={code}
+              onChangeText={setCode}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              autoComplete="off"
+              maxLength={32}
+              editable={!joining}
+              returnKeyType="done"
+              onSubmitEditing={() => void handleJoin()}
+            />
+            <AppText variant="labelMd" tone="muted" style={styles.hint}>
+              Büyük/küçük harf ve tire fark etmez; her kod bir kez kullanılır.
+            </AppText>
+          </View>
           {error ? (
             <AppText accessibilityRole="alert" variant="labelMd" tone="critical">
               {error}
             </AppText>
           ) : null}
-          <Button
-            label={joining ? 'Katılınıyor…' : 'Katıl'}
-            disabled={!input.success || joining}
-            onPress={() => void handleJoin()}
-          />
+          <Button label={joining ? 'Katılınıyor…' : 'Katıl'} disabled={!input.success || joining} onPress={() => void handleJoin()} />
         </Card>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -99,5 +110,16 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: spacing.md,
+  },
+  gapXs: {
+    gap: spacing.xs,
+  },
+  // Kod tek bakışta okunsun: web'deki kod gösterimi gibi büyük ve harf aralıklı.
+  code: {
+    ...typography.headlineSm,
+    letterSpacing: 2,
+  },
+  hint: {
+    fontFamily: typography.bodyMd.fontFamily,
   },
 });

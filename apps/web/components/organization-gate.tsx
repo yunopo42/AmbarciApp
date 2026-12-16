@@ -1,12 +1,15 @@
 'use client';
 
 import type { OrganizationMembership } from '@ambarci/shared';
+import { Building2, Lock } from 'lucide-react';
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 
+import { EmptyState } from '@/components/empty-state';
 import { useOrganizations } from '@/components/organization-provider';
 import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 /**
  * Aktif şirket isteyen ekranların ortak kapısı: şirketler yüklenirken, yüklenemezken ya da kullanıcının şirketi
@@ -41,17 +44,30 @@ export function OrganizationGate({
   }
   if (!active) {
     return (
-      <p>
-        Önce{' '}
-        <Link href="/onboarding" className="text-primary-action underline">
-          bir şirket kur ya da davet koduyla katıl
-        </Link>
-        .
-      </p>
+      <Card className="py-6">
+        <EmptyState
+          icon={Building2}
+          title="Henüz bir şirkete üye değilsin"
+          text="Stok, ürün ve işlemler bir şirkete bağlıdır. Yeni bir şirket kur ya da yöneticinden aldığın kodla katıl."
+          action={
+            <Link href="/onboarding" className={buttonVariants({ size: 'sm' })}>
+              Şirket kur ya da katıl
+            </Link>
+          }
+        />
+      </Card>
     );
   }
   if (adminOnly && active.role !== 'ADMIN') {
-    return <p>Bu sayfa yalnızca şirket yöneticilerine açık.</p>;
+    return (
+      <Card className="py-6">
+        <EmptyState
+          icon={Lock}
+          title="Bu sayfa yöneticilere açık"
+          text={`${active.name} şirketinde çalışan olarak giriş yaptın. Buradaki ayarları şirket yöneticisi değiştirir.`}
+        />
+      </Card>
+    );
   }
   return <>{children(active)}</>;
 }

@@ -22,8 +22,3 @@ const badgeVariants = cva('inline-flex items-center gap-1 whitespace-nowrap roun
 export function Badge({ className, variant, ...props }: ComponentProps<'span'> & VariantProps<typeof badgeVariants>): JSX.Element {
   return <span data-slot="badge" className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
-
-/** Ürün, depo ve cari listelerindeki durum: aktif kayıt bilgi, pasif kayıt sönük rozetle. */
-export function RecordStatusBadge({ isActive }: { isActive: boolean }): JSX.Element {
-  return isActive ? <Badge variant="info">Aktif</Badge> : <Badge variant="muted">Pasif</Badge>;
-}

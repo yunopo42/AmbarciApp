@@ -6,6 +6,7 @@ import { createColumnHelper } from '@tanstack/react-table';
 import type { OnChangeFn, PaginationState } from '@tanstack/react-table';
 import { Check, ClockArrowDown, Package, Plus, SearchX } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import type { JSX } from 'react';
 
@@ -13,7 +14,6 @@ import { useApi } from '@/components/api-provider';
 import { EmptyState } from '@/components/empty-state';
 import { OrganizationGate } from '@/components/organization-gate';
 import { PageHeader } from '@/components/page-header';
-import { PendingOperations } from '@/components/pending-operations';
 import { StockFilterControl } from '@/components/stock-filter-control';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -22,7 +22,9 @@ import { Card } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/data-table';
 import type { DataTableColumns, dataTableFeatures } from '@/components/ui/data-table';
 import { FilterSelect } from '@/components/ui/filter-select';
+import { Notice } from '@/components/ui/notice';
 import { SearchInput } from '@/components/ui/search-input';
+import { usePendingCount } from '@/components/use-pending-count';
 import { useWarehouses } from '@/components/use-warehouses';
 import { errorMessage } from '@/lib/api-client';
 import { formatDecimal } from '@/lib/format';
@@ -109,7 +111,7 @@ const stockColumns: DataTableColumns<StockLevel> = column.columns([
     header: () => <span className="sr-only">Hareketler</span>,
     cell: ({ row }) => (
       <Link
-        href={`/products/${row.original.productId}`}
+        href={`/products/${row.original.productId}#hareketler`}
         className={buttonVariants({ variant: 'ghost', size: 'sm' })}
         aria-label={`${row.original.name}: hareket geçmişi`}
       >
@@ -138,7 +140,7 @@ export function StockList(): JSX.Element {
       <OrganizationGate>
         {() => (
           <>
-            <PendingOperations />
+            <PendingNotice />
             <StockBrowser />
           </>
         )}
@@ -147,9 +149,21 @@ export function StockList(): JSX.Element {
   );
 }
 
+/** Bekleyen işlem varken bu ekrandaki miktarlar henüz onları içermez; şerit bunu söyler ve onay kuyruğuna götürür. */
+function PendingNotice(): JSX.Element | null {
+  const { count } = usePendingCount();
+  return count ? (
+    <Notice tone="pending" href="/approvals" linkLabel="Onay kuyruğunu aç">
+      {count} işlem onay bekliyor. Onaylanana kadar buradaki stok değişmez.
+    </Notice>
+  ) : null;
+}
+
 function StockBrowser(): JSX.Element {
   const warehouses = useWarehouses();
-  const [warehouseId, setWarehouseId] = useState('');
+  // Depolar ekranındaki "Stoğu gör" sayfayı ?warehouse=<id> ile açar; yetkisiz ya da bilinmeyen depo yok sayılır.
+  const initialWarehouseId = useSearchParams().get('warehouse') ?? '';
+  const [warehouseId, setWarehouseId] = useState(initialWarehouseId);
   const [search, setSearch] = useState('');
   const [stock, setStock] = useState<StockFilter>('all');
   const [order, setOrder] = useState<{ sort: ProductSort; direction: SortDirection }>({ sort: 'name', direction: 'asc' });

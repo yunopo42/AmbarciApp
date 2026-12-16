@@ -4,38 +4,67 @@ import { warehouseInputSchema, warehouseTypeSchema } from '@ambarci/shared';
 import type { Warehouse, WarehouseType } from '@ambarci/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Pencil, Plus } from 'lucide-react';
+import { Boxes, Pencil, Plus, Store, Truck, Warehouse as WarehouseIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { FormEvent, JSX } from 'react';
 
 import { useApi } from '@/components/api-provider';
+import { EmptyState } from '@/components/empty-state';
 import { OrganizationGate } from '@/components/organization-gate';
 import { useOrganizations } from '@/components/organization-provider';
 import { PageHeader } from '@/components/page-header';
+import { ActiveCheckbox } from '@/components/ui/active-checkbox';
 import { Alert } from '@/components/ui/alert';
-import { RecordStatusBadge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/data-table';
 import type { DataTableColumns, dataTableFeatures } from '@/components/ui/data-table';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, fieldDescriptionIds } from '@/components/ui/field';
-import { Checkbox, Input, NativeSelect } from '@/components/ui/input';
-import { errorMessage } from '@/lib/api-client';
+import { Input } from '@/components/ui/input';
+import { OptionCard, OptionCardGroup } from '@/components/ui/option-card';
+import { useWarehouses } from '@/components/use-warehouses';
 import { apiErrorToForm, issuesToFieldErrors } from '@/lib/form-errors';
 import type { FieldErrors } from '@/lib/form-errors';
 import { WAREHOUSE_TYPE_LABELS } from '@/lib/labels';
 
 const WAREHOUSE_CONFLICT_FIELDS: Record<string, string> = { WAREHOUSE_NAME_TAKEN: 'name' };
 
+/** Depo türünün ikonu süstür; türün adı her zaman yanında yazılır. */
+const WAREHOUSE_ICONS: Record<WarehouseType, LucideIcon> = { WAREHOUSE: WarehouseIcon, BRANCH: Store, VEHICLE: Truck };
+
 const column = createColumnHelper<typeof dataTableFeatures, Warehouse>();
 
 const warehouseColumns: DataTableColumns<Warehouse> = column.columns([
   column.accessor('name', {
     header: 'Ad',
-    cell: (info) => <span className="text-body-md-medium">{info.getValue()}</span>,
+    cell: ({ row }) => {
+      const { name, type, isActive } = row.original;
+      const Icon = WAREHOUSE_ICONS[type];
+      return (
+        <span className="flex items-center gap-3">
+          <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
+            <Icon className="size-4" />
+          </span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-md-medium text-text">
+              {name}
+              {isActive ? null : <Badge variant="muted">Pasif</Badge>}
+            </span>
+            <span className="text-label-md font-normal text-text-muted @xl:hidden">{WAREHOUSE_TYPE_LABELS[type]}</span>
+          </span>
+        </span>
+      );
+    },
   }),
-  column.accessor('type', { header: 'Tür', cell: (info) => WAREHOUSE_TYPE_LABELS[info.getValue()] }),
-  column.accessor('isActive', { header: 'Durum', cell: (info) => <RecordStatusBadge isActive={info.getValue()} /> }),
+  column.accessor('type', {
+    header: 'Tür',
+    cell: (info) => <span className="text-text-muted">{WAREHOUSE_TYPE_LABELS[info.getValue()]}</span>,
+    meta: { className: 'hidden @xl:table-cell' },
+  }),
 ]);
 
 /** "Yeni depo" ya da düzenlenen depo; null iken pencere kapalı. */
@@ -43,7 +72,7 @@ type Editing = Warehouse | 'new' | null;
 
 /**
  * Depolar, şubeler ve araç depoları. Liste kısa olduğu için sayfalamasız; pasif depolar da rozetle görünür.
- * Ekleme ve düzenleme yalnızca yöneticiye görünür.
+ * Ekleme ve düzenleme yalnızca yöneticiye görünür; çalışan hangi depoda yetkili olduğunu satırda görür.
  */
 export function WarehouseList(): JSX.Element {
   const { active } = useOrganizations();
@@ -67,7 +96,7 @@ export function WarehouseList(): JSX.Element {
       <OrganizationGate>
         {() => (
           <>
-            <WarehouseTable canEdit={canEdit} onEdit={setEditing} />
+            <WarehouseTable canEdit={canEdit} onEdit={setEditing} onCreate={() => setEditing('new')} />
             {canEdit ? (
               <Dialog
                 open={editing !== null}
@@ -89,50 +118,85 @@ export function WarehouseList(): JSX.Element {
   );
 }
 
-function WarehouseTable({ canEdit, onEdit }: { canEdit: boolean; onEdit: (warehouse: Warehouse) => void }): JSX.Element {
-  const { $api } = useApi();
-  const query = $api.useQuery('get', '/v1/warehouses');
+function WarehouseTable({
+  canEdit,
+  onEdit,
+  onCreate,
+}: {
+  canEdit: boolean;
+  onEdit: (warehouse: Warehouse) => void;
+  onCreate: () => void;
+}): JSX.Element {
+  const { all, permitted, isPending, error } = useWarehouses();
 
-  // Düzenle düğmesi pencereyi açan fonksiyona bağlı; kolonlar yalnızca o değişince yeniden kurulur.
+  // Düzenle düğmesi pencereyi açan fonksiyona bağlı; kolonlar yalnızca o ya da yetki değişince yeniden kurulur.
   const columns = useMemo<DataTableColumns<Warehouse>>(
-    () =>
-      canEdit
-        ? [
-            ...warehouseColumns,
-            column.display({
-              id: 'actions',
-              header: () => <span className="sr-only">İşlemler</span>,
-              cell: ({ row }) => (
-                <Button variant="ghost" size="sm" onClick={() => onEdit(row.original)} aria-label={`${row.original.name} deposunu düzenle`}>
-                  <Pencil aria-hidden />
-                  Düzenle
-                </Button>
-              ),
-              meta: { className: 'w-0 text-right' },
-            }),
-          ]
-        : warehouseColumns,
-    [canEdit, onEdit],
+    () => [
+      ...warehouseColumns,
+      column.display({
+        id: 'actions',
+        header: () => <span className="sr-only">İşlemler</span>,
+        cell: ({ row: { original: warehouse } }) => (
+          <span className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+            {permitted.includes(warehouse) ? (
+              <Link
+                href={`/stock?warehouse=${warehouse.id}`}
+                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                aria-label={`${warehouse.name}: stoğu gör`}
+              >
+                <Boxes aria-hidden />
+                <span className="hidden @xl:inline">Stoğu gör</span>
+              </Link>
+            ) : (
+              <span className="text-label-md font-normal text-text-muted">Yetkin yok</span>
+            )}
+            {canEdit ? (
+              <Button variant="ghost" size="sm" onClick={() => onEdit(warehouse)} aria-label={`${warehouse.name} deposunu düzenle`}>
+                <Pencil aria-hidden />
+                <span className="hidden @xl:inline">Düzenle</span>
+              </Button>
+            ) : null}
+          </span>
+        ),
+        meta: { className: 'w-0 text-right' },
+      }),
+    ],
+    [canEdit, onEdit, permitted],
   );
 
-  if (query.isPending) {
+  if (isPending) {
     return (
       <p aria-live="polite" className="text-text-muted">
         Depolar yükleniyor…
       </p>
     );
   }
-  if (query.isError) {
-    return <Alert>{errorMessage(query.error)}</Alert>;
+  if (error) {
+    return <Alert>{error}</Alert>;
+  }
+  if (all.length === 0) {
+    return (
+      <Card className="py-6">
+        <EmptyState
+          icon={WarehouseIcon}
+          title="Henüz depo yok"
+          text={canEdit ? 'Stok depoda tutulur; işlem açmak için en az bir depo gerekir.' : 'Depoları şirket yöneticisi ekler.'}
+          action={
+            canEdit ? (
+              <Button size="sm" onClick={onCreate}>
+                <Plus aria-hidden />
+                İlk depoyu ekle
+              </Button>
+            ) : undefined
+          }
+        />
+      </Card>
+    );
   }
   return (
-    <DataTable
-      label="Depolar"
-      columns={columns}
-      data={query.data}
-      getRowId={(warehouse) => warehouse.id}
-      emptyMessage={canEdit ? 'Henüz depo yok. "Yeni depo" ile ilk deponu ekle.' : 'Bu şirkette henüz depo yok.'}
-    />
+    <div className="@container">
+      <DataTable label="Depolar" columns={columns} data={all} getRowId={(warehouse) => warehouse.id} emptyMessage="Henüz depo yok." />
+    </div>
   );
 }
 
@@ -177,7 +241,7 @@ function WarehouseFormDialog({ warehouse, onDone }: { warehouse: Warehouse | nul
     <DialogContent>
       <DialogHeader>
         <DialogTitle>{warehouse ? 'Depoyu düzenle' : 'Yeni depo'}</DialogTitle>
-        <DialogDescription>Depo adı şirket içinde benzersiz olmalı. Depo silinmez; kullanılmayacaksa pasife alınır.</DialogDescription>
+        <DialogDescription>Asistan depoyu bu adla bulur; ad şirket içinde tekrar edemez.</DialogDescription>
       </DialogHeader>
       <form onSubmit={(event) => void handleSubmit(event)} noValidate className="flex flex-col gap-4">
         {formError ? <Alert>{formError}</Alert> : null}
@@ -193,20 +257,20 @@ function WarehouseFormDialog({ warehouse, onDone }: { warehouse: Warehouse | nul
               aria-describedby={fieldDescriptionIds('warehouse-name', { error: errors.name })}
             />
           </Field>
-          <Field id="warehouse-type" label="Tür" error={errors.type}>
-            <NativeSelect id="warehouse-type" value={type} onChange={(event) => setType(warehouseTypeSchema.parse(event.target.value))}>
-              {warehouseTypeSchema.options.map((option) => (
-                <option key={option} value={option}>
-                  {WAREHOUSE_TYPE_LABELS[option]}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
+          <OptionCardGroup legend="Türü" className="grid gap-2 sm:grid-cols-3">
+            {warehouseTypeSchema.options.map((option) => (
+              <OptionCard
+                key={option}
+                name="warehouse-type"
+                value={option}
+                checked={type === option}
+                title={WAREHOUSE_TYPE_LABELS[option]}
+                onChange={setType}
+              />
+            ))}
+          </OptionCardGroup>
           {warehouse ? (
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 text-body-md-medium">
-              <Checkbox checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-              Aktif (pasif depo yeni işlemlerde kullanılamaz)
-            </label>
+            <ActiveCheckbox checked={isActive} description="Pasif depo yeni işlemlerde seçilemez; kaydı silinmez." onChange={setIsActive} />
           ) : null}
         </fieldset>
         <DialogFooter>

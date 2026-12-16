@@ -5,24 +5,30 @@ import type { Party, PartyType, RecordStatusFilter } from '@ambarci/shared';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
 import type { PaginationState } from '@tanstack/react-table';
-import { Pencil, Plus } from 'lucide-react';
+import { ContactRound, Pencil, Plus, SearchX } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import type { FormEvent, JSX } from 'react';
+import type { FormEvent, JSX, ReactNode } from 'react';
 
 import { useApi } from '@/components/api-provider';
+import { EmptyState } from '@/components/empty-state';
 import { OrganizationGate } from '@/components/organization-gate';
 import { useOrganizations } from '@/components/organization-provider';
 import { PageHeader } from '@/components/page-header';
+import { ActiveCheckbox } from '@/components/ui/active-checkbox';
 import { Alert } from '@/components/ui/alert';
-import { RecordStatusBadge } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/data-table';
 import type { DataTableColumns, dataTableFeatures } from '@/components/ui/data-table';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, fieldDescriptionIds } from '@/components/ui/field';
-import { Checkbox, Input, NativeSelect } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { OptionCard, OptionCardGroup } from '@/components/ui/option-card';
 import { SearchInput } from '@/components/ui/search-input';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import type { SegmentedOption } from '@/components/ui/segmented-control';
 import { errorMessage } from '@/lib/api-client';
 import { apiErrorToForm, issuesToFieldErrors } from '@/lib/form-errors';
 import type { FieldErrors } from '@/lib/form-errors';
@@ -37,18 +43,42 @@ const column = createColumnHelper<typeof dataTableFeatures, Party>();
 const partyColumns: DataTableColumns<Party> = column.columns([
   column.accessor('name', {
     header: 'Ad',
-    cell: (info) => <span className="text-body-md-medium">{info.getValue()}</span>,
+    cell: ({ row }) => (
+      <span className="flex flex-col gap-0.5">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-md-medium text-text">
+          {row.original.name}
+          {row.original.isActive ? null : <Badge variant="muted">Pasif</Badge>}
+        </span>
+        {/* Dar sayfa alanında Tür ve VKN sütunları çizilmez; bilgi adın altına iner. */}
+        <span className="text-label-md font-normal text-text-muted tabular-nums @xl:hidden">
+          {[PARTY_TYPE_LABELS[row.original.type], row.original.taxId].filter(Boolean).join(' · ')}
+        </span>
+      </span>
+    ),
   }),
-  column.accessor('type', { header: 'Tür', cell: (info) => PARTY_TYPE_LABELS[info.getValue()] }),
+  column.accessor('type', {
+    header: 'Tür',
+    cell: (info) => <span className="text-text-muted">{PARTY_TYPE_LABELS[info.getValue()]}</span>,
+    meta: { className: 'hidden @xl:table-cell' },
+  }),
   column.accessor('taxId', {
     header: 'VKN / TCKN',
-    cell: (info) => <span className="tabular-nums">{info.getValue() ?? '—'}</span>,
+    cell: (info) => <span className="text-text-muted tabular-nums">{info.getValue() ?? '—'}</span>,
+    meta: { className: 'hidden @xl:table-cell' },
   }),
-  column.accessor('isActive', { header: 'Durum', cell: (info) => <RecordStatusBadge isActive={info.getValue()} /> }),
 ]);
 
-/** Tür süzgeci: boş değer "hepsi" demek; API'ye `type` gönderilmez. */
-type PartyTypeFilter = PartyType | '';
+/** İşlemde hangi türün nerede seçildiği (operation-form.tsx). */
+const TYPE_DESCRIPTIONS: Record<PartyType, string> = { SUPPLIER: 'Girişte seçilir', CUSTOMER: 'Çıkışta seçilir' };
+
+/** Tür süzgeci: "all" seçiliyken API'ye `type` gönderilmez. */
+type PartyTypeFilter = PartyType | 'all';
+
+const TYPE_OPTIONS: SegmentedOption<PartyTypeFilter>[] = [
+  { value: 'all', label: 'Tüm cariler' },
+  ...partyTypeSchema.options.map((value) => ({ value, label: PARTY_TYPE_LABELS[value] })),
+];
+const STATUS_OPTIONS = recordStatusFilterSchema.options.map((value) => ({ value, label: RECORD_STATUS_LABELS[value] }));
 
 type Editing = Party | 'new' | null;
 
@@ -77,7 +107,13 @@ export function PartyList(): JSX.Element {
       <OrganizationGate>
         {() => (
           <>
-            <PartyTable key={initialSearch} initialSearch={initialSearch} canEdit={canEdit} onEdit={setEditing} />
+            <PartyTable
+              key={initialSearch}
+              initialSearch={initialSearch}
+              canEdit={canEdit}
+              onEdit={setEditing}
+              onCreate={() => setEditing('new')}
+            />
             {canEdit ? (
               <Dialog
                 open={editing !== null}
@@ -103,14 +139,16 @@ function PartyTable({
   initialSearch,
   canEdit,
   onEdit,
+  onCreate,
 }: {
   initialSearch: string;
   canEdit: boolean;
   onEdit: (party: Party) => void;
+  onCreate: () => void;
 }): JSX.Element {
   const { $api } = useApi();
   const [search, setSearch] = useState(initialSearch);
-  const [type, setType] = useState<PartyTypeFilter>('');
+  const [type, setType] = useState<PartyTypeFilter>('all');
   const [status, setStatus] = useState<RecordStatusFilter>('active');
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
   const debouncedSearch = useDebouncedValue(search.trim());
@@ -122,7 +160,7 @@ function PartyTable({
       params: {
         query: {
           search: debouncedSearch || undefined,
-          type: type || undefined,
+          type: type === 'all' ? undefined : type,
           status,
           page: pagination.pageIndex + 1,
           pageSize: pagination.pageSize,
@@ -143,7 +181,7 @@ function PartyTable({
               cell: ({ row }) => (
                 <Button variant="ghost" size="sm" onClick={() => onEdit(row.original)} aria-label={`${row.original.name} carisini düzenle`}>
                   <Pencil aria-hidden />
-                  Düzenle
+                  <span className="hidden @xl:inline">Düzenle</span>
                 </Button>
               ),
               meta: { className: 'w-0 text-right' },
@@ -157,10 +195,44 @@ function PartyTable({
     setPagination((current) => ({ ...current, pageIndex: 0 }));
   }
 
+  let content: ReactNode;
+  if (query.isError) {
+    content = <Alert>{errorMessage(query.error)}</Alert>;
+  } else if (query.isPending) {
+    content = (
+      <p aria-live="polite" className="text-text-muted">
+        Cariler yükleniyor…
+      </p>
+    );
+  } else if (query.data.total === 0 && !query.isPlaceholderData) {
+    content = (
+      <Card className="py-6">
+        <PartyEmptyState search={debouncedSearch} type={type} status={status} onCreate={canEdit ? onCreate : null} />
+      </Card>
+    );
+  } else {
+    content = (
+      <div className="@container">
+        <DataTable
+          label="Cariler"
+          columns={columns}
+          data={query.data.items}
+          getRowId={(party) => party.id}
+          emptyMessage="Bu sayfada cari yok."
+          pagination={{ state: pagination, onChange: setPagination, rowCount: query.data.total }}
+          isFetching={query.isPlaceholderData}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <Field id="party-search" label="Ara" className="w-full sm:max-w-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full sm:max-w-md">
+          <label htmlFor="party-search" className="sr-only">
+            Cari ara
+          </label>
           <SearchInput
             id="party-search"
             placeholder="Ad ya da vergi numarası"
@@ -171,60 +243,74 @@ function PartyTable({
               resetPage();
             }}
           />
-        </Field>
-        <Field id="party-type" label="Tür" className="w-40">
-          <NativeSelect
-            id="party-type"
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl
+            name="party-type"
+            legend="Cari türü"
             value={type}
-            onChange={(event) => {
-              const value = event.target.value;
-              setType(value === '' ? '' : partyTypeSchema.parse(value));
+            options={TYPE_OPTIONS}
+            onChange={(next) => {
+              setType(next);
               resetPage();
             }}
-          >
-            <option value="">Tümü</option>
-            {partyTypeSchema.options.map((option) => (
-              <option key={option} value={option}>
-                {PARTY_TYPE_LABELS[option]}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field id="party-status" label="Durum" className="w-40">
-          <NativeSelect
-            id="party-status"
+          />
+          <SegmentedControl
+            name="party-status"
+            legend="Durum"
             value={status}
-            onChange={(event) => {
-              setStatus(recordStatusFilterSchema.parse(event.target.value));
+            options={STATUS_OPTIONS}
+            onChange={(next) => {
+              setStatus(next);
               resetPage();
             }}
-          >
-            {recordStatusFilterSchema.options.map((option) => (
-              <option key={option} value={option}>
-                {RECORD_STATUS_LABELS[option]}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
+          />
+        </div>
       </div>
-
-      {query.isError ? <Alert>{errorMessage(query.error)}</Alert> : null}
-      {query.isPending ? (
-        <p aria-live="polite" className="text-text-muted">
-          Cariler yükleniyor…
-        </p>
-      ) : query.data ? (
-        <DataTable
-          label="Cariler"
-          columns={columns}
-          data={query.data.items}
-          getRowId={(party) => party.id}
-          emptyMessage={debouncedSearch || type ? 'Süzgece uyan cari yok.' : 'Bu listede cari yok.'}
-          pagination={{ state: pagination, onChange: setPagination, rowCount: query.data.total }}
-          isFetching={query.isPlaceholderData}
-        />
-      ) : null}
+      {content}
     </div>
+  );
+}
+
+function PartyEmptyState({
+  search,
+  type,
+  status,
+  onCreate,
+}: {
+  search: string;
+  type: PartyTypeFilter;
+  status: RecordStatusFilter;
+  /** Yöneticide "Yeni cari" penceresini açar; çalışanda null. */
+  onCreate: (() => void) | null;
+}): JSX.Element {
+  const kind = type === 'all' ? 'cari' : PARTY_TYPE_LABELS[type].toLocaleLowerCase('tr-TR');
+  if (search) {
+    return <EmptyState icon={SearchX} title={`“${search}” için ${kind} yok`} text="Arama ada ve vergi numarasına bakar." />;
+  }
+  if (status === 'inactive') {
+    return (
+      <EmptyState icon={ContactRound} title={`Pasif ${kind} yok`} text="Pasife alınan cariler burada listelenir; geçmiş işlemlerdeki kaydı kalır." />
+    );
+  }
+  return (
+    <EmptyState
+      icon={ContactRound}
+      title={`Henüz ${kind} yok`}
+      text={
+        onCreate
+          ? 'Cari seçmek isteğe bağlıdır; eklersen malın kimden geldiği, kime gittiği işlemde görünür.'
+          : 'Carileri şirket yöneticisi ekler.'
+      }
+      action={
+        onCreate ? (
+          <Button size="sm" onClick={onCreate}>
+            <Plus aria-hidden />
+            Yeni cari ekle
+          </Button>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -269,7 +355,7 @@ function PartyFormDialog({ party, onDone }: { party: Party | null; onDone: () =>
     <DialogContent>
       <DialogHeader>
         <DialogTitle>{party ? 'Cariyi düzenle' : 'Yeni cari'}</DialogTitle>
-        <DialogDescription>Cari silinmez; çalışılmayacaksa pasife alınır, geçmiş işlemlerdeki kaydı kalır.</DialogDescription>
+        <DialogDescription>Stok girişinde ve çıkışında karşı taraf olarak seçilir.</DialogDescription>
       </DialogHeader>
       <form onSubmit={(event) => void handleSubmit(event)} noValidate className="flex flex-col gap-4">
         {formError ? <Alert>{formError}</Alert> : null}
@@ -284,15 +370,19 @@ function PartyFormDialog({ party, onDone }: { party: Party | null; onDone: () =>
               aria-describedby={fieldDescriptionIds('party-name', { error: errors.name })}
             />
           </Field>
-          <Field id="party-form-type" label="Tür" error={errors.type}>
-            <NativeSelect id="party-form-type" value={type} onChange={(event) => setType(partyTypeSchema.parse(event.target.value))}>
-              {partyTypeSchema.options.map((option) => (
-                <option key={option} value={option}>
-                  {PARTY_TYPE_LABELS[option]}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
+          <OptionCardGroup legend="Türü" className="grid gap-2 sm:grid-cols-2">
+            {partyTypeSchema.options.map((option) => (
+              <OptionCard
+                key={option}
+                name="party-form-type"
+                value={option}
+                checked={type === option}
+                title={PARTY_TYPE_LABELS[option]}
+                description={TYPE_DESCRIPTIONS[option]}
+                onChange={setType}
+              />
+            ))}
+          </OptionCardGroup>
           <Field id="party-tax-id" label="VKN / TCKN (isteğe bağlı)" hint="VKN 10, TCKN 11 hane; şirket içinde benzersiz." error={errors.taxId}>
             <Input
               id="party-tax-id"
@@ -307,10 +397,11 @@ function PartyFormDialog({ party, onDone }: { party: Party | null; onDone: () =>
             />
           </Field>
           {party ? (
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 text-body-md-medium">
-              <Checkbox checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-              Aktif
-            </label>
+            <ActiveCheckbox
+              checked={isActive}
+              description="Pasif cari yeni işlemlerde seçilemez; geçmiş işlemlerdeki kaydı kalır."
+              onChange={setIsActive}
+            />
           ) : null}
         </fieldset>
         <DialogFooter>
