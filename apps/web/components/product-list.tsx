@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/empty-state';
 import { OrganizationGate } from '@/components/organization-gate';
 import { useOrganizations } from '@/components/organization-provider';
 import { PageHeader } from '@/components/page-header';
+import { ProductAliases, ProductStockList, ProductUnitsTable } from '@/components/product-parts';
 import { StockFilterControl } from '@/components/stock-filter-control';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -31,7 +32,6 @@ import { errorMessage } from '@/lib/api-client';
 import { formatDecimal } from '@/lib/format';
 import { RECORD_STATUS_LABELS } from '@/lib/labels';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
-import { cn } from '@/lib/utils';
 
 // Ürünler (#132, yenileme): arama, durum ve stok süzgeci, sıralama (#143) ve sayfalama sunucuda. Satırda görünen depolardaki stok toplamı ve
 // kritik işareti (#124'teki stockTotal ve belowMinimum; toplam ve eşik karşılaştırması SQL'de, miktar sayıya
@@ -438,54 +438,14 @@ function ProductSheet({ product, canEdit }: { product: ProductListItem; canEdit:
           <h3 id="sheet-units-title" className="text-body-md-medium text-text">
             Birimler ve barkodlar
           </h3>
-          <div className="overflow-x-auto rounded-md border border-border">
-            <table className="w-full border-collapse text-left text-body-md">
-              <thead>
-                <tr className="border-b border-border bg-canvas text-label-sm text-text-muted uppercase">
-                  <th scope="col" className="px-3 py-2">
-                    Birim
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right">
-                    Karşılığı
-                  </th>
-                  <th scope="col" className="px-3 py-2">
-                    Barkod
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="[&_tr:last-child]:border-0">
-                <UnitRow unit={`${product.baseUnit} (ana birim)`} factor={`1 ${product.baseUnit}`} barcode={product.barcode} />
-                {product.units.map((unit) => (
-                  <UnitRow
-                    key={unit.unit}
-                    unit={unit.unit}
-                    factor={`${formatDecimal(unit.factor)} ${product.baseUnit}`}
-                    barcode={unit.barcode}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ProductUnitsTable product={product} />
         </section>
 
         <section aria-labelledby="sheet-aliases-title" className="flex flex-col gap-2">
           <h3 id="sheet-aliases-title" className="text-body-md-medium text-text">
             Alternatif adlar
           </h3>
-          {product.aliases.length > 0 ? (
-            <>
-              <p className="text-body-md text-text-muted">Sahada bu adlarla sorulduğunda asistan bu ürünü bulur.</p>
-              <ul className="flex flex-wrap gap-1.5">
-                {product.aliases.map((alias) => (
-                  <li key={alias} className="rounded-full bg-divider px-2.5 py-1 text-label-md font-normal text-text">
-                    {alias}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="text-body-md text-text-muted">Alternatif ad tanımlı değil; asistan ürünü adı, SKU&apos;su ve barkoduyla bulur.</p>
-          )}
+          <ProductAliases aliases={product.aliases} />
         </section>
 
         <section aria-labelledby="sheet-min-title" className="flex flex-col gap-1">
@@ -506,60 +466,8 @@ function ProductSheet({ product, canEdit }: { product: ProductListItem; canEdit:
   );
 }
 
-function UnitRow({ unit, factor, barcode }: { unit: string; factor: string; barcode: string | null }): JSX.Element {
-  return (
-    <tr className="border-b border-divider">
-      <td className="px-3 py-2 text-body-md-medium">{unit}</td>
-      <td className="px-3 py-2 text-right whitespace-nowrap text-text-muted tabular-nums">{factor}</td>
-      <td className="px-3 py-2 text-text-muted tabular-nums">{barcode ?? '—'}</td>
-    </tr>
-  );
-}
-
-/** Depolara göre stok; eşiğin altındaki depo "Kritik" rozetli. Toplam yalnızca görünen depoların toplamı (API'de). */
+/** Depolara göre stok (product-parts.tsx); başlığın sağında ürünün hareket geçmişine bağlantı. */
 function ProductStockSection({ product }: { product: ProductListItem }): JSX.Element {
-  const { $api } = useApi();
-  const query = $api.useQuery('get', '/v1/products/{productId}/stock', { params: { path: { productId: product.id } } });
-
-  let body: ReactNode;
-  if (query.isError) {
-    body = <Alert>{errorMessage(query.error)}</Alert>;
-  } else if (query.isPending) {
-    body = (
-      <p aria-live="polite" className="text-body-md text-text-muted">
-        Stok yükleniyor…
-      </p>
-    );
-  } else if (query.data.warehouses.length === 0) {
-    body = <p className="text-body-md text-text-muted">Görebildiğiniz bir depo yok.</p>;
-  } else {
-    const { warehouses, total, baseUnit } = query.data;
-    body = (
-      <ul className="flex flex-col divide-y divide-divider rounded-md border border-border">
-        {warehouses.map((row) => (
-          <li key={row.warehouse.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
-            <span className="min-w-0 text-body-md text-text-muted">
-              {row.warehouse.name}
-              {row.warehouse.isActive ? '' : ' (pasif)'}
-            </span>
-            <span className="flex items-center gap-2 whitespace-nowrap">
-              {row.belowMinimum ? <Badge variant="critical">Kritik</Badge> : null}
-              <span className={cn('text-body-md-medium tabular-nums', row.belowMinimum ? 'text-critical' : 'text-text')}>
-                {formatDecimal(row.quantity)} {baseUnit}
-              </span>
-            </span>
-          </li>
-        ))}
-        <li className="flex items-center justify-between gap-3 bg-canvas px-3 py-2.5">
-          <span className="text-body-md-medium text-text">Toplam</span>
-          <span className="text-body-md-medium text-text tabular-nums">
-            {formatDecimal(total)} {baseUnit}
-          </span>
-        </li>
-      </ul>
-    );
-  }
-
   return (
     <section aria-labelledby="sheet-stock-title" className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
@@ -574,7 +482,7 @@ function ProductStockSection({ product }: { product: ProductListItem }): JSX.Ele
           <ChevronRight aria-hidden className="size-4" />
         </Link>
       </div>
-      {body}
+      <ProductStockList productId={product.id} />
     </section>
   );
 }

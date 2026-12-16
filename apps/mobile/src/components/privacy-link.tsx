@@ -5,10 +5,15 @@ import { Linking, Pressable, StyleSheet } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { touchTarget } from '@/theme';
 
-/** Web'deki gizlilik ve KVKK sayfası (#107). Adres app.config.js'ten gelir. */
-export function privacyUrl(): string | null {
+/** Web panelinin bir sayfası (gizlilik, kayıt). Kök adres app.config.js'ten gelir; tanımlı değilse null. */
+export function webPageUrl(path: string): string | null {
   const extra = Constants.expoConfig?.extra as { webUrl?: unknown } | undefined;
-  return typeof extra?.webUrl === 'string' && extra.webUrl ? `${extra.webUrl.replace(/\/+$/, '')}/gizlilik` : null;
+  return typeof extra?.webUrl === 'string' && extra.webUrl ? `${extra.webUrl.replace(/\/+$/, '')}${path}` : null;
+}
+
+/** Web'deki gizlilik ve KVKK sayfası (#107). */
+export function privacyUrl(): string | null {
+  return webPageUrl('/gizlilik');
 }
 
 /** Gizlilik metnini telefonun tarayıcısında açar: giriş ve hesap silme ekranlarında (Hesap'ta liste satırı). */

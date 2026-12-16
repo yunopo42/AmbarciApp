@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 
 import { useApi } from '@/components/api-provider';
+import { useOrganizations } from '@/components/organization-provider';
 import { Alert } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
@@ -46,6 +47,7 @@ export function ProductPicker({
 
 function ProductSearch({ onSelect }: { onSelect: (product: Product) => void }): JSX.Element {
   const { $api } = useApi();
+  const { active } = useOrganizations();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search.trim());
   const query = $api.useQuery(
@@ -54,6 +56,8 @@ function ProductSearch({ onSelect }: { onSelect: (product: Product) => void }): 
     { params: { query: { search: debouncedSearch || undefined, status: 'active', pageSize: RESULT_LIMIT } } },
     { placeholderData: keepPreviousData },
   );
+
+  const stockLabel = active?.role === 'ADMIN' ? 'Tüm depolar' : 'Yetkili depolar';
 
   return (
     <div className="flex flex-col gap-3">
@@ -83,14 +87,23 @@ function ProductSearch({ onSelect }: { onSelect: (product: Product) => void }): 
                   <button
                     type="button"
                     onClick={() => onSelect(product)}
-                    className="flex min-h-14 w-full cursor-pointer flex-col items-start justify-center px-4 py-2 text-left hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-action"
+                    className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2 text-left hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-action"
                   >
-                    <span className="text-body-md-medium text-text">{product.name}</span>
-                    <span className="text-label-md font-normal text-text-muted tabular-nums">
-                      {product.sku} · {product.baseUnit}
-                      {product.units.length > 0
-                        ? ` · ${product.units.map((unit) => `1 ${unit.unit} = ${formatDecimal(unit.factor)} ${product.baseUnit}`).join(', ')}`
-                        : ''}
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-body-md-medium text-text">{product.name}</span>
+                      <span className="text-label-md font-normal text-text-muted tabular-nums">
+                        {product.sku} · {product.baseUnit}
+                        {product.units.length > 0
+                          ? ` · ${product.units.map((unit) => `1 ${unit.unit} = ${formatDecimal(unit.factor)} ${product.baseUnit}`).join(', ')}`
+                          : ''}
+                      </span>
+                    </span>
+                    {/* Toplam, görünen depoların toplamıdır (çalışanda yetkili depolar); depo başına miktar özet ekranında. */}
+                    <span className="flex shrink-0 flex-col items-end">
+                      <span className="text-label-sm text-text-muted uppercase">{stockLabel}</span>
+                      <span className="text-body-md-medium text-text tabular-nums">
+                        {formatDecimal(product.stockTotal)} {product.baseUnit}
+                      </span>
                     </span>
                   </button>
                 </li>

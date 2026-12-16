@@ -4,13 +4,14 @@ import { describeApiError } from '@ambarci/api-client';
 import { createOperationSchema } from '@ambarci/shared';
 import type { PartyType, Product } from '@ambarci/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { Info, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import type { FormEvent, JSX } from 'react';
 
 import { useApi } from '@/components/api-provider';
+import { DetailField } from '@/components/operation-review';
 import { OrganizationGate } from '@/components/organization-gate';
 import { PageHeader } from '@/components/page-header';
 import { ProductPicker } from '@/components/product-picker';
@@ -19,6 +20,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, fieldDescriptionIds } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { OptionCard, OptionCardGroup } from '@/components/ui/option-card';
 import { useWarehouses } from '@/components/use-warehouses';
 import { formatDecimal, inputToDecimal } from '@/lib/format';
 import { issuesToFieldErrors } from '@/lib/form-errors';
@@ -140,14 +142,14 @@ function OperationFormBody(): JSX.Element {
     // Ürünü ya da deposu seçilmemiş kalem şemanın İngilizce "geçersiz UUID" mesajına düşmesin.
     const missing: FieldErrors = {};
     if (!sourceId) {
-      missing.warehouseId = 'Depo seçin.';
+      missing.warehouseId = 'Depo seç.';
     }
     if (type === 'TRANSFER' && !targetId) {
-      missing.targetWarehouseId = 'Hedef depo seçin.';
+      missing.targetWarehouseId = 'Hedef depo seç.';
     }
     lines.forEach((line, index) => {
       if (!line.product) {
-        missing[`items.${index}.productId`] = 'Ürün seçin.';
+        missing[`items.${index}.productId`] = 'Ürün seç.';
       }
     });
     if (lines.length === 0) {
@@ -222,238 +224,256 @@ function OperationFormBody(): JSX.Element {
 
   const quantityLabel = type === 'COUNT' ? 'Sayılan miktar' : 'Miktar';
   const pickedLine = lines.find((line) => line.key === pickerFor);
+  const filledLines = lines.filter((line) => line.product).length;
+  const sourceName = options.find((warehouse) => warehouse.id === sourceId)?.name ?? '—';
+  const targetName = targetOptions.find((warehouse) => warehouse.id === targetId)?.name;
+  const partyName = parties.data?.items.find((party) => party.id === partyId)?.name;
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)} noValidate className="flex flex-col gap-6">
-      {formError ? <Alert>{formError}</Alert> : null}
-      <fieldset disabled={saving} className="flex flex-col gap-6">
-        <Card>
-          <CardHeader>
+    // Izgara ekranın değil içeriğin genişliğine göre bölünür (@container): asistan paneli açıkken içerik daralır.
+    <form onSubmit={(event) => void handleSubmit(event)} noValidate className="@container">
+      <fieldset disabled={saving} className="grid min-w-0 grid-cols-1 items-start gap-6 @4xl:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 @4xl:col-span-2">
+          {formError ? <Alert>{formError}</Alert> : null}
+          <Card className="@container">
             <CardTitle>İşlem</CardTitle>
-          </CardHeader>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-body-md-medium text-text">İşlem türü</legend>
-            <div className="flex flex-wrap gap-2">
-              {FORM_TYPES.map((option) => (
-                <label key={option} className="cursor-pointer">
-                  <input
-                    type="radio"
+            <div className="flex flex-col gap-2">
+              {/* Seçilen türün açıklaması kartların altında yazar; beş kart yan yana sığsın diye kartta yalnızca ad var. */}
+              <OptionCardGroup legend="İşlem türü" className="grid grid-cols-2 gap-2 @md:grid-cols-3 @xl:grid-cols-5">
+                {FORM_TYPES.map((option) => (
+                  <OptionCard
+                    key={option}
                     name="operation-type"
                     value={option}
                     checked={type === option}
-                    onChange={() => changeType(option)}
-                    className="peer sr-only"
+                    title={OPERATION_TYPE_LABELS[option]}
+                    onChange={changeType}
                   />
-                  <span className="flex min-h-12 items-center rounded-full border border-border-strong bg-card px-5 text-label-lg text-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-action">
-                    {OPERATION_TYPE_LABELS[option]}
-                  </span>
-                </label>
-              ))}
-            </div>
-            <p className="text-text-muted">{TYPE_HINTS[type]}</p>
-          </fieldset>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field id="warehouseId" label={type === 'TRANSFER' ? 'Çıkış deposu' : 'Depo'} error={errors.warehouseId}>
-              <NativeSelect
-                id="warehouseId"
-                value={sourceId}
-                onChange={(event) => setWarehouseId(event.target.value)}
-                aria-invalid={Boolean(errors.warehouseId)}
-                aria-describedby={fieldDescriptionIds('warehouseId', { error: errors.warehouseId })}
-              >
-                {options.map((warehouse) => (
-                  <option key={warehouse.id} value={warehouse.id}>
-                    {warehouse.name}
-                  </option>
                 ))}
-              </NativeSelect>
-            </Field>
-            {type === 'TRANSFER' ? (
-              <Field id="targetWarehouseId" label="Hedef depo" error={errors.targetWarehouseId ?? errors['items.0.targetWarehouseId']}>
+              </OptionCardGroup>
+              <p className="text-body-md text-text-muted">{TYPE_HINTS[type]}</p>
+            </div>
+
+            <div className="grid gap-4 @xl:grid-cols-2">
+              <Field id="warehouseId" label={type === 'TRANSFER' ? 'Çıkış deposu' : 'Depo'} error={errors.warehouseId}>
                 <NativeSelect
-                  id="targetWarehouseId"
-                  value={targetId}
-                  onChange={(event) => setTargetWarehouseId(event.target.value)}
-                  disabled={targetOptions.length === 0}
+                  id="warehouseId"
+                  value={sourceId}
+                  onChange={(event) => setWarehouseId(event.target.value)}
+                  aria-invalid={Boolean(errors.warehouseId)}
+                  aria-describedby={fieldDescriptionIds('warehouseId', { error: errors.warehouseId })}
                 >
-                  {targetOptions.length === 0 ? <option value="">Başka yetkili depo yok</option> : null}
-                  {targetOptions.map((warehouse) => (
+                  {options.map((warehouse) => (
                     <option key={warehouse.id} value={warehouse.id}>
                       {warehouse.name}
                     </option>
                   ))}
                 </NativeSelect>
               </Field>
-            ) : null}
-            {partyType ? (
-              <Field
-                id="partyId"
-                label={`${PARTY_TYPE_LABELS[partyType]} (isteğe bağlı)`}
-                hint={parties.data && parties.data.total > parties.data.items.length ? 'İlk 100 cari listeleniyor.' : undefined}
-                error={errors.partyId}
-              >
-                <NativeSelect id="partyId" value={partyId} onChange={(event) => setPartyId(event.target.value)}>
-                  <option value="">Seçilmedi</option>
-                  {(parties.data?.items ?? []).map((party) => (
-                    <option key={party.id} value={party.id}>
-                      {party.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
-            ) : null}
-            <Field id="note" label="Not (isteğe bağlı)" error={errors.note}>
-              <Input id="note" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
-            </Field>
-          </div>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Kalemler</CardTitle>
-            <CardDescription>
-              Miktar seçilen birimde girilir (ondalık için virgül: 12,5). Ana birim karşılığı ve stoğun önceki/sonraki
-              hâli özet ekranında sunucuda hesaplanır.
-            </CardDescription>
-          </CardHeader>
-          {errors.items ? <p className="text-label-md text-critical">{errors.items}</p> : null}
-          <ol className="flex flex-col gap-3">
-            {lines.map((line, index) => {
-              const order = index + 1;
-              const productError = errors[`items.${index}.productId`];
-              const unitError = errors[`items.${index}.unit`];
-              const quantityError = errors[`items.${index}.quantity`];
-              const costError = errors[`items.${index}.unitCost`];
-              const unit = line.product?.units.find((item) => item.unit === line.unit);
-              return (
-                <li
-                  key={line.key}
-                  className={cn(
-                    'grid items-start gap-3 rounded-md border border-divider p-3',
-                    type === 'STOCK_IN' ? 'lg:grid-cols-[2fr_1fr_1fr_1fr_auto]' : 'lg:grid-cols-[2fr_1fr_1fr_auto]',
-                  )}
-                >
-                  <div className="flex flex-col gap-1">
-                    <span id={`line-${line.key}-product-label`} className="text-body-md-medium text-text">
-                      {order}. ürün
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPickerFor(line.key)}
-                      aria-labelledby={`line-${line.key}-product-label line-${line.key}-product`}
-                      aria-describedby={productError ? `line-${line.key}-product-error` : undefined}
-                      className={cn(
-                        'flex min-h-12 w-full cursor-pointer flex-col items-start justify-center rounded-md border-[1.5px] border-border-strong bg-card px-3 py-1 text-left focus-visible:outline-2 focus-visible:outline-primary-action',
-                        productError && 'border-critical',
-                      )}
-                    >
-                      <span id={`line-${line.key}-product`}>
-                        {line.product ? (
-                          <>
-                            <span className="block text-body-md-medium text-text">{line.product.name}</span>
-                            <span className="block text-label-md font-normal text-text-muted tabular-nums">{line.product.sku}</span>
-                          </>
-                        ) : (
-                          <span className="text-text-subtle">Ürün seç…</span>
-                        )}
-                      </span>
-                    </button>
-                    {productError ? (
-                      <p id={`line-${line.key}-product-error`} className="text-label-md text-critical">
-                        {productError}
-                      </p>
-                    ) : null}
-                  </div>
-                  <Field
-                    id={`line-${line.key}-unit`}
-                    label="Birim"
-                    hint={unit && line.product ? `1 ${unit.unit} = ${formatDecimal(unit.factor)} ${line.product.baseUnit}` : undefined}
-                    error={unitError}
+              {type === 'TRANSFER' ? (
+                <Field id="targetWarehouseId" label="Hedef depo" error={errors.targetWarehouseId ?? errors['items.0.targetWarehouseId']}>
+                  <NativeSelect
+                    id="targetWarehouseId"
+                    value={targetId}
+                    onChange={(event) => setTargetWarehouseId(event.target.value)}
+                    disabled={targetOptions.length === 0}
                   >
-                    <NativeSelect
-                      id={`line-${line.key}-unit`}
-                      value={line.unit}
-                      disabled={!line.product}
-                      onChange={(event) => updateLine(line.key, { unit: event.target.value })}
-                      aria-describedby={fieldDescriptionIds(`line-${line.key}-unit`, { hint: Boolean(unit), error: unitError })}
-                    >
-                      <option value="">{line.product ? `${line.product.baseUnit} (ana birim)` : '—'}</option>
-                      {(line.product?.units ?? []).map((item) => (
-                        <option key={item.unit} value={item.unit}>
-                          {item.unit}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </Field>
-                  <Field id={`line-${line.key}-quantity`} label={quantityLabel} error={quantityError}>
-                    <Input
-                      id={`line-${line.key}-quantity`}
-                      value={line.quantity}
-                      inputMode="decimal"
-                      className="tabular-nums"
-                      onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
-                      aria-invalid={Boolean(quantityError)}
-                      aria-describedby={fieldDescriptionIds(`line-${line.key}-quantity`, { error: quantityError })}
-                    />
-                  </Field>
-                  {type === 'STOCK_IN' ? (
+                    {targetOptions.length === 0 ? <option value="">Başka yetkili depo yok</option> : null}
+                    {targetOptions.map((warehouse) => (
+                      <option key={warehouse.id} value={warehouse.id}>
+                        {warehouse.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              ) : null}
+              {partyType ? (
+                <Field
+                  id="partyId"
+                  label={`${PARTY_TYPE_LABELS[partyType]} (isteğe bağlı)`}
+                  hint={parties.data && parties.data.total > parties.data.items.length ? 'İlk 100 cari listeleniyor.' : undefined}
+                  error={errors.partyId}
+                >
+                  <NativeSelect id="partyId" value={partyId} onChange={(event) => setPartyId(event.target.value)}>
+                    <option value="">Seçilmedi</option>
+                    {(parties.data?.items ?? []).map((party) => (
+                      <option key={party.id} value={party.id}>
+                        {party.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              ) : null}
+              <Field id="note" label="Not (isteğe bağlı)" error={errors.note}>
+                <Input id="note" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
+              </Field>
+            </div>
+          </Card>
+
+          <Card className="@container">
+            <CardHeader>
+              <CardTitle>Kalemler</CardTitle>
+              <CardDescription>
+                Miktar seçilen birimde girilir (ondalık için virgül: 12,5). Ana birim karşılığı ve stoğun önceki/sonraki
+                hâli özet ekranında sunucuda hesaplanır.
+              </CardDescription>
+            </CardHeader>
+            {errors.items ? <p className="text-label-md text-critical">{errors.items}</p> : null}
+            <ol className="flex flex-col gap-3">
+              {lines.map((line, index) => {
+                const order = index + 1;
+                const productError = errors[`items.${index}.productId`];
+                const unitError = errors[`items.${index}.unit`];
+                const quantityError = errors[`items.${index}.quantity`];
+                const costError = errors[`items.${index}.unitCost`];
+                const unit = line.product?.units.find((item) => item.unit === line.unit);
+                return (
+                  <li
+                    key={line.key}
+                    // Geniş kartta ürün ve "Kaldır" ilk satırda, birim, miktar ve maliyet ikinci satırda yan yana; etiketler
+                    // tek satıra sığar. Dar kartta her alan alt alta.
+                    className={cn(
+                      'grid items-start gap-3 rounded-md border border-divider p-3',
+                      type === 'STOCK_IN' ? '@xl:grid-cols-[1fr_1fr_1fr_auto]' : '@xl:grid-cols-[1fr_1fr_auto]',
+                    )}
+                  >
+                    <div className={cn('flex flex-col gap-1', type === 'STOCK_IN' ? '@xl:col-span-3' : '@xl:col-span-2')}>
+                      <span id={`line-${line.key}-product-label`} className="text-body-md-medium text-text">
+                        {order}. ürün
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPickerFor(line.key)}
+                        aria-labelledby={`line-${line.key}-product-label line-${line.key}-product`}
+                        aria-describedby={productError ? `line-${line.key}-product-error` : undefined}
+                        className={cn(
+                          'flex min-h-12 w-full cursor-pointer flex-col items-start justify-center rounded-md border-[1.5px] border-border-strong bg-card px-3 py-1 text-left focus-visible:outline-2 focus-visible:outline-primary-action',
+                          productError && 'border-critical',
+                        )}
+                      >
+                        <span id={`line-${line.key}-product`}>
+                          {line.product ? (
+                            <>
+                              <span className="block text-body-md-medium text-text">{line.product.name}</span>
+                              <span className="block text-label-md font-normal text-text-muted tabular-nums">{line.product.sku}</span>
+                            </>
+                          ) : (
+                            <span className="text-text-subtle">Ürün seç…</span>
+                          )}
+                        </span>
+                      </button>
+                      {productError ? (
+                        <p id={`line-${line.key}-product-error`} className="text-label-md text-critical">
+                          {productError}
+                        </p>
+                      ) : null}
+                    </div>
                     <Field
-                      id={`line-${line.key}-cost`}
-                      label="Birim maliyet (isteğe bağlı)"
-                      hint={`TL, 1 ${line.unit || line.product?.baseUnit || 'birim'} için`}
-                      error={costError}
+                      id={`line-${line.key}-unit`}
+                      label="Birim"
+                      hint={unit && line.product ? `1 ${unit.unit} = ${formatDecimal(unit.factor)} ${line.product.baseUnit}` : undefined}
+                      error={unitError}
                     >
+                      <NativeSelect
+                        id={`line-${line.key}-unit`}
+                        value={line.unit}
+                        disabled={!line.product}
+                        onChange={(event) => updateLine(line.key, { unit: event.target.value })}
+                        aria-describedby={fieldDescriptionIds(`line-${line.key}-unit`, { hint: Boolean(unit), error: unitError })}
+                      >
+                        <option value="">{line.product ? `${line.product.baseUnit} (ana birim)` : '—'}</option>
+                        {(line.product?.units ?? []).map((item) => (
+                          <option key={item.unit} value={item.unit}>
+                            {item.unit}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </Field>
+                    <Field id={`line-${line.key}-quantity`} label={quantityLabel} error={quantityError}>
                       <Input
-                        id={`line-${line.key}-cost`}
-                        value={line.unitCost}
+                        id={`line-${line.key}-quantity`}
+                        value={line.quantity}
                         inputMode="decimal"
                         className="tabular-nums"
-                        onChange={(event) => updateLine(line.key, { unitCost: event.target.value })}
-                        aria-invalid={Boolean(costError)}
-                        aria-describedby={fieldDescriptionIds(`line-${line.key}-cost`, { hint: true, error: costError })}
+                        onChange={(event) => updateLine(line.key, { quantity: event.target.value })}
+                        aria-invalid={Boolean(quantityError)}
+                        aria-describedby={fieldDescriptionIds(`line-${line.key}-quantity`, { error: quantityError })}
                       />
                     </Field>
-                  ) : null}
-                  <Button
-                    variant="ghost"
-                    className="lg:mt-6"
-                    disabled={lines.length === 1}
-                    aria-label={`${order}. kalemi kaldır`}
-                    onClick={() => removeLine(line.key)}
-                  >
-                    <X aria-hidden />
-                    Kaldır
-                  </Button>
-                </li>
-              );
-            })}
-          </ol>
-          <Button
-            variant="secondary"
-            className="self-start"
-            disabled={lines.length >= 100}
-            onClick={() => {
-              const key = nextKey.current;
-              nextKey.current += 1;
-              setLines((current) => [...current, { key, product: null, unit: '', quantity: '', unitCost: '' }]);
-            }}
-          >
-            <Plus aria-hidden />
-            Kalem ekle
-          </Button>
+                    {type === 'STOCK_IN' ? (
+                      <Field
+                        id={`line-${line.key}-cost`}
+                        label="Birim maliyet (isteğe bağlı)"
+                        hint={`TL, 1 ${line.unit || line.product?.baseUnit || 'birim'} için`}
+                        error={costError}
+                      >
+                        <Input
+                          id={`line-${line.key}-cost`}
+                          value={line.unitCost}
+                          inputMode="decimal"
+                          className="tabular-nums"
+                          onChange={(event) => updateLine(line.key, { unitCost: event.target.value })}
+                          aria-invalid={Boolean(costError)}
+                          aria-describedby={fieldDescriptionIds(`line-${line.key}-cost`, { hint: true, error: costError })}
+                        />
+                      </Field>
+                    ) : null}
+                    <Button
+                      variant="ghost"
+                      className={cn('@xl:row-start-1 @xl:mt-6', type === 'STOCK_IN' ? '@xl:col-start-4' : '@xl:col-start-3')}
+                      disabled={lines.length === 1}
+                      aria-label={`${order}. kalemi kaldır`}
+                      onClick={() => removeLine(line.key)}
+                    >
+                      <X aria-hidden />
+                      Kaldır
+                    </Button>
+                  </li>
+                );
+              })}
+            </ol>
+            <Button
+              variant="secondary"
+              className="self-start"
+              disabled={lines.length >= 100}
+              onClick={() => {
+                const key = nextKey.current;
+                nextKey.current += 1;
+                setLines((current) => [...current, { key, product: null, unit: '', quantity: '', unitCost: '' }]);
+              }}
+            >
+              <Plus aria-hidden />
+              Kalem ekle
+            </Button>
+          </Card>
+        </div>
+
+        <Card className="@4xl:sticky @4xl:top-4">
+          <CardTitle>Özet</CardTitle>
+          <dl className="flex flex-col gap-3">
+            <DetailField label="Tür">{OPERATION_TYPE_LABELS[type]}</DetailField>
+            <DetailField label={type === 'TRANSFER' ? 'Çıkış → hedef' : 'Depo'}>
+              {type === 'TRANSFER' ? `${sourceName} → ${targetName ?? '—'}` : sourceName}
+            </DetailField>
+            {partyType ? <DetailField label={PARTY_TYPE_LABELS[partyType]}>{partyName ?? 'Seçilmedi'}</DetailField> : null}
+            <DetailField label="Kalem">
+              {filledLines} / {lines.length} ürün seçildi
+            </DetailField>
+          </dl>
+          <p className="flex items-start gap-2 rounded-md border border-primary-border bg-primary-soft px-3 py-2 text-body-md text-text">
+            <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+            Bu adımda stok değişmez. Sonraki ekranda stoğun önceki ve sonraki hâlini görüp onaylarsın.
+          </p>
+          <div className="flex flex-col gap-2">
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Kaydediliyor…' : 'Özeti gör'}
+            </Button>
+            <Link href="/stock" className={buttonVariants({ variant: 'secondary' })}>
+              Vazgeç
+            </Link>
+          </div>
         </Card>
       </fieldset>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={saving}>
-          {saving ? 'Kaydediliyor…' : 'Özeti gör'}
-        </Button>
-        <Link href="/stock" className={buttonVariants({ variant: 'secondary' })}>
-          Vazgeç
-        </Link>
-        <p className="text-text-muted">Bu adımda stok değişmez.</p>
-      </div>
 
       <ProductPicker
         open={pickerFor !== null}

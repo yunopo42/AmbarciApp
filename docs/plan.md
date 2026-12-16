@@ -171,6 +171,7 @@ Yenileme 7 Aralık'ta başladı (Plan değişikliği, 7 Aralık akşam). Arayüz
 - [x] Web: işlem ayrıntısı ve işlem geçmişi (#150)
 - [x] Web: ekip ve davet, kayıt ve şirket kurulumu (#152)
 - [x] Mobil: hesap ekranı, bildirim anahtarı ve davet koduyla katılma (#148)
+- [x] Web: stok, depolar, cariler, ürün sayfası, yeni stok işlemi, içe aktarma, gizlilik; mobil: giriş ve davetle katılma (#154)
 - [ ] Bilgisayara bağlı olmadan açılan Android APK'sı (`preview` profili; 9. haftadan öne alındı)
 - [ ] Birleşik `main` üzerinde tam veritabanı testi ve gösterim provası
 

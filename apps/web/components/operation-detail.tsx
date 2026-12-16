@@ -2,13 +2,14 @@
 
 import { approvalDeadline } from '@ambarci/api-client';
 import type { Movement, OperationEvent, OperationEventKind, OperationHistory, OperationPreview, OperationPreviewLine } from '@ambarci/shared';
-import { ChevronRight, Info, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Fragment } from 'react';
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 
 import { useApi } from '@/components/api-provider';
+import { Breadcrumb } from '@/components/breadcrumb';
 import {
   DetailField,
   OperationLinesTable,
@@ -25,6 +26,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { HISTORY_PATH, useOperationActions } from '@/components/use-operation-actions';
 import type { OperationActions } from '@/components/use-operation-actions';
@@ -73,15 +75,11 @@ function DetailBody({ operationId }: { operationId: string }): JSX.Element {
     // Izgara ekranın değil içeriğin genişliğine göre bölünür (@container): asistan paneli açıkken içerik daralır.
     <div className="@container flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <nav aria-label="Konum" className="flex flex-wrap items-center gap-1.5 text-body-md text-text-muted">
-          <Link href="/approvals" className="text-primary-action underline-offset-2 hover:underline">
-            Onay kuyruğu
-          </Link>
-          <ChevronRight aria-hidden className="size-4" />
-          <span aria-current="page">
-            {OPERATION_TYPE_LABELS[preview.type]}, {formatDateTime(preview.createdAt)}
-          </span>
-        </nav>
+        <Breadcrumb
+          href="/approvals"
+          parent="Onay kuyruğu"
+          current={`${OPERATION_TYPE_LABELS[preview.type]}, ${formatDateTime(preview.createdAt)}`}
+        />
         <PageHeader
           title={`${OPERATION_TYPE_LABELS[preview.type]} · ${operationSubject(preview)}`}
           badge={<OperationStatusBadge status={preview.status} />}
@@ -185,39 +183,6 @@ function Notices({ preview, actions }: { preview: OperationPreview; actions: Ope
       {notices.map((notice, index) => (
         <Fragment key={index}>{notice}</Fragment>
       ))}
-    </div>
-  );
-}
-
-/** Bilgi şeridi ve isteğe bağlı bağlantısı. `pending`: yapılacak bir onay var (sarı durum üçlüsü). */
-function Notice({
-  tone = 'info',
-  href,
-  linkLabel,
-  children,
-}: {
-  tone?: 'info' | 'pending';
-  href?: string;
-  linkLabel?: string;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <div
-      role="status"
-      className={cn(
-        'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md border px-3 py-2 text-body-md',
-        tone === 'pending' ? 'border-pending-border bg-pending-soft text-text' : 'border-primary-border bg-primary-soft text-text',
-      )}
-    >
-      <span className="flex items-start gap-2">
-        <Info aria-hidden className={cn('mt-0.5 size-4 shrink-0', tone === 'pending' ? 'text-pending' : 'text-primary')} />
-        {children}
-      </span>
-      {href ? (
-        <Link href={href} className="text-body-md-medium text-primary-action underline">
-          {linkLabel}
-        </Link>
-      ) : null}
     </div>
   );
 }
