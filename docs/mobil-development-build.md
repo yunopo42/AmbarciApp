@@ -5,7 +5,8 @@ kendi **development build**'imiz gerekir. Build bulutta (EAS Build) alınır, te
 Bundan sonra günlük geliştirmede yalnızca bilgisayardaki Metro sunucusu çalışır; yeni build ancak
 yerel bir modül eklendiğinde ya da `app.json` içindeki yerel ayarlar değiştiğinde gerekir.
 
-Ayarlar `apps/mobile/eas.json` (profil: `development`) ve `apps/mobile/app.json` dosyalarındadır.
+Ayarlar `apps/mobile/eas.json` (profiller: `development`, `preview`) ve `apps/mobile/app.json` dosyalarındadır.
+Bilgisayara bağlı olmadan açılan APK (`preview` profili) için [Önizleme APK'sı](#5-önizleme-apksı-preview) bölümüne bak.
 `apps/mobile/app.config.js`, `app.json`'u temel alır ve Supabase adresiyle anon anahtarını depo kökündeki
 `.env` dosyasından (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`) ekler. Development
 build bu değerleri Metro'dan aldığı için build'e gömülmez; `.env` değişince yalnızca Metro yeniden başlatılır.
@@ -140,6 +141,71 @@ Aynı ağda bağlanamıyorsan (okul ağı, misafir ağı gibi) tünel kullan:
 pnpm --filter @ambarci/mobile exec expo start --tunnel
 ```
 
+## 5. Önizleme APK'sı (preview)
+
+Development build açılmak için bilgisayardaki Metro'ya bağlanır. **Önizleme APK'sı** (#156) ise JS kodunu kendi
+içinde taşır: telefon tek başına Render'daki API'ye ve Supabase'e bağlanır, bilgisayar gerekmez. Gösterimde ve
+başkasına denetirken bu kullanılır.
+
+| | Development build | Önizleme APK'sı |
+| --- | --- | --- |
+| Profil (`eas.json`) | `development` | `preview` |
+| JS kodu | Metro'dan gelir | APK'nın içinde |
+| Ayarlar (`EXPO_PUBLIC_…`) | Bilgisayardaki kök `.env` | EAS'in `preview` ortamı, derleme anında gömülür |
+| API | `.env`'deki adres (Render ya da bilgisayar) | Yalnızca HTTPS: Render |
+| Kod değişince | Metro yeniden yükler | Yeni build gerekir |
+
+İkisinin paket adı aynıdır (`com.ambarci.app`) ve aynı imza anahtarıyla imzalanır. Bu yüzden telefona biri kurulunca
+diğerinin yerine geçer. Ayrı paket adı Firebase'de ikinci bir Android uygulaması ve ikinci bir `google-services.json`
+isterdi; gösterim haftasında bu kurulum eklenmedi. Metro ile geliştirmeye dönmek için development build'in APK'sı
+expo.dev'deki proje sayfasından yeniden kurulur.
+
+### Bir kereye mahsus: `preview` ortamının değişkenleri
+
+Development build'in değerleri bilgisayardan geldiği için EAS'te yalnızca `GOOGLE_SERVICES_JSON` vardı. Önizleme
+APK'sı için dört değişken EAS'in `preview` ortamına girilir. Komutlar `apps/mobile` klasöründen, PowerShell'de
+çalıştırılır; Supabase değerleri kök `.env`'den okunur, ekrana yazılmaz.
+
+```powershell
+eas env:set --name EXPO_PUBLIC_SUPABASE_URL --value ((Select-String -Path ..\..\.env -Pattern '^EXPO_PUBLIC_SUPABASE_URL=(.*)$').Matches[0].Groups[1].Value.Trim('"')) --environment preview --visibility plaintext --non-interactive
+```
+
+```powershell
+eas env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value ((Select-String -Path ..\..\.env -Pattern '^EXPO_PUBLIC_SUPABASE_ANON_KEY=(.*)$').Matches[0].Groups[1].Value.Trim('"')) --environment preview --visibility sensitive --non-interactive
+```
+
+```powershell
+eas env:set --name EXPO_PUBLIC_API_URL --value "https://ambarci-api.onrender.com" --environment preview --visibility plaintext --non-interactive
+```
+
+```powershell
+eas env:set --name GOOGLE_SERVICES_JSON --type file --value "<yol>\google-services.json" --environment preview --visibility secret --non-interactive
+```
+
+- `EXPO_PUBLIC_` önekli değerler APK'ya gömülür ve APK'yı açan herkes okuyabilir. Anon anahtarı zaten herkese açık
+  olacak biçimde tasarlanmıştır (yetkiyi RLS ve API verir); `sensitive` yalnızca EAS ekranında ve günlüklerde gizler.
+  Backend anahtarları (service role, veritabanı, Claude) bu ortama girilmez.
+- `EXPO_PUBLIC_WEB_URL` girilmezse gizlilik bağlantısı `https://ambarci-app.vercel.app` adresine gider.
+- Kontrol: `eas env:list preview` çıktısında dört değişken görünür.
+
+`app.config.js` derleme sunucusunda (`EAS_BUILD`) ve development dışındaki profillerde bu değerleri denetler: biri
+eksikse ya da Supabase veya API adresi `https://` ile başlamıyorsa derleme "Read app config" adımında Türkçe bir
+mesajla durur. Kontrol olmasa APK kurulur ama açılışta kapanırdı (`src/lib/supabase.ts`) ya da düz HTTP isteği
+Android'in sürüm derlemesinde engellenirdi.
+
+### Build al ve kur
+
+```powershell
+eas build --profile preview --platform android
+```
+
+Kurulum [3. adımdaki](#3-telefona-kur) gibidir. Telefonda development build varsa önizleme APK'sı onun yerine
+geçer; "Uygulama yüklenmedi" denirse eski uygulamayı kaldırıp yeniden dene (imzalar farklı olabilir).
+
+Denemede bakılacaklar: giriş, Stok, Tara (barkod), İşlemler ve Hesap ekranları; bildirim izni. Asistana gönderilen
+her mesaj gerçek bir model çağrısıdır ve ücretlidir. Render ücretsiz planda 15 dakika istek gelmezse uyur; uykudayken
+ilk istek sunucunun açılmasını bekler. Gösterimden önce uygulamayı bir kez açmak sunucuyu uyandırır.
+
 ## Ses tanıma için telefonda gerekenler
 
 - İlk kullanımda Android mikrofon izni sorar. Bu pencerenin metnini Android kendisi üretir ve telefonun
@@ -160,5 +226,7 @@ pnpm --filter @ambarci/mobile exec expo start --tunnel
 | Yeni modül eklendikten sonra ses tanıma "mikrofon izni" hatası veriyor | `expo-camera` ya da `expo-image-picker` eklentisinde `microphonePermission: false` verilmiş olabilir; bu ayar `RECORD_AUDIO` iznini manifestten siler (ADR-006). |
 | Build "google-services.json" ya da "Could not find google-services" hatasıyla duruyor | `eas env:list development` çıktısında `GOOGLE_SERVICES_JSON` var mı; `eas.json`'daki profilde `"environment": "development"` duruyor mu? |
 | Push bildirimi gelmiyor, API günlüğünde "Expo … kabul etti. Bilet: …" var | Biletin makbuzunu sor (`docs/bildirimler.md`, Sınırlar). `PERMISSION_DENIED` ve `cloudmessaging.messages.create` yazıyorsa hizmet hesabının rolü eksik (Firebase kurulumu, 6. adım). Rol verildikten sonra yeni build gerekmez. 3 Aralık'ta #106 denemesinde görüldü. |
+| Önizleme build'i "Read app config" adımında "…ortamında şu değişkenler eksik" ya da "https:// ile başlamalı" diye duruyor | `eas env:list preview`: dört değişken var mı, API adresi `https://ambarci-api.onrender.com` mi? (Önizleme APK'sı, değişkenler) |
+| Önizleme APK'sı açılıyor ama giriş ya da liste "sunucuya ulaşılamadı" diyor | Render uykudan açılıyor olabilir; bir dakika sonra yeniden dene. Telefonun tarayıcısında `https://ambarci-api.onrender.com/v1/health` açılıyor mu? |
 | Hata: `language-not-supported` | Telefonun ses tanıma servisinde Türkçe yok; Google uygulamasını güncelle. |
 | Hata: `network` | İnternet bağlantısını kontrol et. |

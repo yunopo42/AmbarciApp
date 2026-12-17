@@ -6,6 +6,10 @@
 // Firebase (push bildirimi, #103): google-services.json depo herkese açık olduğu için depoda durmaz. EAS'te
 // GOOGLE_SERVICES_JSON adlı "file" türünde ortam değişkenidir; derleme sunucusunda değeri dosyanın yoludur.
 // Tanımlı değilse (yerelde Metro) alan hiç eklenmez; development build'in Metro'dan aldığı JS bu dosyayı kullanmaz.
+//
+// Önizleme APK'sı (preview, #156): JS paketin içine gömülür ve değerler derleme anında EAS'in "preview" ortamından
+// okunur. Değer eksikse uygulama açılışta durur (src/lib/supabase.ts); bu yüzden derleme sunucusunda eksik ya da
+// HTTPS olmayan bir değer varsa derleme baştan durdurulur (assertStandaloneConfig).
 const { existsSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('node:util');
@@ -18,6 +22,33 @@ if (existsSync(rootEnvFile)) {
     }
   }
 }
+
+/**
+ * Yalnızca EAS derleme sunucusunda (EAS_BUILD) ve development dışındaki profillerde çalışır. Yerelde `eas build`
+ * komutu yapılandırmayı okurken değerler henüz yüklenmemiş olabilir; orada durdurmak gereksiz yere engellerdi.
+ */
+function assertStandaloneConfig() {
+  const profile = process.env.EAS_BUILD_PROFILE;
+  if (process.env.EAS_BUILD !== 'true' || !profile || profile === 'development') {
+    return;
+  }
+  const required = ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_API_URL'];
+  const missing = required.filter((name) => !process.env[name]);
+  if (missing.length > 0) {
+    throw new Error(
+      `"${profile}" derlemesi için EAS'in "${profile}" ortamında şu değişkenler eksik: ${missing.join(', ')}. ` +
+        'docs/mobil-development-build.md, "Önizleme APK\'sı" bölümüne bakın.',
+    );
+  }
+  // Paketlenmiş uygulama Android'in sürüm (release) derlemesidir; düz HTTP isteklerine izin vermez.
+  for (const name of ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_API_URL']) {
+    if (!process.env[name].startsWith('https://')) {
+      throw new Error(`${name} "https://" ile başlamalı; bilgisayardaki API adresi önizleme APK'sında çalışmaz.`);
+    }
+  }
+}
+
+assertStandaloneConfig();
 
 /** @param {import('expo/config').ConfigContext} context */
 module.exports = ({ config }) => ({
