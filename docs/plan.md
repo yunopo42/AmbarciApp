@@ -172,7 +172,7 @@ Yenileme 7 Aralık'ta başladı (Plan değişikliği, 7 Aralık akşam). Arayüz
 - [x] Web: ekip ve davet, kayıt ve şirket kurulumu (#152)
 - [x] Mobil: hesap ekranı, bildirim anahtarı ve davet koduyla katılma (#148)
 - [x] Web: stok, depolar, cariler, ürün sayfası, yeni stok işlemi, içe aktarma, gizlilik; mobil: giriş ve davetle katılma (#154)
-- [ ] Bilgisayara bağlı olmadan açılan Android APK'sı (`preview` profili; 9. haftadan öne alındı)
+- [x] Bilgisayara bağlı olmadan açılan Android APK'sı (`preview` profili; 9. haftadan öne alındı) (#156)
 - [ ] Birleşik `main` üzerinde tam veritabanı testi ve gösterim provası
 
 Yetişmeyen ekran eski tasarımıyla kullanılmaya devam eder.

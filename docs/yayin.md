@@ -52,8 +52,9 @@ ve Render eski sürümü yayında tutar (#17'de `SUPABASE_URL` için yaşandı).
 - Web paneli ve mobil uygulama Supabase adresini ve anon anahtarını kendi önekli değişkenleriyle alır:
   `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Vercel, yukarıdaki tablo) ve
   `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Mobil development build'de bu değerler
-  Metro'yu çalıştıran bilgisayardaki kök `.env` dosyasından `apps/mobile/app.config.js` ile okunur. İleride
-  bağımsız (önizleme veya mağaza) build alınırken EAS ortam değişkenlerine girilir.
+  Metro'yu çalıştıran bilgisayardaki kök `.env` dosyasından `apps/mobile/app.config.js` ile okunur. Önizleme
+  APK'sında (#156) EAS'in `preview` ortamından derleme anında gömülür ([mobil-development-build.md](mobil-development-build.md),
+  "Önizleme APK'sı").
 - `ENABLE_EXPERIMENTAL_COREPACK=1` olmazsa Vercel, `package.json` içindeki pnpm sürümü yerine kendi seçtiği
   sürümü kullanır ve kurulum bozulabilir.
 
