@@ -193,6 +193,15 @@ eksikse ya da Supabase veya API adresi `https://` ile başlamıyorsa derleme "Re
 mesajla durur. Kontrol olmasa APK kurulur ama açılışta kapanırdı (`src/lib/supabase.ts`) ya da düz HTTP isteği
 Android'in sürüm derlemesinde engellenirdi.
 
+### Ortak paketler sunucuda derlenir
+
+Mobil uygulama `@ambarci/shared` ve `@ambarci/api-client` paketlerini derlenmiş `dist/` klasörlerinden okur. Bu
+klasörler depoya girmez (`.gitignore`); bilgisayarda `pnpm build:packages` üretir. Development build'de JS
+bilgisayardaki Metro'dan geldiği için sorun görünmez. Önizleme APK'sında ise JS derleme sunucusunda paketlenir:
+`apps/mobile/package.json` içindeki `eas-build-post-install` betiğini EAS, bağımlılıkları kurduktan sonra kendiliğinden
+çalıştırır ve iki paketi derler. Betik olmadan ilk önizleme build'i "Bundle JavaScript" adımında "`@ambarci/api-client`
+çözülemedi" diye durdu (17 Aralık 2026). Mobilin kullandığı yeni bir ortak paket eklenirse bu betiğe de eklenir.
+
 ### Build al ve kur
 
 ```powershell
@@ -227,6 +236,7 @@ ilk istek sunucunun açılmasını bekler. Gösterimden önce uygulamayı bir ke
 | Build "google-services.json" ya da "Could not find google-services" hatasıyla duruyor | `eas env:list development` çıktısında `GOOGLE_SERVICES_JSON` var mı; `eas.json`'daki profilde `"environment": "development"` duruyor mu? |
 | Push bildirimi gelmiyor, API günlüğünde "Expo … kabul etti. Bilet: …" var | Biletin makbuzunu sor (`docs/bildirimler.md`, Sınırlar). `PERMISSION_DENIED` ve `cloudmessaging.messages.create` yazıyorsa hizmet hesabının rolü eksik (Firebase kurulumu, 6. adım). Rol verildikten sonra yeni build gerekmez. 3 Aralık'ta #106 denemesinde görüldü. |
 | Önizleme build'i "Read app config" adımında "…ortamında şu değişkenler eksik" ya da "https:// ile başlamalı" diye duruyor | `eas env:list preview`: dört değişken var mı, API adresi `https://ambarci-api.onrender.com` mi? (Önizleme APK'sı, değişkenler) |
+| Önizleme build'i "Bundle JavaScript" adımında "While trying to resolve module `@ambarci/…`" diye duruyor | Ortak paket derlenmemiş: `apps/mobile/package.json`'da `eas-build-post-install` betiği var mı, paket o betikte mi? (Önizleme APK'sı, ortak paketler) |
 | Önizleme APK'sı açılıyor ama giriş ya da liste "sunucuya ulaşılamadı" diyor | Render uykudan açılıyor olabilir; bir dakika sonra yeniden dene. Telefonun tarayıcısında `https://ambarci-api.onrender.com/v1/health` açılıyor mu? |
 | Hata: `language-not-supported` | Telefonun ses tanıma servisinde Türkçe yok; Google uygulamasını güncelle. |
 | Hata: `network` | İnternet bağlantısını kontrol et. |
