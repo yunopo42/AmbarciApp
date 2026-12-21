@@ -5,6 +5,7 @@
     "scheme": "ambarci",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "platforms": [
       "android",
@@ -12,6 +13,11 @@
     ],
     "android": {
       "package": "com.ambarci.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1E3A8A"
+      },
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ]
@@ -46,7 +52,13 @@
           "microphonePermission": "$(PRODUCT_NAME), söylediklerinizi yazıya çevirmek için mikrofonu kullanır."
         }
       ],
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#1E3A8A"
+        }
+      ]
     ],
     "extra": {
       "router": {},
