@@ -203,12 +203,13 @@ export function OperationCard({
         </View>
       ) : null}
 
-      {/* Maketteki sıra: solda "Düzenle" (İşlemler'de "İptal et"), sağda iki kat genişlikte "Onayla". Stok yetmezse
-          "Onayla" yok. */}
+      {/* Maketteki sıra: solda yazısı kadar geniş "Düzenle" (İşlemler'de "İptal et"), sağda kalan genişliği dolduran
+          "Onayla". Oranla (1:2) bölününce dar telefonda "Düzenle" iki satıra kırılıyordu (#160). Yan yana sığmazlarsa
+          (büyük yazı ayarı) "Onayla" alt satıra iner. Stok yetmezse "Onayla" yok; soldaki düğme satırı doldurur. */}
       {view.canConfirm || (onEdit ? view.canEdit : view.canCancel) ? (
         <View style={styles.actionRow}>
           {view.canCancel && !onEdit ? (
-            <View style={styles.flex}>
+            <View style={view.canConfirm ? undefined : styles.fill}>
               <Button
                 label={cancel.isPending ? 'İptal ediliyor…' : 'İptal et'}
                 variant="secondary"
@@ -219,7 +220,7 @@ export function OperationCard({
             </View>
           ) : null}
           {view.canEdit && onEdit ? (
-            <View style={styles.flex}>
+            <View style={view.canConfirm ? undefined : styles.fill}>
               <Button
                 label="Düzenle"
                 icon="pencil"
@@ -231,10 +232,11 @@ export function OperationCard({
             </View>
           ) : null}
           {view.canConfirm ? (
-            <View style={styles.confirm}>
+            <View style={styles.fill}>
               <Button
                 label={confirm.isPending ? 'Onaylanıyor…' : 'Onayla'}
-                icon="check"
+                // Uzayan yazı ikonla birlikte satıra sığmayıp düğmeyi alt satıra atmasın.
+                icon={confirm.isPending ? undefined : 'check'}
                 disabled={busy}
                 accessibilityHint="Stoğu bu öneriye göre değiştirir"
                 onPress={() => {
@@ -452,10 +454,11 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  confirm: {
-    flex: 2,
+  fill: {
+    flexGrow: 1,
   },
   appliedRow: {
     flexDirection: 'row',

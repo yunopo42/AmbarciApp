@@ -8,6 +8,10 @@
 //   node apps/mobile/scripts/generate-icons.mjs
 // SVG'yi web paketindeki lucide-react ve react-dom üretir (aynı sürüm, aynı çizim); PNG'yi başsız Chrome çizer.
 // Chrome'un yolu CHROME_PATH ile verilebilir.
+//
+// Betik uygulamanın simgelerini de üretir (#160; APP_ICONS). Yalnızca onlar için, ekran ikonlarını yeniden çizmeden:
+//   node apps/mobile/scripts/generate-icons.mjs --app
+// Bu dosyalar app.json'da tanımlıdır ve APK'ya gömülür; değişirse yeni uygulama derlemesi gerekir.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -55,8 +59,24 @@ const ICONS = [
 const SIZE = 22;
 const SCALES = [1, 2, 3];
 
+/** Web panelindeki marka işareti (components/brand.tsx): `primary` zeminde beyaz depo. */
+const BRAND = { name: 'warehouse', color: '#fff', background: '#1E3A8A' };
+
+/** Uygulamanın simgeleri. `px` dosyanın, `glyph` içindeki işaretin kenarı. */
+const APP_ICONS = [
+  // Bildirim simgesi: Android yalnızca saydamlığı okur ve rengi kendisi verir; saydam olmayan simge dolu kare görünür.
+  // 96 px, 24 dp'nin en yoğun ekrandaki boyutudur.
+  { file: 'notification-icon.png', px: 96, glyph: 96 },
+  // Android 8+ ana ekran simgesinin ön planı. Tuval 108 dp; telefon onu daire ya da yuvarlak kare keser ve yalnızca
+  // ortadaki 66 dp'lik daire her telefonda görünür. İşaret 44 dp. Zemin rengi app.json'da (adaptiveIcon).
+  { file: 'adaptive-icon.png', px: 1024, glyph: 417 },
+  // Düz kare simge: Android 7 ve öncesi, iOS ve expo.dev'deki proje sayfası.
+  { file: 'icon.png', px: 1024, glyph: 576, background: BRAND.background },
+];
+
 const here = path.dirname(fileURLToPath(import.meta.url));
-const outDir = path.resolve(here, '../assets/icons');
+const assetsDir = path.resolve(here, '../assets');
+const outDir = path.join(assetsDir, 'icons');
 const webRequire = createRequire(path.resolve(here, '../../web/package.json'));
 const { createElement } = webRequire('react');
 const { renderToStaticMarkup } = webRequire('react-dom/server');
@@ -81,36 +101,44 @@ function componentName(name) {
 
 mkdirSync(outDir, { recursive: true });
 const work = mkdtempSync(path.join(tmpdir(), 'ambarci-icons-'));
+
+/** İkonu `px` × `px` PNG'nin ortasına `glyph` boyutunda çizer; zemin verilmezse saydamdır. */
+function writePng({ name, px, glyph = px, color, background = 'transparent', file }) {
+  const Icon = lucide[componentName(name)];
+  if (!Icon) {
+    throw new Error(`lucide-react'te "${name}" ikonu yok.`);
+  }
+  const svg = renderToStaticMarkup(createElement(Icon, { size: glyph, color, strokeWidth: 2 }));
+  const html = path.join(work, `${name}-${px}.html`);
+  writeFileSync(
+    html,
+    `<!doctype html><html><head><style>html,body{margin:0;background:${background};overflow:hidden}svg{display:block;margin:${(px - glyph) / 2}px}</style></head><body>${svg}</body></html>`,
+  );
+  execFileSync(
+    chrome,
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--hide-scrollbars',
+      '--default-background-color=00000000',
+      '--force-device-scale-factor=1',
+      `--window-size=${px},${px}`,
+      `--screenshot=${file}`,
+      pathToFileURL(html).href,
+    ],
+    { stdio: 'ignore' },
+  );
+  console.log(path.relative(process.cwd(), file));
+}
+
 try {
-  for (const name of ICONS) {
-    const Icon = lucide[componentName(name)];
-    if (!Icon) {
-      throw new Error(`lucide-react'te "${name}" ikonu yok.`);
-    }
+  for (const { file, ...icon } of APP_ICONS) {
+    writePng({ name: BRAND.name, color: BRAND.color, ...icon, file: path.join(assetsDir, file) });
+  }
+  for (const name of process.argv.includes('--app') ? [] : ICONS) {
     for (const scale of SCALES) {
-      const px = SIZE * scale;
-      const svg = renderToStaticMarkup(createElement(Icon, { size: px, color: '#000', strokeWidth: 2 }));
-      const html = path.join(work, `${name}-${scale}.html`);
-      writeFileSync(
-        html,
-        `<!doctype html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}</style></head><body>${svg}</body></html>`,
-      );
       const file = path.join(outDir, scale === 1 ? `${name}.png` : `${name}@${scale}x.png`);
-      execFileSync(
-        chrome,
-        [
-          '--headless=new',
-          '--disable-gpu',
-          '--hide-scrollbars',
-          '--default-background-color=00000000',
-          '--force-device-scale-factor=1',
-          `--window-size=${px},${px}`,
-          `--screenshot=${file}`,
-          pathToFileURL(html).href,
-        ],
-        { stdio: 'ignore' },
-      );
-      console.log(path.relative(process.cwd(), file));
+      writePng({ name, px: SIZE * scale, color: '#000', file });
     }
   }
 } finally {

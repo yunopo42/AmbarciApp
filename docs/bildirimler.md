@@ -161,8 +161,9 @@ Denenmeyenler: birden fazla şirketi olan kullanıcıda başka şirketin bildiri
 
 ## Sınırlar
 
-- **Bildirim simgesi.** Android'de simge dolu bir kare görünüyor: tek renkli bildirim simgesi tanımlanmadı. Ayar
-  `expo-notifications` eklentisinde ve yeni build ister.
+- **Bildirim simgesi APK'ya gömülüdür.** Android simgenin yalnızca saydamlığını okur; simge tanımlı olmadığı için
+  21 Aralık 2026'dan önceki APK'larda dolu bir kare görünür. Simge ve rengi `app.json`'daki `expo-notifications`
+  ayarında (#160); değişiklik yeni build ister.
 - **Teslim "en az bir kez".** Karar 4'teki pencerede bildirim iki kez gidebilir.
 - **Expo makbuzları kendiliğinden okunmuyor.** Expo isteği kabul ettiğinde bir "bilet" döner; bildirimin Firebase'e
   ulaşıp ulaşmadığı ayrı bir "makbuz" isteğiyle öğrenilir. Worker makbuzu sorgulamaz: Firebase tarafındaki bir hata
