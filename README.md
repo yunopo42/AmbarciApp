@@ -157,6 +157,7 @@ pnpm gen:api
 | `pnpm measure:latency` | Onay transaction'ının bu bilgisayardan süresini ve sorgu sayısını ölçer; sonuç `eval/gecikme/` altına yazılır |
 | `pnpm measure:remote` | Aynı ölçümü çalışan bir API'ye (varsayılan Render) karşı yapar; `.env` içinde `MEASURE_EMAIL` ve `MEASURE_PASSWORD` ister |
 | `pnpm measure:documents` | Belge okuma kıyası (#112); **gerçek model çağrısı yapar, ücretlidir**. `--generate`, `--estimate` ve `--tune-ocr` ücretsiz |
+| `pnpm measure:operations` | İşlem süresi deneyi (#163): aynı görev formla ve asistanla; işlemleri kullanıcı telefonda yapar, betik süreyi tutar ve veritabanını yalnızca okur. `--list` bağlanmaz |
 
 Demo şirketine giriş yapabilmek için önce Supabase panelinde (**Authentication → Users**) kendine bir kullanıcı oluştur, e-postasını `.env` dosyasındaki `SEED_ADMIN_EMAIL` satırına yaz ve `pnpm db:seed` komutunu yeniden çalıştır. Bu kullanıcı ABC Elektrik'e yönetici olarak bağlanır.
 

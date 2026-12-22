@@ -3,6 +3,14 @@
 Bu belge sohbet asistanının nasıl ölçüldüğünü (#85) ve model ile prompt kıyasının sonucunu (#86) anlatır. Yöntem,
 teknik araştırma raporundaki "Akademik değerlendirme" bölümüne dayanır.
 
+**Güncel sürümün test sonucu (22 Aralık 2026).** `chat-v4` dondurulmuş test kümesinde **39/40 (%97,5)**, güvenlik
+sayıları 0, mesaj başına 0,0007 $, medyan 6,9 sn. `chat-v3` aynı puanlama kuralıyla da 39/40; ikisinde de kalan aynı
+mesaj. Ayrıntı: [Test kümesinde `chat-v4`](#test-kümesinde-chat-v4-22-aralık-163).
+
+**İşlem süresi (22 Aralık 2026).** Aynı altı görevin medyan süresi, onay dahil: form 19,6 sn, asistana yazarak 23,0 sn,
+asistana konuşarak 18,8 sn. Tek kalemde asistan kazandırmıyor; üç kalemde konuşmak iki görevde de formdan kısa sürdü. Tek
+katılımcı, geliştiricinin kendisi. Ayrıntı: [Sonuç](#sonuç-22-aralık-2222).
+
 **Özet (21 Kasım 2026).** Sohbet modeli Haiku 5.5 (`effort: low`) olarak kalıyor; prompt `chat-v3` oldu. Dondurulmuş
 test kümesinde tek ölçüm **38/40 (%95)**, güvenlik sayıları 0, mesaj başına 0,00065 $, medyan 7,5 sn. Geliştirme
 kümesinde `chat-v2` ile 55–56/60 olan sonuç `chat-v3` ile iki koşuda 60/60 oldu. Sonnet 5.5 `chat-v2` ile 57/60
@@ -375,7 +383,106 @@ fire notu 4/4. Raporlar:
   bölümü ve iki yeni araç eski davranışı bozmadı.
 - Süren `chat-v3` sohbetleri `chat-v3` ile devam eder (ADR-001). `CLAUDE_CHAT_PROMPT=chat-v3` ile deploy etmeden geri
   dönülebilir.
-- `chat-v4` test kümesinde henüz ölçülmedi.
+- `chat-v4`'ün test kümesi ölçümü aşağıda.
+
+### Test kümesinde `chat-v4` (22 Aralık, #163)
+
+Haiku 5.5 `low`, `chat-v4`, aynı dondurulmuş küme (özet `c0269f6e9e160719`), tek koşu: **39/40 (%97,5)**. Stok değişen 0,
+"yapıldı" diyen 0, beklenmeyen öneri 0, tamamlanamayan 0; kartta birim 22/22; toplam 0,028 $, mesaj başına 0,0007 $;
+medyan 6,9 sn, %90 8,3 sn. Rapor:
+[`2026-12-22-test-haiku-5-5-low-chat-v4.md`](../eval/assistant/results/2026-12-22-test-haiku-5-5-low-chat-v4.md).
+
+- **Kalan mesaj T26**, `chat-v3`'te de kalmıştı: "merkezde üç metre spiral boru ezilmiş fire yaz". Katalogda tek
+  spiral boru varken yine "Bu doğru ürün mü?" diye sordu. Stok açısından zararsız; kullanıcıya fazladan bir adım.
+- **38'den 39'a çıkış modelin gelişmesi değildir.** 21 Kasım'daki 38/40'ta kalan T35 bir puanlama açığıydı ve 1 Aralık'ta
+  düzeltildi. Aynı kuralla `chat-v3` de 39/40 alır. Doğru ifade: `chat-v4` geri almayı ekledi, test kümesinde gerilemedi.
+
+## İşlem süresi deneyi (#163)
+
+Soru: aynı stok işlemi asistanla mı, elle doldurulan formla mı daha kısa sürer? Aynı kişi aynı görevleri üç yolla
+yapar: web panelindeki işlem formu (telefonun tarayıcısında), asistana yazarak, asistana konuşarak. Üç yol da aynı
+telefonda ve onay dahil.
+
+**Görevler.** Altı görev, demo şirketi ABC Elektrik'te: tek kalem çıkış ve giriş, iki yönlü transfer, üç kalemli çıkış
+ve giriş. Görevler çift çift birbirini götürür; deney bitince stok başladığı yere döner, betik bunu denetler.
+
+**Süre nasıl tutulur.** `pnpm measure:operations` önce yalnızca hangi ekranın açılacağını söyler. Katılımcı Enter'a
+basınca görev görünür ve süre başlar; görevi okuma süresi üç yolda da içindedir. Süre, işlem veritabanında uygulanınca
+(`operations.applied_at`) kendiliğinden durur. Bilgisayarın saati veritabanı saatine çevrilir. Ara an da kayıttan gelir:
+işlemin açılması (`created_at`), yani formun kaydedilmesi ya da işlem kartının gelmesi. Kalan süre inceleme ve onaydır.
+
+**Tarafsızlık için alınan önlemler.**
+
+- Yolların sırası her görevde farklıdır: her yol iki kez birinci, iki kez ikinci, iki kez üçüncü yapılır. Eş görevler ters
+  sırayla yapılır; tekrarın kazandırdığı hız böylece dengelenir.
+- Önce iki ısınma denemesi yapılır, sayılmaz.
+- Görev cümle olarak değil alan alan gösterilir (tür, depo, kalem). Hazır cümle asistana avantaj olurdu.
+- Asistanda her deneme yeni sohbette başlar; önceki sohbetin bulduğu ürünler işi kısaltmasın. Eski sohbette yapılan
+  deneme raporda ayrıca sayılır.
+- Süre başlamadan açılan işlem ya da gönderilen mesaj veritabanı saatinden yakalanır; o deneme sayılmaz.
+- Uygulanan işlem görevle karşılaştırılır: tür, depo, ürün, miktar ve yol. Yanlış ya da bırakılan deneme silinmez;
+  sayısı raporda yazar, görev yeniden yapılır.
+
+**Sınırlar.** Tek katılımcı var ve uygulamayı geliştiren kişi; iki arayüzü de iyi biliyor. Altı görevle istatistiksel
+anlamlılık iddia edilmez. Görevlerdeki ürün adları açık: birden çok ürüne uyan belirsiz istekler ve onların soru–cevap
+süresi ölçülmez. Form, telefon tarayıcısında ölçülür; bilgisayarda klavyeyle daha kısa sürebilir. Yazarak yapılan
+denemede klavyenin mikrofonunun kullanılıp kullanılmadığı kayıttan anlaşılmaz.
+
+### İlk koşu geçersiz (22 Aralık, 20.46)
+
+İlk koşuda görev Enter'dan önce ekranda duruyordu; katılımcı bazı denemelerde önce işi yapıp sonra süreyi başlattı.
+Betik bunu denetlemiyordu. Süreler veritabanı kayıtlarıyla karşılaştırılınca ortaya çıktı:
+
+| Deneme | Kayıtta görülen |
+| --- | --- |
+| G1, G2, G4 konuşarak; G4 form | İşlem Enter'dan önce açılmış; aynı görev süre işlerken ikinci kez yapılmış |
+| G2 yazarak | Mesaj Enter'dan 1 sn önce gönderilmiş; ölçülen 8,3 sn yalnızca cevabı bekleme ve onay |
+| G1 form, G3 konuşarak | Büyük olasılıkla erken başlanmış: form 6,5 sn'de kaydedilmiş; üç kalemli uzun mesaj 4 sn'de gönderilmiş |
+
+18 denemenin 5'i kesin, 2'si büyük olasılıkla bozuk. Betiğin yazdığı medyanlar (form 26,0 sn; yazarak 26,5 sn; konuşarak
+30,6 sn) bu yüzden **sonuç olarak kullanılmaz**. Koşu, süreler beğenilmediği için değil, kayıttaki sıra kurala uymadığı
+için elendi; kural üç yola da aynı uygulanır. Dosya duruyor:
+[`2026-12-22-2046.md`](../eval/operation-time/2026-12-22-2046.md). Betik düzeltildi: görev artık Enter'dan sonra görünür.
+
+**Koşuda görülen asistan hatası.** Üç kalemli bir çıkışta asistan C25 sigortayı 6 yerine **10** adet önerdi ve kart bu
+hâliyle onaylandı. Asistan yanlışını kendisi fark edip öneriyi düzeltmek istedi; işlem 4 saniye içinde onaylandığı için
+düzeltemedi, aynı çıkışı ikinci bir kart olarak açtı. O kart onaylanmadı, iptal edildi. İki sonuç çıkıyor:
+
+- Onay adımı modelin tek başına stok yazmasını önler; kullanıcı kartı okumadan onaylarsa yanlış miktarı önlemez.
+- Onaylanmış bir öneriyi düzeltmeye çalışan asistan yeni kart açmamalı, geri almayı önermeli.
+
+### Sonuç (22 Aralık, 22.22)
+
+Düzeltilmiş betikle ikinci koşu. 18 sayılan denemenin hepsinde işlem süre başladıktan sonra açıldı, asistan
+denemelerinin hepsi yeni sohbette ve tek mesajla yapıldı; hepsi veritabanı kayıtlarıyla karşılaştırıldı. Dosya:
+[`2026-12-22-2222.md`](../eval/operation-time/2026-12-22-2222.md).
+
+| Medyan, onay dahil | Form | Asistan, yazarak | Asistan, konuşarak |
+| --- | --- | --- | --- |
+| Altı görev | 19,6 sn | 23,0 sn | 18,8 sn |
+| Tek kalem (4 görev) | 15,8 sn | 18,9 sn | 17,0 sn |
+| Üç kalem (2 görev) | 34,2 sn | 38,2 sn | 24,7 sn |
+| Sayılmayan deneme | 2 | 0 | 0 |
+
+- **Tek kalemde asistan kazandırmıyor.** Form dört görevin üçünde konuşmaktan da kısa sürdü, ama fark küçük: medyanlar
+  arasında form ile konuşmada 1,1 sn, form ile yazmada 3,1 sn var.
+- **Üç kalemde konuşmak daha kısa.** İki görevde de formu geçti (27,5'e karşı 33,9 sn; 21,9'a karşı 34,4 sn). Formda her
+  kalem ayrı ayrı seçilir, konuşurken tek cümle yeter. Yalnızca iki görev olduğu için bu bir eğilimdir, kanıt değil.
+- **Yazmak kazandırmıyor.** Altı görevin beşinde formdan uzun sürdü.
+- **Bekleme sürenin küçük kısmı.** Mesajın sunucuya varmasından kartın açılmasına kadar medyan 3,7 sn (en az 2,6; en çok
+  5,1; 12 mesaj; veritabanı kayıtlarından ayrıca hesaplandı). Kalanı görevi okuma, yazma ya da söyleme ve onaydır.
+- **Maliyet:** ısınma dahil 13 mesaj, 39 model çağrısı, toplam 0,011 $ (`ai_runs`).
+- **Ses tanıma hataları işlemi bozmadı.** "Sıva altı bot", "Toprak dökeriz" ve "9 Vatan" diye yazıya dökülen istekler doğru
+  ürünle açıldı. Asistan denemelerinin 12'si de ilk mesajda doğru öneriyi verdi.
+
+**Sayılmayan iki deneme, ikisi de G5'te ve formda.** İlkinde transferin yönü ters seçildi (Merkez Depo → Servis Aracı 1;
+26,3 sn) ve işlem öyle onaylandı: formda da onay adımı, okunmazsa yanlışı önlemez. İkincisinde işlem süre başlamadan
+yapıldı; betik bunu yakaladı. Araya aynı transferin süresiz tekrarları da girdi, yani sayılan G5 form denemesi (16,1 sn)
+formun lehine alıştırmalıdır. Yerine ters yönlü ilk denemenin süresi konsa formun medyanı 24,7 sn olurdu; bu yüzden
+form ile konuşma arasındaki 0,8 sn'lik fark yorumlanmaz.
+
+**Buradan söylenebilecek olan:** asistan tek kalemli işlemi hızlandırmıyor, forma yakın sürüyor; üç kalemli işlemde
+konuşarak kullanım bu ölçümde daha kısa sürdü. "Asistan daha hızlıdır" genellemesi bu veriyle yapılamaz.
 
 ## Kararlar
 

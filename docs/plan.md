@@ -184,7 +184,7 @@ Yetişmeyen ekran eski tasarımıyla kullanılmaya devam eder.
 
 **Kapı:** Final demo ve ölçülmüş sonuçlar (23 Aralık)
 
-- [ ] Final değerlendirme ve işlem süresi deneyi (form vs. asistan)
+- [x] Final değerlendirme (`chat-v4` test kümesinde 39/40) ve işlem süresi deneyi, form ile asistan (#163)
 - [x] Belge okuma kıyası: Sonnet 5.5, Haiku 5.5 ve Tesseract + Haiku, 18 kurgu belge (#112; 7. haftadan, planda 30–50 belgeydi). Yeni özellik değil, ölçüm
 - [ ] Hata düzeltme; yeni özellik yok
 - [ ] Son sürümle Android APK'sı ve web canlı adres
