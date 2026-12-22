@@ -1,0 +1,5370 @@
+{
+  "measuredAt": "2026-12-22T12:40:23.332Z",
+  "source": "Kurgu belgeler: gerçek irsaliye değil; firma adları uydurma, el yazısı bir yazı tipi, çekim koşulları bilgisayarda üretildi.",
+  "effort": "low",
+  "documents": [
+    {
+      "id": "B01",
+      "description": "Matbu irsaliye, düz tarama",
+      "items": 6
+    },
+    {
+      "id": "B02",
+      "description": "e-İrsaliye benzeri çıktı, 12 kalem, küçük yazı",
+      "items": 12
+    },
+    {
+      "id": "B03",
+      "description": "Fiyat, tutar ve KDV satırları var",
+      "items": 5
+    },
+    {
+      "id": "B04",
+      "description": "Nokta vuruşlu çıktı, sipariş ve sevk miktarı ayrı sütunda",
+      "items": 8
+    },
+    {
+      "id": "B05",
+      "description": "Eğik çekim, binlik ayırıcılı miktarlar",
+      "items": 5
+    },
+    {
+      "id": "B06",
+      "description": "Eğik çekim, ondalıklı miktarlar",
+      "items": 7
+    },
+    {
+      "id": "B07",
+      "description": "Dar teslim fişi, miktar ve birim aynı hücrede",
+      "items": 4
+    },
+    {
+      "id": "B08",
+      "description": "Düşük ışık ve gölge",
+      "items": 6
+    },
+    {
+      "id": "B09",
+      "description": "Nokta vuruşlu çıktı, düşük ışık, 10 kalem",
+      "items": 10
+    },
+    {
+      "id": "B10",
+      "description": "Eğik ve karanlık, birbirine benzeyen ürün adları",
+      "items": 9
+    },
+    {
+      "id": "B11",
+      "description": "Netlik kaymış fotoğraf",
+      "items": 5
+    },
+    {
+      "id": "B12",
+      "description": "Buruşuk kâğıt, aynı ürün iki satırda",
+      "items": 6
+    },
+    {
+      "id": "B13",
+      "description": "Koçanlı irsaliye, el yazısı benzeri yazı",
+      "items": 5
+    },
+    {
+      "id": "B14",
+      "description": "El yazısı benzeri yazı, eğik ve karanlık",
+      "items": 4
+    },
+    {
+      "id": "B15",
+      "description": "Lekeli: bir kalemin miktarı kapalı",
+      "items": 5
+    },
+    {
+      "id": "B16",
+      "description": "Lekeli: bir kalemin adı, bir kalemin miktarı kapalı",
+      "items": 7
+    },
+    {
+      "id": "B17",
+      "description": "Elle düzeltilmiş miktar, birim sütunu yok",
+      "items": 5
+    },
+    {
+      "id": "B18",
+      "description": "Uzun belge: 25 kalem",
+      "items": 25
+    }
+  ],
+  "arms": [
+    {
+      "arm": "sonnet",
+      "title": "Sonnet 5.5, görüntü",
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "document-v1",
+      "summary": {
+        "documents": 18,
+        "failedDocuments": 0,
+        "rejectedDocuments": 0,
+        "perfectDocuments": 18,
+        "items": 134,
+        "found": 134,
+        "missing": 0,
+        "duplicates": 0,
+        "invented": 0,
+        "name": {
+          "correct": 134,
+          "close": 0,
+          "blank": 0,
+          "wrong": 0
+        },
+        "quantity": {
+          "correct": 134,
+          "close": 0,
+          "blank": 0,
+          "wrong": 0
+        },
+        "unit": {
+          "correct": 134,
+          "close": 0,
+          "blank": 0,
+          "wrong": 0
+        },
+        "code": {
+          "correct": 134,
+          "close": 0,
+          "blank": 0,
+          "wrong": 0
+        },
+        "silentQuantityErrors": 0,
+        "flag": {
+          "expected": 3,
+          "hit": 3,
+          "falseAlarm": 0
+        },
+        "header": {
+          "documentNumber": {
+            "correct": 18,
+            "close": 0,
+            "blank": 0,
+            "wrong": 0
+          },
+          "documentDate": {
+            "correct": 18,
+            "close": 0,
+            "blank": 0,
+            "wrong": 0
+          },
+          "supplierName": {
+            "correct": 18,
+            "close": 0,
+            "blank": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "fallbacks": 0,
+      "totalCostUsd": "0.308920",
+      "costPerDocumentUsd": "0.017163",
+      "medianMs": 2506,
+      "maxMs": 7301,
+      "medianOcrMs": null,
+      "documents": [
+        {
+          "id": "B01",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.016840",
+          "modelMs": 3897,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 408
+        },
+        {
+          "id": "B02",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 10,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 11,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 12,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.019760",
+          "modelMs": 4339,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 700
+        },
+        {
+          "id": "B03",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.015780",
+          "modelMs": 2131,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 302
+        },
+        {
+          "id": "B04",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.017740",
+          "modelMs": 3181,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 498
+        },
+        {
+          "id": "B05",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.015980",
+          "modelMs": 2260,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 322
+        },
+        {
+          "id": "B06",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.017230",
+          "modelMs": 2936,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 447
+        },
+        {
+          "id": "B07",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.015170",
+          "modelMs": 1870,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 241
+        },
+        {
+          "id": "B08",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.016590",
+          "modelMs": 2566,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 383
+        },
+        {
+          "id": "B09",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 10,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.018500",
+          "modelMs": 3552,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 574
+        },
+        {
+          "id": "B10",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.018340",
+          "modelMs": 3470,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 558
+        },
+        {
+          "id": "B11",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.015890",
+          "modelMs": 2359,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 313
+        },
+        {
+          "id": "B12",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.016370",
+          "modelMs": 2446,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 361
+        },
+        {
+          "id": "B13",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.015290",
+          "modelMs": 2396,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 253
+        },
+        {
+          "id": "B14",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.014920",
+          "modelMs": 1787,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 216
+        },
+        {
+          "id": "B15",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": true,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.015890",
+          "modelMs": 2293,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 313
+        },
+        {
+          "id": "B16",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": true,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": true,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.016580",
+          "modelMs": 2617,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 382
+        },
+        {
+          "id": "B17",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.015870",
+          "modelMs": 2223,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 311
+        },
+        {
+          "id": "B18",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 10,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 11,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 12,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 13,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 14,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 15,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 16,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 17,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 18,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 19,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 20,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 21,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 22,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 23,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 24,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 25,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.026180",
+          "modelMs": 7301,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 1342
+        }
+      ]
+    },
+    {
+      "arm": "haiku",
+      "title": "Haiku 5.5, görüntü",
+      "model": "claude-haiku-5-5",
+      "promptVersion": "document-v1",
+      "summary": {
+        "documents": 18,
+        "failedDocuments": 0,
+        "rejectedDocuments": 0,
+        "perfectDocuments": 17,
+        "items": 134,
+        "found": 134,
+        "missing": 0,
+        "duplicates": 0,
+        "invented": 0,
+        "name": {
+          "correct": 134,
+          "close": 0,
+          "blank": 0,
+          "wrong": 0
+        },
+        "quantity": {
+          "correct": 134,
+          "close": 0,
+          "blank": 0,
+          "wrong": 0
+        },
+        "unit": {
+          "correct": 134,
+          "close": 0,
+          "blank": 0,
+          "wrong": 0
+        },
+        "code": {
+          "correct": 134,
+          "close": 0,
+          "blank": 0,
+          "wrong": 0
+        },
+        "silentQuantityErrors": 0,
+        "flag": {
+          "expected": 3,
+          "hit": 3,
+          "falseAlarm": 2
+        },
+        "header": {
+          "documentNumber": {
+            "correct": 18,
+            "close": 0,
+            "blank": 0,
+            "wrong": 0
+          },
+          "documentDate": {
+            "correct": 18,
+            "close": 0,
+            "blank": 0,
+            "wrong": 0
+          },
+          "supplierName": {
+            "correct": 18,
+            "close": 0,
+            "blank": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "fallbacks": 0,
+      "totalCostUsd": "0.016641",
+      "costPerDocumentUsd": "0.000925",
+      "medianMs": 1992,
+      "maxMs": 6531,
+      "medianOcrMs": null,
+      "documents": [
+        {
+          "id": "B01",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000842",
+          "modelMs": 2094,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 408
+        },
+        {
+          "id": "B02",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 10,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 11,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 12,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000988",
+          "modelMs": 3076,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 700
+        },
+        {
+          "id": "B03",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000789",
+          "modelMs": 1798,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 302
+        },
+        {
+          "id": "B04",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000887",
+          "modelMs": 2746,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 498
+        },
+        {
+          "id": "B05",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000799",
+          "modelMs": 1890,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 322
+        },
+        {
+          "id": "B06",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.001105",
+          "modelMs": 4000,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 933
+        },
+        {
+          "id": "B07",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000759",
+          "modelMs": 1476,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 241
+        },
+        {
+          "id": "B08",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000830",
+          "modelMs": 1804,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 383
+        },
+        {
+          "id": "B09",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 10,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000925",
+          "modelMs": 2498,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 574
+        },
+        {
+          "id": "B10",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000917",
+          "modelMs": 2397,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 558
+        },
+        {
+          "id": "B11",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000795",
+          "modelMs": 1577,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 313
+        },
+        {
+          "id": "B12",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000819",
+          "modelMs": 1827,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 361
+        },
+        {
+          "id": "B13",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000765",
+          "modelMs": 1860,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 253
+        },
+        {
+          "id": "B14",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000746",
+          "modelMs": 1341,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 216
+        },
+        {
+          "id": "B15",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": true,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.001263",
+          "modelMs": 6033,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 1250
+        },
+        {
+          "id": "B16",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": true,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": true,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.001313",
+          "modelMs": 6531,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 1349
+        },
+        {
+          "id": "B17",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000794",
+          "modelMs": 1679,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 311
+        },
+        {
+          "id": "B18",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 10,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 11,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 12,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 13,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 14,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 15,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 16,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 17,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 18,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 19,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 20,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 21,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 22,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 23,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 24,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 25,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.001309",
+          "modelMs": 5059,
+          "ocrMs": null,
+          "inputTokens": 6380,
+          "outputTokens": 1342
+        }
+      ]
+    },
+    {
+      "arm": "ocr",
+      "title": "Tesseract + Haiku 5.5",
+      "model": "claude-haiku-5-5",
+      "promptVersion": "document-ocr-v1",
+      "summary": {
+        "documents": 18,
+        "failedDocuments": 0,
+        "rejectedDocuments": 1,
+        "perfectDocuments": 3,
+        "items": 134,
+        "found": 116,
+        "missing": 18,
+        "duplicates": 1,
+        "invented": 0,
+        "name": {
+          "correct": 90,
+          "close": 13,
+          "blank": 22,
+          "wrong": 9
+        },
+        "quantity": {
+          "correct": 73,
+          "close": 0,
+          "blank": 57,
+          "wrong": 4
+        },
+        "unit": {
+          "correct": 81,
+          "close": 0,
+          "blank": 51,
+          "wrong": 2
+        },
+        "code": {
+          "correct": 81,
+          "close": 0,
+          "blank": 39,
+          "wrong": 14
+        },
+        "silentQuantityErrors": 2,
+        "flag": {
+          "expected": 3,
+          "hit": 0,
+          "falseAlarm": 49
+        },
+        "header": {
+          "documentNumber": {
+            "correct": 15,
+            "close": 0,
+            "blank": 1,
+            "wrong": 2
+          },
+          "documentDate": {
+            "correct": 13,
+            "close": 0,
+            "blank": 5,
+            "wrong": 0
+          },
+          "supplierName": {
+            "correct": 17,
+            "close": 0,
+            "blank": 1,
+            "wrong": 0
+          }
+        }
+      },
+      "fallbacks": 0,
+      "totalCostUsd": "0.011368",
+      "costPerDocumentUsd": "0.000632",
+      "medianMs": 7257,
+      "maxMs": 26149,
+      "medianOcrMs": 4320,
+      "documents": [
+        {
+          "id": "B01",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000520",
+          "modelMs": 1975,
+          "ocrMs": 5067,
+          "inputTokens": 3158,
+          "outputTokens": 408
+        },
+        {
+          "id": "B02",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 10,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 11,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 12,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000694",
+          "modelMs": 3859,
+          "ocrMs": 7306,
+          "inputTokens": 3428,
+          "outputTokens": 702
+        },
+        {
+          "id": "B03",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000469",
+          "modelMs": 1683,
+          "ocrMs": 4622,
+          "inputTokens": 3173,
+          "outputTokens": 302
+        },
+        {
+          "id": "B04",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "wrong",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "wrong",
+              "flagged": true
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "wrong",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000572",
+          "modelMs": 2465,
+          "ocrMs": 6798,
+          "inputTokens": 3204,
+          "outputTokens": 503
+        },
+        {
+          "id": "B05",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000616",
+          "modelMs": 3092,
+          "ocrMs": 7860,
+          "inputTokens": 3023,
+          "outputTokens": 626
+        },
+        {
+          "id": "B06",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "wrong",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "wrong",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000478",
+          "modelMs": 2006,
+          "ocrMs": 8854,
+          "inputTokens": 3026,
+          "outputTokens": 349
+        },
+        {
+          "id": "B07",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "wrong",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "blank",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000645",
+          "modelMs": 3879,
+          "ocrMs": 4676,
+          "inputTokens": 2950,
+          "outputTokens": 700
+        },
+        {
+          "id": "B08",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000863",
+          "modelMs": 5286,
+          "ocrMs": 1724,
+          "inputTokens": 3131,
+          "outputTokens": 1099
+        },
+        {
+          "id": "B09",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": false
+            },
+            {
+              "row": 10,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000584",
+          "modelMs": 2439,
+          "ocrMs": 5033,
+          "inputTokens": 3203,
+          "outputTokens": 526
+        },
+        {
+          "id": "B10",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "blank",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": true
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "wrong",
+            "documentDate": "blank",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000438",
+          "modelMs": 1780,
+          "ocrMs": 3491,
+          "inputTokens": 2994,
+          "outputTokens": 277
+        },
+        {
+          "id": "B11",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": true
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": true
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "wrong",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": true
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "wrong",
+            "documentDate": "blank",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000451",
+          "modelMs": 1669,
+          "ocrMs": 3155,
+          "inputTokens": 3026,
+          "outputTokens": 296
+        },
+        {
+          "id": "B12",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000483",
+          "modelMs": 2170,
+          "ocrMs": 4018,
+          "inputTokens": 3014,
+          "outputTokens": 362
+        },
+        {
+          "id": "B13",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "wrong",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "blank",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000756",
+          "modelMs": 4718,
+          "ocrMs": 2959,
+          "inputTokens": 2994,
+          "outputTokens": 913
+        },
+        {
+          "id": "B14",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "blank",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000706",
+          "modelMs": 4432,
+          "ocrMs": 3426,
+          "inputTokens": 2980,
+          "outputTokens": 815
+        },
+        {
+          "id": "B15",
+          "errorCode": null,
+          "isDeliveryNote": false,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": true,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "blank",
+            "documentDate": "blank",
+            "supplierName": "blank"
+          },
+          "costUsd": "0.000289",
+          "modelMs": 1076,
+          "ocrMs": 1648,
+          "inputTokens": 2673,
+          "outputTokens": 42
+        },
+        {
+          "id": "B16",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "wrong",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "wrong",
+              "flagged": true
+            },
+            {
+              "row": 3,
+              "shouldFlag": true,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 5,
+              "shouldFlag": true,
+              "found": true,
+              "name": "wrong",
+              "quantity": "wrong",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": false
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "wrong",
+              "code": "wrong",
+              "flagged": true
+            }
+          ],
+          "duplicates": 1,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000451",
+          "modelMs": 1712,
+          "ocrMs": 3936,
+          "inputTokens": 3047,
+          "outputTokens": 292
+        },
+        {
+          "id": "B17",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "correct",
+              "code": "wrong",
+              "flagged": true
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "wrong",
+              "quantity": "wrong",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.000450",
+          "modelMs": 1571,
+          "ocrMs": 3242,
+          "inputTokens": 3016,
+          "outputTokens": 296
+        },
+        {
+          "id": "B18",
+          "errorCode": null,
+          "isDeliveryNote": true,
+          "items": [
+            {
+              "row": 1,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 2,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 3,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 4,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 5,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 6,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 7,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 8,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 9,
+              "shouldFlag": false,
+              "found": false,
+              "name": "blank",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 10,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 11,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 12,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 13,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 14,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 15,
+              "shouldFlag": false,
+              "found": true,
+              "name": "wrong",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": true
+            },
+            {
+              "row": 16,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 17,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 18,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 19,
+              "shouldFlag": false,
+              "found": true,
+              "name": "wrong",
+              "quantity": "blank",
+              "unit": "blank",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 20,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": true
+            },
+            {
+              "row": 21,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 22,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "blank",
+              "flagged": false
+            },
+            {
+              "row": 23,
+              "shouldFlag": false,
+              "found": true,
+              "name": "close",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 24,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            },
+            {
+              "row": 25,
+              "shouldFlag": false,
+              "found": true,
+              "name": "correct",
+              "quantity": "correct",
+              "unit": "correct",
+              "code": "correct",
+              "flagged": false
+            }
+          ],
+          "duplicates": 0,
+          "invented": 0,
+          "header": {
+            "documentNumber": "correct",
+            "documentDate": "correct",
+            "supplierName": "correct"
+          },
+          "costUsd": "0.001910",
+          "modelMs": 12906,
+          "ocrMs": 13243,
+          "inputTokens": 3757,
+          "outputTokens": 3068
+        }
+      ]
+    }
+  ]
+}

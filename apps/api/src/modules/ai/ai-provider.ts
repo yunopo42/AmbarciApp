@@ -79,18 +79,18 @@ export interface AiImageInput {
 }
 
 /**
- * Görüntüden yapılandırılmış veri çıkarma (belge okuma, #104): tek bir model çağrısı, araç yok. Model cevabını
- * verilen JSON şemasına uyan tek bir JSON olarak verir (structured outputs).
+ * Belgeden yapılandırılmış veri çıkarma (belge okuma, #104): tek bir model çağrısı, araç yok. Model cevabını verilen
+ * JSON şemasına uyan tek bir JSON olarak verir (structured outputs). Belge üretimde her zaman görüntüdür; `text`
+ * yalnızca belge okuma kıyasında (#112), OCR programının çıkardığı yazı için kullanılır.
  */
-export interface AiDocumentRequest {
+export type AiDocumentRequest = {
   system: string;
-  /** Görüntünün ardından gelen kullanıcı metni. */
+  /** Belgenin ardından gelen kullanıcı metni. */
   instruction: string;
-  image: AiImageInput;
   /** Strict JSON şeması (zorunlu alanlar, additionalProperties: false). Doğrulamayı ayrıca çağıran yapar. */
   outputSchema: Record<string, unknown>;
   signal?: AbortSignal;
-}
+} & ({ image: AiImageInput; text?: never } | { image?: never; text: string });
 
 export interface AiDocumentResult {
   /** API'nin bildirdiği, cevabı veren model (yedek modele geçildiyse o). */

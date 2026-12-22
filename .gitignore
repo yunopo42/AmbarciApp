@@ -34,6 +34,17 @@ apps/mobile/android/
 google-services.json
 *firebase-adminsdk*.json
 
+# Belge okuma kıyası (#112): görüntüler betikle üretilir (pnpm measure:documents --generate); ham cevaplar belgenin
+# içeriğini taşır. Depoya yalnızca etiketler ve toplu sonuç girer.
+eval/document-reading/images/
+eval/document-reading/raw/
+
+# Claude Code'un yerel dosyaları. EAS yalnızca bu dosyayı okur (.git/info/exclude'u değil): çalışma ağaçları burada
+# olmazsa APK build'inin arşivine girer (22 Aralık'ta 387 MB).
+.claude/worktrees/
+.claude/devir/
+.claude/settings.local.json
+
 # Diğer
 *.log
 *.pem
