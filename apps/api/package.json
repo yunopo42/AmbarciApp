@@ -16,6 +16,7 @@
     "measure:remote": "nest build && node dist/scripts/measure-confirm-remote.js",
     "gen:openapi": "nest build && node dist/scripts/generate-openapi.js",
     "measure:chat": "nest build && node dist/scripts/measure-chat-remote.js",
+    "measure:documents": "nest build && node dist/scripts/document-comparison/cli.js",
     "quality": "nest build && node dist/scripts/assistant-quality/cli.js"
   },
   "dependencies": {
@@ -37,11 +38,13 @@
     "@nestjs/cli": "^12.0.8",
     "@nestjs/schematics": "^12.0.6",
     "@nestjs/testing": "^12.2.0",
+    "@tesseract.js-data/tur": "1.0.0",
     "@types/express": "^5.0.6",
     "@types/node": "catalog:",
     "@types/supertest": "^7.2.1",
     "eslint": "catalog:",
     "supertest": "^7.3.1",
+    "tesseract.js": "7.0.0",
     "typescript": "catalog:",
     "vitest": "^5.0.3"
   }

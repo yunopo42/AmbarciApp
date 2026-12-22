@@ -156,6 +156,7 @@ pnpm gen:api
 | `pnpm db:test` | RLS izolasyon, seed ve API (şirket, davet, iki şirket izolasyonu, stok transaction'ı, eşzamanlı onay ve rollback, stok okuma ve onay önizlemesi) testlerini gerçek veritabanında çalıştırır; testler kendi verisini geri alır ya da siler |
 | `pnpm measure:latency` | Onay transaction'ının bu bilgisayardan süresini ve sorgu sayısını ölçer; sonuç `eval/gecikme/` altına yazılır |
 | `pnpm measure:remote` | Aynı ölçümü çalışan bir API'ye (varsayılan Render) karşı yapar; `.env` içinde `MEASURE_EMAIL` ve `MEASURE_PASSWORD` ister |
+| `pnpm measure:documents` | Belge okuma kıyası (#112); **gerçek model çağrısı yapar, ücretlidir**. `--generate`, `--estimate` ve `--tune-ocr` ücretsiz |
 
 Demo şirketine giriş yapabilmek için önce Supabase panelinde (**Authentication → Users**) kendine bir kullanıcı oluştur, e-postasını `.env` dosyasındaki `SEED_ADMIN_EMAIL` satırına yaz ve `pnpm db:seed` komutunu yeniden çalıştır. Bu kullanıcı ABC Elektrik'e yönetici olarak bağlanır.
 

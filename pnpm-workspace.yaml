@@ -16,10 +16,11 @@ catalog:
 # Bağımlılıkların kurulum betikleri. Hiçbirine gerek yok:
 # @scarf/scarf yalnızca kullanım istatistiği gönderir; unrs-resolver'ın ve
 # esbuild'in (drizzle-kit üzerinden gelir) yerel ikili dosyası zaten platforma özel
-# opsiyonel paketle kurulur.
+# opsiyonel paketle kurulur; tesseract.js'inki (opencollective-postinstall) bağış mesajı yazdırır.
 allowBuilds:
   '@scarf/scarf': false
   esbuild: false
+  tesseract.js: false
   unrs-resolver: false
 
 # Güvenlik (#45): @nestjs/platform-express 12.2.0, multer'ı tam olarak 2.4.0'a sabitliyor. multer 2.4.0'da

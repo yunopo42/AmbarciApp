@@ -156,8 +156,10 @@ export class ClaudeAdapter extends AIProvider {
             {
               role: 'user',
               content: [
-                // Görüntü metinden önce (Claude'un görüntü önerisi).
-                { type: 'image', source: { type: 'base64', media_type: request.image.mediaType, data: request.image.data } },
+                // Belge yönergeden önce (Claude'un görüntü ve uzun metin önerisi).
+                request.image
+                  ? { type: 'image', source: { type: 'base64', media_type: request.image.mediaType, data: request.image.data } }
+                  : { type: 'text', text: `<belge>\n${request.text}\n</belge>` },
                 { type: 'text', text: request.instruction },
               ],
             },

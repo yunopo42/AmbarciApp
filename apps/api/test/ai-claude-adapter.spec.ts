@@ -321,6 +321,23 @@ describe('Claude adaptörü: belge okuma (#104)', () => {
     return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   }
 
+  it('metin verilirse (belge kıyasının OCR kolu, #112) görüntü bloğu yerine metin gönderir', async () => {
+    const { fetch, requests } = recordingFetch(() => message([{ type: 'text', text: '{"is_delivery_note":true}' }]));
+    const { system, instruction, outputSchema } = DOCUMENT_REQUEST;
+    await documentAdapter(fetch).readDocument({ system, instruction, outputSchema, text: 'SEVK İRSALİYESİ' });
+
+    const [{ body }] = requests as [CapturedRequest];
+    expect(body.messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: '<belge>\nSEVK İRSALİYESİ\n</belge>' },
+          { type: 'text', text: 'Kalemleri çıkar.' },
+        ],
+      },
+    ]);
+  });
+
   it('görüntüyü metinden önce, structured outputs ve yedek modelle gönderir; düşünme açık, örnekleme parametresi yok', async () => {
     const { fetch, requests } = recordingFetch(() => message([{ type: 'text', text: '{"is_delivery_note":true}' }]));
     await documentAdapter(fetch).readDocument(DOCUMENT_REQUEST);

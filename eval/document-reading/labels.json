@@ -1,0 +1,1123 @@
+{
+  "source": "Kurgu belgeler: gerçek irsaliye değil; firma adları uydurma, el yazısı bir yazı tipi, çekim koşulları bilgisayarda üretildi.",
+  "documents": [
+    {
+      "id": "B01",
+      "image": "B01.jpg",
+      "description": "Matbu irsaliye, düz tarama",
+      "documentNumber": "A-004512",
+      "documentDate": "2026-12-01",
+      "supplierName": "Örnek Elektrik Malzemeleri San. ve Tic. Ltd. Şti.",
+      "items": [
+        {
+          "name": "C16 Otomatik Sigorta 1P",
+          "code": "SGT-C16",
+          "quantity": "48",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "C25 Otomatik Sigorta 1P",
+          "code": "SGT-C25",
+          "quantity": "24",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Kaçak Akım Rölesi 2x40A 30mA",
+          "code": "KKR-40",
+          "quantity": "10",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Topraklı Priz Beyaz",
+          "code": "PRZ-TKL",
+          "quantity": "120",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "İkili Anahtar Beyaz",
+          "code": "ANH-IKL",
+          "quantity": "60",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "İzole Bant Siyah 19mm",
+          "code": "BNT-SYH",
+          "quantity": "5",
+          "unit": "Paket",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "image": "B02.jpg",
+      "description": "e-İrsaliye benzeri çıktı, 12 kalem, küçük yazı",
+      "documentNumber": "KRG2026000001187",
+      "documentDate": "2026-12-02",
+      "supplierName": "Kurgu Kablo ve Aydınlatma A.Ş.",
+      "items": [
+        {
+          "name": "NYM 3x1,5 mm² Kablo",
+          "code": "8690000100012",
+          "quantity": "300",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYM 3x2,5 mm² Kablo",
+          "code": "8690000100029",
+          "quantity": "500",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYAF 1x2,5 mm² Mavi",
+          "code": "8690000100036",
+          "quantity": "200",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYAF 1x2,5 mm² Kahverengi",
+          "code": "8690000100043",
+          "quantity": "200",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "LED Ampul 9W E27 Beyaz",
+          "code": "8690000100050",
+          "quantity": "100",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "LED Ampul 9W E27 Günışığı",
+          "code": "8690000100067",
+          "quantity": "80",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "LED Panel 60x60 40W",
+          "code": "8690000100074",
+          "quantity": "16",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Etanj Armatür 2x36W",
+          "code": "8690000100081",
+          "quantity": "12",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Kablo Kanalı 40x25",
+          "code": "8690000100098",
+          "quantity": "50",
+          "unit": "Boy",
+          "unreadable": false
+        },
+        {
+          "name": "Spiral Boru 16mm",
+          "code": "8690000100104",
+          "quantity": "4",
+          "unit": "Top",
+          "unreadable": false
+        },
+        {
+          "name": "Dübel 8mm (100'lü)",
+          "code": "8690000100111",
+          "quantity": "20",
+          "unit": "Kutu",
+          "unreadable": false
+        },
+        {
+          "name": "Kroşe 10mm",
+          "code": "8690000100128",
+          "quantity": "15",
+          "unit": "Paket",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B03",
+      "image": "B03.jpg",
+      "description": "Fiyat, tutar ve KDV satırları var",
+      "documentNumber": "B-000871",
+      "documentDate": "2026-12-03",
+      "supplierName": "Numune Tesisat Ticaret Ltd. Şti.",
+      "items": [
+        {
+          "name": "PPRC Boru 20mm",
+          "code": null,
+          "quantity": "40",
+          "unit": "Boy",
+          "unreadable": false
+        },
+        {
+          "name": "PPRC Dirsek 20mm 90°",
+          "code": null,
+          "quantity": "150",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Küresel Vana 1/2\"",
+          "code": null,
+          "quantity": "30",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Sifon Körüklü 32mm",
+          "code": null,
+          "quantity": "25",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Teflon Bant 12mm",
+          "code": null,
+          "quantity": "10",
+          "unit": "Kutu",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B04",
+      "image": "B04.jpg",
+      "description": "Nokta vuruşlu çıktı, sipariş ve sevk miktarı ayrı sütunda",
+      "documentNumber": "118204",
+      "documentDate": "2026-12-04",
+      "supplierName": "Taslak Hırdavat Pazarlama Ltd. Şti.",
+      "items": [
+        {
+          "name": "SUNTA VİDASI 4x12",
+          "code": "VD-0412",
+          "quantity": "50",
+          "unit": "PKT",
+          "unreadable": false
+        },
+        {
+          "name": "SUNTA VİDASI 4x40",
+          "code": "VD-0440",
+          "quantity": "35",
+          "unit": "PKT",
+          "unreadable": false
+        },
+        {
+          "name": "MATKAP UCU 8x110 SDS",
+          "code": "MT-0810",
+          "quantity": "24",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "MATKAP UCU 10x160 SDS",
+          "code": "MT-1016",
+          "quantity": "12",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "ŞEFFAF SİLİKON 280ML",
+          "code": "SL-2800",
+          "quantity": "36",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "MONTAJ KÖPÜĞÜ 750ML",
+          "code": "KP-0750",
+          "quantity": "36",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "İŞ ELDİVENİ NO 9",
+          "code": "EL-0009",
+          "quantity": "80",
+          "unit": "ÇFT",
+          "unreadable": false
+        },
+        {
+          "name": "KESİCİ TAŞ 115x1,0",
+          "code": "KS-1150",
+          "quantity": "175",
+          "unit": "AD",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B05",
+      "image": "B05.jpg",
+      "description": "Eğik çekim, binlik ayırıcılı miktarlar",
+      "documentNumber": "ORN-2026-0933",
+      "documentDate": "2026-12-05",
+      "supplierName": "Örnek Bağlantı Elemanları A.Ş.",
+      "items": [
+        {
+          "name": "Civata M8x30 Galvaniz",
+          "code": "CV-M8",
+          "quantity": "1250",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Somun M8 Galvaniz",
+          "code": "SM-M8",
+          "quantity": "2500",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Düz Pul M8",
+          "code": "PL-M8",
+          "quantity": "5000",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Tij M10 1 Metre",
+          "code": "TJ-M10",
+          "quantity": "75",
+          "unit": "Boy",
+          "unreadable": false
+        },
+        {
+          "name": "Çelik Dübel M10x80",
+          "code": "CD-M10",
+          "quantity": "400",
+          "unit": "Adet",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B06",
+      "image": "B06.jpg",
+      "description": "Eğik çekim, ondalıklı miktarlar",
+      "documentNumber": "DNM2026000000412",
+      "documentDate": "2026-12-06",
+      "supplierName": "Deneme Kablo San. ve Tic. A.Ş.",
+      "items": [
+        {
+          "name": "Bakır Şerit 16mm",
+          "code": "BK-16",
+          "quantity": "12.5",
+          "unit": "Kg",
+          "unreadable": false
+        },
+        {
+          "name": "Lehim Teli Sn60 1mm",
+          "code": "LT-SN60",
+          "quantity": "2.25",
+          "unit": "Kg",
+          "unreadable": false
+        },
+        {
+          "name": "Topraklama İletkeni 50 mm²",
+          "code": "TK-50",
+          "quantity": "137.5",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYY 4x10 mm² Kablo",
+          "code": "NYY-4x10",
+          "quantity": "86",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYY 4x16 mm² Kablo",
+          "code": "NYY-4x16",
+          "quantity": "64.5",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "Kablo Pabucu 10 mm²",
+          "code": "KP-10",
+          "quantity": "200",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Kablo Pabucu 16 mm²",
+          "code": "KP-16",
+          "quantity": "150",
+          "unit": "Adet",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B07",
+      "image": "B07.jpg",
+      "description": "Dar teslim fişi, miktar ve birim aynı hücrede",
+      "documentNumber": "20261207-031",
+      "documentDate": "2026-12-07",
+      "supplierName": "Kurgu Yapı Market",
+      "items": [
+        {
+          "name": "Çimento 42,5R 50kg",
+          "code": null,
+          "quantity": "30",
+          "unit": "Torba",
+          "unreadable": false
+        },
+        {
+          "name": "Alçı Saten 25kg",
+          "code": null,
+          "quantity": "18",
+          "unit": "Torba",
+          "unreadable": false
+        },
+        {
+          "name": "Tavan Boyası 15L",
+          "code": null,
+          "quantity": "6",
+          "unit": "Kova",
+          "unreadable": false
+        },
+        {
+          "name": "Rulo Fırça 25cm",
+          "code": null,
+          "quantity": "12",
+          "unit": "Adet",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B08",
+      "image": "B08.jpg",
+      "description": "Düşük ışık ve gölge",
+      "documentNumber": "NED-10458",
+      "documentDate": "2026-12-08",
+      "supplierName": "Numune Elektrik Dağıtım Ltd. Şti.",
+      "items": [
+        {
+          "name": "Kontaktör 9A 220V",
+          "code": "KNT-9A",
+          "quantity": "14",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Kontaktör 18A 220V",
+          "code": "KNT-18A",
+          "quantity": "8",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Termik Röle 7-10A",
+          "code": "TRM-10",
+          "quantity": "9",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Zaman Rölesi 0-60sn",
+          "code": "ZMR-ON",
+          "quantity": "6",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Sıva Altı Pano 24 Modül",
+          "code": "PNO-24",
+          "quantity": "7",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Ray Klemens 2,5 mm²",
+          "code": "KLM-RAY",
+          "quantity": "350",
+          "unit": "Adet",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B09",
+      "image": "B09.jpg",
+      "description": "Nokta vuruşlu çıktı, düşük ışık, 10 kalem",
+      "documentNumber": "207731",
+      "documentDate": "2026-12-09",
+      "supplierName": "Örnek Tesisat Malzemeleri A.Ş.",
+      "items": [
+        {
+          "name": "PVC BORU 75MM 3MT",
+          "code": "BT-075",
+          "quantity": "45",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "PVC BORU 100MM 3MT",
+          "code": "BT-100",
+          "quantity": "60",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "PVC DİRSEK 100MM 45",
+          "code": "DR-100",
+          "quantity": "85",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "PVC TE 100/100",
+          "code": "TE-100",
+          "quantity": "40",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "YER SÜZGECİ 10x10",
+          "code": "YS-075",
+          "quantity": "32",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "CONTA 1/2 KLİNGRİT",
+          "code": "CT-012",
+          "quantity": "500",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "BORU KELEPÇESİ 100MM",
+          "code": "KL-100",
+          "quantity": "110",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "PVC YAPIŞTIRICI 250GR",
+          "code": "YP-250",
+          "quantity": "18",
+          "unit": "KUTU",
+          "unreadable": false
+        },
+        {
+          "name": "FLEXİBLE HORTUM 50CM",
+          "code": "FL-050",
+          "quantity": "96",
+          "unit": "AD",
+          "unreadable": false
+        },
+        {
+          "name": "REZERVUAR İÇ TAKIM",
+          "code": "BT-RZR",
+          "quantity": "15",
+          "unit": "TK",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B10",
+      "image": "B10.jpg",
+      "description": "Eğik ve karanlık, birbirine benzeyen ürün adları",
+      "documentNumber": "KRG2026000001243",
+      "documentDate": "2026-12-10",
+      "supplierName": "Kurgu Kablo ve Aydınlatma A.Ş.",
+      "items": [
+        {
+          "name": "NYM 2x1,5 mm² Kablo",
+          "code": "8690000200019",
+          "quantity": "100",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYM 2x2,5 mm² Kablo",
+          "code": "8690000200026",
+          "quantity": "150",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYM 3x1,5 mm² Kablo",
+          "code": "8690000200033",
+          "quantity": "250",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYM 3x2,5 mm² Kablo",
+          "code": "8690000200040",
+          "quantity": "450",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYM 3x4 mm² Kablo",
+          "code": "8690000200057",
+          "quantity": "75",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYM 4x2,5 mm² Kablo",
+          "code": "8690000200064",
+          "quantity": "60",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYM 4x4 mm² Kablo",
+          "code": "8690000200071",
+          "quantity": "55",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYM 5x2,5 mm² Kablo",
+          "code": "8690000200088",
+          "quantity": "40",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "NYM 5x4 mm² Kablo",
+          "code": "8690000200095",
+          "quantity": "35",
+          "unit": "Metre",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B11",
+      "image": "B11.jpg",
+      "description": "Netlik kaymış fotoğraf",
+      "documentNumber": "TA-3390",
+      "documentDate": "2026-12-11",
+      "supplierName": "Taslak Aydınlatma Ltd. Şti.",
+      "items": [
+        {
+          "name": "LED Projektör 50W",
+          "code": "PRJ-50",
+          "quantity": "22",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "LED Projektör 100W",
+          "code": "PRJ-100",
+          "quantity": "13",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Şerit LED 5 Metre",
+          "code": "SRT-5M",
+          "quantity": "38",
+          "unit": "Rulo",
+          "unreadable": false
+        },
+        {
+          "name": "LED Trafo 12V 5A",
+          "code": "TRF-60",
+          "quantity": "27",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Spot Armatür 7W",
+          "code": "SPT-7W",
+          "quantity": "64",
+          "unit": "Adet",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B12",
+      "image": "B12.jpg",
+      "description": "Buruşuk kâğıt, aynı ürün iki satırda",
+      "documentNumber": "DET-7725",
+      "documentDate": "2026-12-12",
+      "supplierName": "Deneme Elektrik Toptan Ltd. Şti.",
+      "items": [
+        {
+          "name": "Grup Priz 3'lü 2 Metre",
+          "code": null,
+          "quantity": "20",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Uzatma Kablosu 10 Metre",
+          "code": null,
+          "quantity": "15",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Grup Priz 3'lü 2 Metre",
+          "code": null,
+          "quantity": "35",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Sıva Üstü Buat 80x80",
+          "code": null,
+          "quantity": "90",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Kablo Bağı 200mm",
+          "code": null,
+          "quantity": "25",
+          "unit": "Paket",
+          "unreadable": false
+        },
+        {
+          "name": "Fiş Erkek Topraklı",
+          "code": null,
+          "quantity": "70",
+          "unit": "Adet",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B13",
+      "image": "B13.jpg",
+      "description": "Koçanlı irsaliye, el yazısı benzeri yazı",
+      "documentNumber": "001874",
+      "documentDate": "2026-12-14",
+      "supplierName": "Örnek Nalburiye",
+      "items": [
+        {
+          "name": "Kablo kanalı 25x16",
+          "code": null,
+          "quantity": "30",
+          "unit": "boy",
+          "unreadable": false
+        },
+        {
+          "name": "Priz kasası",
+          "code": null,
+          "quantity": "100",
+          "unit": "ad",
+          "unreadable": false
+        },
+        {
+          "name": "Alçı",
+          "code": null,
+          "quantity": "4",
+          "unit": "torba",
+          "unreadable": false
+        },
+        {
+          "name": "C16 sigorta",
+          "code": null,
+          "quantity": "24",
+          "unit": "ad",
+          "unreadable": false
+        },
+        {
+          "name": "İzole bant",
+          "code": null,
+          "quantity": "3",
+          "unit": "pkt",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B14",
+      "image": "B14.jpg",
+      "description": "El yazısı benzeri yazı, eğik ve karanlık",
+      "documentNumber": "002216",
+      "documentDate": "2026-12-15",
+      "supplierName": "Numune Nalburiye",
+      "items": [
+        {
+          "name": "3x2,5 NYM kablo",
+          "code": null,
+          "quantity": "150",
+          "unit": "m",
+          "unreadable": false
+        },
+        {
+          "name": "Çiftli priz",
+          "code": null,
+          "quantity": "18",
+          "unit": "ad",
+          "unreadable": false
+        },
+        {
+          "name": "Şerit LED",
+          "code": null,
+          "quantity": "7",
+          "unit": "rulo",
+          "unreadable": false
+        },
+        {
+          "name": "Küçük buat",
+          "code": null,
+          "quantity": "65",
+          "unit": "ad",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B15",
+      "image": "B15.jpg",
+      "description": "Lekeli: bir kalemin miktarı kapalı",
+      "documentNumber": "KA-55021",
+      "documentDate": "2026-12-16",
+      "supplierName": "Kurgu Aydınlatma A.Ş.",
+      "items": [
+        {
+          "name": "Avize Duyu E27",
+          "code": "AVZ-01",
+          "quantity": "140",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Avize Duyu E14",
+          "code": "AVZ-02",
+          "quantity": "95",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Hareket Sensörü 360°",
+          "code": "SNS-01",
+          "quantity": null,
+          "unit": "Adet",
+          "unreadable": true
+        },
+        {
+          "name": "Dimmer Anahtar 400W",
+          "code": "DMR-01",
+          "quantity": "28",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Kapı Zili Kablosuz",
+          "code": "ZLL-01",
+          "quantity": "11",
+          "unit": "Adet",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B16",
+      "image": "B16.jpg",
+      "description": "Lekeli: bir kalemin adı, bir kalemin miktarı kapalı",
+      "documentNumber": "DNM2026000000498",
+      "documentDate": "2026-12-17",
+      "supplierName": "Deneme Kablo San. ve Tic. A.Ş.",
+      "items": [
+        {
+          "name": "CAT6 UTP Kablo",
+          "code": null,
+          "quantity": "305",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "RJ45 Konnektör",
+          "code": null,
+          "quantity": "200",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": null,
+          "code": null,
+          "quantity": "4",
+          "unit": "Adet",
+          "unreadable": true
+        },
+        {
+          "name": "Data Prizi İkili",
+          "code": null,
+          "quantity": "45",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "TV Anten Kablosu RG6",
+          "code": null,
+          "quantity": null,
+          "unit": "Metre",
+          "unreadable": true
+        },
+        {
+          "name": "Diafon Kablosu 6x0,5",
+          "code": null,
+          "quantity": "220",
+          "unit": "Metre",
+          "unreadable": false
+        },
+        {
+          "name": "Yangın Kablosu 2x1,5",
+          "code": null,
+          "quantity": "130",
+          "unit": "Metre",
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B17",
+      "image": "B17.jpg",
+      "description": "Elle düzeltilmiş miktar, birim sütunu yok",
+      "documentNumber": "TE-0619",
+      "documentDate": "2026-12-18",
+      "supplierName": "Taslak Elektrik Ticaret",
+      "items": [
+        {
+          "name": "Monofaze Sayaç Panosu",
+          "code": "SYC-1F",
+          "quantity": "5",
+          "unit": null,
+          "unreadable": false
+        },
+        {
+          "name": "Trifaze Sayaç Panosu",
+          "code": "SYC-3F",
+          "quantity": "15",
+          "unit": null,
+          "unreadable": false
+        },
+        {
+          "name": "Nötr Barası 7 Delik",
+          "code": "NTR-07",
+          "quantity": "42",
+          "unit": null,
+          "unreadable": false
+        },
+        {
+          "name": "Topraklama Çubuğu 1,5m",
+          "code": "TPR-1M",
+          "quantity": "8",
+          "unit": null,
+          "unreadable": false
+        },
+        {
+          "name": "Kesit Pense 20cm",
+          "code": "KSP-20",
+          "quantity": "6",
+          "unit": null,
+          "unreadable": false
+        }
+      ]
+    },
+    {
+      "id": "B18",
+      "image": "B18.jpg",
+      "description": "Uzun belge: 25 kalem",
+      "documentNumber": "ORE2026000003306",
+      "documentDate": "2026-12-19",
+      "supplierName": "Örnek Elektrik Malzemeleri San. ve Tic. Ltd. Şti.",
+      "items": [
+        {
+          "name": "B10 Otomatik Sigorta 1P",
+          "code": "E-1001",
+          "quantity": "36",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "B16 Otomatik Sigorta 1P",
+          "code": "E-1002",
+          "quantity": "72",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "C10 Otomatik Sigorta 1P",
+          "code": "E-1003",
+          "quantity": "54",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "C16 Otomatik Sigorta 1P",
+          "code": "E-1004",
+          "quantity": "96",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "C20 Otomatik Sigorta 1P",
+          "code": "E-1005",
+          "quantity": "48",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "C32 Otomatik Sigorta 3P",
+          "code": "E-1006",
+          "quantity": "18",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "C63 Otomatik Sigorta 3P",
+          "code": "E-1007",
+          "quantity": "9",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Tekli Anahtar Beyaz",
+          "code": "E-1101",
+          "quantity": "130",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "İkili Anahtar Beyaz",
+          "code": "E-1102",
+          "quantity": "85",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Komütatör Anahtar Beyaz",
+          "code": "E-1103",
+          "quantity": "55",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Vavien Anahtar Beyaz",
+          "code": "E-1104",
+          "quantity": "65",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Topraklı Priz Beyaz",
+          "code": "E-1105",
+          "quantity": "210",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Çocuk Korumalı Priz Beyaz",
+          "code": "E-1106",
+          "quantity": "115",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Çerçeve Tekli Beyaz",
+          "code": "E-1201",
+          "quantity": "400",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Çerçeve İkili Beyaz",
+          "code": "E-1202",
+          "quantity": "160",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Çerçeve Üçlü Beyaz",
+          "code": "E-1203",
+          "quantity": "70",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Kasa Derin Sıva Altı",
+          "code": "E-1301",
+          "quantity": "500",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Buat Kare 100x100",
+          "code": "E-1302",
+          "quantity": "45",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Spiral Boru 16mm",
+          "code": "E-1401",
+          "quantity": "12",
+          "unit": "Top",
+          "unreadable": false
+        },
+        {
+          "name": "Spiral Boru 20mm",
+          "code": "E-1402",
+          "quantity": "8",
+          "unit": "Top",
+          "unreadable": false
+        },
+        {
+          "name": "Halojen Free Boru 20mm",
+          "code": "E-1403",
+          "quantity": "90",
+          "unit": "Boy",
+          "unreadable": false
+        },
+        {
+          "name": "Klemens 2,5 mm² 12'li",
+          "code": "E-1501",
+          "quantity": "34",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Klemens 6 mm² 12'li",
+          "code": "E-1502",
+          "quantity": "26",
+          "unit": "Adet",
+          "unreadable": false
+        },
+        {
+          "name": "Kablo Bağı 100mm",
+          "code": "E-1601",
+          "quantity": "14",
+          "unit": "Paket",
+          "unreadable": false
+        },
+        {
+          "name": "Kablo Bağı 300mm",
+          "code": "E-1602",
+          "quantity": "19",
+          "unit": "Paket",
+          "unreadable": false
+        }
+      ]
+    }
+  ]
+}
