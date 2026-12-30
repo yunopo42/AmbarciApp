@@ -11,7 +11,7 @@ catalog:
   # ESLint 10, eslint-config-next ve eslint-config-expo eklentileriyle henüz uyumlu değil.
   eslint: ^9.39.5
   typescript: ~6.0.3
-  zod: ^4.6.5
+  zod: ^4.6.7
 
 # Bağımlılıkların kurulum betikleri. Hiçbirine gerek yok:
 # @scarf/scarf yalnızca kullanım istatistiği gönderir; unrs-resolver'ın ve

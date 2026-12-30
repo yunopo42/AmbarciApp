@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ObservedOperation, Observer } from '../src/scripts/operation-time/observer.js';
 import { reportMarkdown, resultFile, summarizeArm, timeOf } from '../src/scripts/operation-time/report.js';
@@ -84,6 +84,15 @@ describe('işlem süresi deneyi: işlemin görevle karşılaştırılması', () 
 });
 
 describe('işlem süresi deneyi: oturum', () => {
+  // Saat durur (#165): gerçek saatle, bilgisayar yavaşladığında hazırlık ile başlangıç arasına 1 ms giriyor ve sahte
+  // işlemin süresi 8.000 yerine 7.999 ms çıkabiliyordu. Yalnızca Date sahte; zamanlayıcılar gerçek.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T18:05:00.000Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   /** Kullanıcı yerine geçer: `act` ne derse o işlem, başlangıçtan 5 sn sonra açılmış ve 8 sn sonra onaylanmış görünür. */
   function simulate(act: (trial: PlannedTrial, attempt: number) => 'correct' | 'wrong' | 'abandon', answers: string[] = []) {
     const trials = plannedTrials();

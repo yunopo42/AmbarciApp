@@ -576,8 +576,11 @@ export class OperationsRepository {
     await executor.execute(sql`select pg_advisory_xact_lock(hashtextextended(${sourceMessageId}::text, 0))`);
   }
 
-  /** Mesajın açtığı, onay bekleyen ve süresi dolmamış, verilen türdeki sohbet önerileri, kalemleriyle (#79). */
-  async listOpenChatProposals(
+  /**
+   * Mesajın açtığı, verilen türdeki sohbet önerileri, kalemleriyle: onay bekleyen ve süresi dolmamış olanlar (#79) ile
+   * onaylanıp uygulanmış olanlar (#165).
+   */
+  async listChatProposals(
     executor: DbExecutor,
     organizationId: string,
     sourceMessageId: string,
@@ -592,7 +595,7 @@ export class OperationsRepository {
           eq(operations.sourceMessageId, sourceMessageId),
           eq(operations.type, type),
           eq(operations.source, 'CHAT'),
-          eq(operations.status, 'PENDING_CONFIRMATION'),
+          inArray(operations.status, ['PENDING_CONFIRMATION', 'APPLIED']),
           sql`not ${EXPIRED}`,
         ),
       )

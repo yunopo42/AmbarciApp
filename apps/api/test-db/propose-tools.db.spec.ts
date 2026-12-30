@@ -221,11 +221,32 @@ describe('Asistanın öneri araçları (gerçek veritabanı)', () => {
     expect((await revise(adminProposal.operation_id, admin, 'propose_waste')).content).toMatch(/türü değiştirilemez/);
 
     await fx.confirm(card(adminProposal.operation_id, 1)).expect(200);
-    expect((await revise(adminProposal.operation_id, admin)).content).toBe('Bu işlem onay beklemiyor; düzenlenemez.');
+    expect((await revise(adminProposal.operation_id, admin)).content).toMatch(/^Kullanıcı bu öneriyi kartta onayladı/);
 
     const screen = await fx.open('STOCK_OUT', [{ productId: cable, warehouseId: fx.main, quantity: '5' }]);
     expect((await revise(screen.id, admin)).content).toBe('Yalnızca sohbette kendi açtığın öneri düzenlenebilir.');
     expect(await operationRow(screen.id)).toMatchObject({ version: 1, source: 'SCREEN', sourceMessageId: null });
+  });
+
+  it('onaylanmış önerinin mesajından aynı ürün ve depoya ikinci öneri açılmaz; başka depo ve sonraki mesaj engellenmez (#165)', async () => {
+    const messageId = await userMessage(fx.admin);
+    const context = { ...admin, messageId };
+    const stockOut = (quantity: string): unknown => ({ warehouse_id: fx.main, lines: [{ product_id: cable, quantity }] });
+    const first = await propose('propose_stock_out', stockOut('10'), context);
+    await fx.confirm(card(first.operation_id, 1)).expect(200);
+    const stock = (await fx.stockOf(fx.main, cable))?.quantity;
+    const before = await counts();
+
+    const second = await tools.execute('propose_stock_out', stockOut('6'), context);
+    expect(second.isError).toBe(true);
+    expect(second.content).toMatch(/^Kullanıcı bu öneriyi kartta onayladı/);
+    expect(await counts()).toEqual(before);
+    expect((await fx.stockOf(fx.main, cable))?.quantity).toBe(stock);
+
+    // Aynı mesajdaki başka türde işlem ve sonraki mesajın aynı isteği ayrı işlerdir.
+    await propose('propose_waste', { ...(stockOut('1') as object), note: 'kırık' }, context);
+    await propose('propose_stock_out', stockOut('6'), { ...admin, messageId: await userMessage(fx.admin) });
+    expect(await counts()).toMatchObject({ operations: before.operations + 2, movements: before.movements });
   });
 
   it('çalışan yetkisi olmayan depoda öneri açamaz; başka şirketin ürünü ve bulunamayan birim kalem hatası olarak döner', async () => {

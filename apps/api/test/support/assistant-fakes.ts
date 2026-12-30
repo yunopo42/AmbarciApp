@@ -176,9 +176,17 @@ export interface ProposalCall {
  * Merkez Depo'da 1.412,5 metre; koli = 100 metre. Çalışan yalnızca Merkez Depo'da işlem açabilir; PRODUCT dışındaki
  * ürünler kalem hatası alır. Stok tablosu yoktur: araçların stoğa yazmadığı gerçek veritabanında sınanır.
  */
-export function fakeProposeServices(): { services: ProposeToolServices; calls: ProposalCall[] } {
+export function fakeProposeServices(): {
+  services: ProposeToolServices;
+  calls: ProposalCall[];
+  /** Kullanıcı kartı onaylamış gibi yapar (#165). */
+  approve: (operationId: string) => void;
+} {
   const calls: ProposalCall[] = [];
-  const opened = new Map<string, { input: CreateOperationInput; version: number; sourceMessageId?: string }>();
+  const opened = new Map<
+    string,
+    { input: CreateOperationInput; version: number; sourceMessageId?: string; applied?: boolean }
+  >();
 
   const check = (actor: OperationActor, input: CreateOperationInput): void => {
     const warehouses = input.items.flatMap((item) => [item.warehouseId, item.targetWarehouseId ?? MAIN]);
@@ -208,15 +216,18 @@ export function fakeProposeServices(): { services: ProposeToolServices; calls: P
       opened.set(id, { input, version: 1 });
       return asOperation(id);
     },
-    // Gerçek servisin kuralı (#79), basitçe: aynı mesajda aynı istek zaten açıksa o döner.
+    // Gerçek servisin kuralları, basitçe: aynı mesajda aynı istek zaten açıksa o döner (#79); aynı türde ve onaylanmış
+    // öneri varsa ikincisi açılmaz (#165; ortak kalem kuralı gerçek veritabanında sınanır).
     async proposeFromChat(_organizationId, actor, input, sourceMessageId) {
       check(actor, input);
       calls.push({ kind: 'create', actor, input, source: 'CHAT', sourceMessageId });
-      const same = [...opened].find(
-        ([, entry]) => entry.sourceMessageId === sourceMessageId && JSON.stringify(entry.input) === JSON.stringify(input),
-      );
+      const ofMessage = [...opened].filter(([, entry]) => entry.sourceMessageId === sourceMessageId);
+      const same = ofMessage.find(([, entry]) => !entry.applied && JSON.stringify(entry.input) === JSON.stringify(input));
       if (same) {
         return { operation: asOperation(same[0]), reused: true };
+      }
+      if (ofMessage.some(([, entry]) => entry.applied && entry.input.type === input.type)) {
+        throw new ApiException(HttpStatus.CONFLICT, 'OPERATION_ALREADY_APPLIED', 'Bu mesajın önerisi onaylandı.');
       }
       const id = randomUUID();
       opened.set(id, { input, version: 1, sourceMessageId });
@@ -229,7 +240,12 @@ export function fakeProposeServices(): { services: ProposeToolServices; calls: P
       if (!current) {
         throw new ApiException(HttpStatus.NOT_FOUND, 'OPERATION_NOT_FOUND', 'İşlem bulunamadı.');
       }
-      opened.set(operationId, { input, version: current.version + 1 });
+      if (current.applied) {
+        throw new ApiException(HttpStatus.CONFLICT, 'OPERATION_NOT_PENDING', 'Bu işlem onay beklemiyor; düzenlenemez.', {
+          status: 'APPLIED',
+        });
+      }
+      opened.set(operationId, { ...current, input, version: current.version + 1 });
       return asOperation(operationId);
     },
     async preview(_organizationId, _actor, operationId): Promise<OperationPreview> {
@@ -296,7 +312,15 @@ export function fakeProposeServices(): { services: ProposeToolServices; calls: P
     },
   };
 
-  return { services: { operations, catalog } as unknown as ProposeToolServices, calls };
+  const approve = (operationId: string): void => {
+    const current = opened.get(operationId);
+    if (!current) {
+      throw new Error('Onaylanacak öneri yok.');
+    }
+    opened.set(operationId, { ...current, applied: true });
+  };
+
+  return { services: { operations, catalog } as unknown as ProposeToolServices, calls, approve };
 }
 
 /** Geri alma araçlarının (#105) sahte işlemleri: kendi yeni işlemi, süresi geçmiş işlem ve zaten geri alınmış işlem. */
@@ -434,6 +458,7 @@ export function fullRegistry(): {
   registry: ToolRegistry;
   readCalls: ReturnType<typeof fakeReadServices>['calls'];
   proposals: ProposalCall[];
+  approve: (operationId: string) => void;
   reversals: ReversalCall[];
 } {
   const read = fakeReadServices();
@@ -447,6 +472,7 @@ export function fullRegistry(): {
     ]),
     readCalls: read.calls,
     proposals: propose.calls,
+    approve: propose.approve,
     reversals: reversal.calls,
   };
 }
