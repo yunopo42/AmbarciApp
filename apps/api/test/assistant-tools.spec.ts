@@ -15,9 +15,10 @@ function registry(): {
   registry: ToolRegistry;
   calls: ReturnType<typeof fullRegistry>['readCalls'];
   proposals: ProposalCall[];
+  approve: (operationId: string) => void;
 } {
-  const { registry: tools, readCalls, proposals } = fullRegistry();
-  return { registry: tools, calls: readCalls, proposals };
+  const { registry: tools, readCalls, proposals, approve } = fullRegistry();
+  return { registry: tools, calls: readCalls, proposals, approve };
 }
 
 const V1_TOOLS = ['search_products', 'list_warehouses', 'get_stock', 'list_recent_movements'];
@@ -389,6 +390,34 @@ describe('Öneri araçları (#74)', () => {
     expect(repeated?.next_step).toMatch(/^Bu mesajda aynı kalemlerle açılmış bir öneri zaten var; yeni öneri açılmadı/);
     // Onay hatırlatması da kalır: kart hâlâ onay bekliyor.
     expect(repeated?.next_step).toContain("Onayla'ya basmasını söyle");
+  });
+
+  it('kullanıcı kartı cevap sürerken onayladıysa düzeltme ikinci kart olarak açılmaz; model geri almayı sorar (#165)', async () => {
+    const tools = registry();
+    const lines = (quantity: string): unknown => ({ warehouse_id: MAIN, lines: [{ product_id: PRODUCT, quantity }] });
+    const opened = await tools.registry.execute('propose_stock_out', lines('10'), messageContext);
+    const { operation_id: operationId } = JSON.parse(opened.content) as { operation_id: string };
+    tools.approve(operationId);
+
+    // Modelin 22 Aralık'taki iki adımı: önce düzenlemeyi, reddedilince aynı mesajda yeni öneriyi denedi.
+    const revised = await tools.registry.execute(
+      'propose_stock_out',
+      { operation_id: operationId, ...(lines('6') as object) },
+      messageContext,
+    );
+    const second = await tools.registry.execute('propose_stock_out', lines('6'), messageContext);
+
+    for (const outcome of [revised, second]) {
+      expect(outcome.isError).toBe(true);
+      expect(outcome.operation).toBeUndefined();
+      expect(outcome.content).toMatch(/^Kullanıcı bu öneriyi kartta onayladı/);
+      expect(outcome.content).toContain('Aynı istek için yeni öneri açma');
+      expect(outcome.content).toContain('geri alıp doğrusunu yeniden hazırlamak');
+    }
+
+    // Sonraki mesajda istenen yeni işlem engellenmez.
+    const next = await tools.registry.execute('propose_stock_out', lines('6'), { ...messageContext, messageId: crypto.randomUUID() });
+    expect(next.isError, next.content).toBe(false);
   });
 
   it('fire önerisinin notu işleme yazılır', async () => {

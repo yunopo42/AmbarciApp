@@ -47,6 +47,13 @@ const NEXT_STEP_INSUFFICIENT =
 const NEXT_STEP_REUSED =
   'Bu mesajda aynı kalemlerle açılmış bir öneri zaten var; yeni öneri açılmadı, kullanıcının ekranında aynı kart duruyor. Aynı öneriyi yeniden açmaya çalışma; bir şeyi değiştirmek gerekirse aynı aracı bu operation_id ile çağır.';
 
+/**
+ * Kullanıcı kartı model daha cevap yazarken onayladıysa (#165). Yalnızca "düzenlenemez" demek yetmiyor: model
+ * düzeltmeyi ikinci bir kart olarak açıyordu ve o da onaylansa stok iki kez değişirdi.
+ */
+const ALREADY_APPLIED =
+  'Kullanıcı bu öneriyi kartta onayladı; işlem uygulandı, artık düzenlenemez. Aynı istek için yeni öneri açma: o da onaylanırsa stok iki kez değişir. Karttaki bilgi kullanıcının istediğinden farklıysa farkı açıkça söyle ve işlemi geri alıp doğrusunu yeniden hazırlamak isteyip istemediğini sor. Kullanıcı bundan ayrı, yeni bir işlem istiyorsa operation_id vermeden öneri aç.';
+
 export interface ProposeToolServices {
   operations: OperationsService;
   catalog: CatalogService;
@@ -239,6 +246,9 @@ async function explainForModel(
   request: CreateOperationInput,
   error: unknown,
 ): Promise<unknown> {
+  if (error instanceof ApiException && isAlreadyApplied(error)) {
+    return new ApiException(HttpStatus.CONFLICT, error.code, ALREADY_APPLIED, error.details);
+  }
   if (!(error instanceof ApiException) || error.code !== 'OPERATION_LINES_INVALID' || !Array.isArray(error.details)) {
     return error;
   }
@@ -261,6 +271,14 @@ async function explainForModel(
     }),
   );
   return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, error.code, `${error.message} ${details.join(' ')}`, error.details);
+}
+
+/** Öneri onaylanmış: ya düzenlenmek istendi ya da aynı mesajda aynı kalemle ikinci öneri istendi. */
+function isAlreadyApplied(error: ApiException): boolean {
+  return (
+    error.code === 'OPERATION_ALREADY_APPLIED' ||
+    (error.code === 'OPERATION_NOT_PENDING' && (error.details as { status?: unknown } | undefined)?.status === 'APPLIED')
+  );
 }
 
 /** Miktar birimiyle, binlik ayırıcısız ve ondalık noktalı (model-number.ts; ADR-003: sayıya çevrilmez). */

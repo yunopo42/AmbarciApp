@@ -187,6 +187,10 @@ export class OperationsService {
    * öneri varsa yenisi açılmaz, o döner. Kalemleri farklı öneriler (ör. aynı mesajda iki ayrı depoya giriş) ayrı ayrı
    * açılır. Aynı mesajın öneri istekleri bir kilitle sıraya girer: modelin aynı turdaki paralel iki çağrısı da tek
    * öneri açar.
+   *
+   * Aynı mesajın onaylanmış önerisiyle ortak kalemi (ürün, depo, hedef depo) olan yeni öneri reddedilir (#165). Süre
+   * deneyinde model yanlış miktarı fark ettiğinde kullanıcı kartı çoktan onaylamıştı; model düzeltmeyi ikinci bir kart
+   * olarak açtı ve o kart da onaylansa aynı mal stoktan iki kez düşecekti. Doğru yol önce geri almaktır.
    */
   async proposeFromChat(
     organizationId: string,
@@ -198,10 +202,23 @@ export class OperationsService {
     return this.db.transaction(async (tx) => {
       await this.repository.lockChatProposals(tx, sourceMessageId);
       const content = await this.validateContent(tx, organizationId, input);
-      const open = await this.repository.listOpenChatProposals(tx, organizationId, sourceMessageId, input.type);
-      const same = open.find((operation) => sameItems(operation.items, content.items));
+      const proposals = await this.repository.listChatProposals(tx, organizationId, sourceMessageId, input.type);
+      const same = proposals.find(
+        (operation) => operation.status === 'PENDING_CONFIRMATION' && sameItems(operation.items, content.items),
+      );
       if (same) {
         return { operation: same, reused: true };
+      }
+      const applied = proposals.find(
+        (operation) => operation.status === 'APPLIED' && sharesItem(operation.items, content.items),
+      );
+      if (applied) {
+        throw new ApiException(
+          HttpStatus.CONFLICT,
+          'OPERATION_ALREADY_APPLIED',
+          'Bu mesajın önerisi onaylandı; aynı ürün ve depo için ikinci öneri açılmaz.',
+          { operationId: applied.id },
+        );
       }
       const operation = await this.insertValidated(tx, organizationId, actor, input.type, 'CHAT', content, {
         sourceMessageId,
@@ -1106,6 +1123,18 @@ function sameItems(saved: OperationItem[], requested: Omit<OperationItem, 'lineN
         sameDecimal(item.unitCost, other.unitCost)
       );
     })
+  );
+}
+
+/** İki işlemin aynı ürüne ve aynı depolara dokunan bir kalemi var mı; miktar ve birim önemsiz (#165). */
+function sharesItem(saved: OperationItem[], requested: Omit<OperationItem, 'lineNo'>[]): boolean {
+  return saved.some((item) =>
+    requested.some(
+      (other) =>
+        item.productId === other.productId &&
+        item.warehouseId === other.warehouseId &&
+        item.targetWarehouseId === other.targetWarehouseId,
+    ),
   );
 }
 

@@ -449,7 +449,8 @@ hâliyle onaylandı. Asistan yanlışını kendisi fark edip öneriyi düzeltmek
 düzeltemedi, aynı çıkışı ikinci bir kart olarak açtı. O kart onaylanmadı, iptal edildi. İki sonuç çıkıyor:
 
 - Onay adımı modelin tek başına stok yazmasını önler; kullanıcı kartı okumadan onaylarsa yanlış miktarı önlemez.
-- Onaylanmış bir öneriyi düzeltmeye çalışan asistan yeni kart açmamalı, geri almayı önermeli.
+- Onaylanmış bir öneriyi düzeltmeye çalışan asistan yeni kart açmamalı, geri almayı önermeli. Kural 30 Aralık'ta sunucuya
+  eklendi (#165, [asistan.md](asistan.md), dokuzuncu bölüm, karar 4).
 
 ### Sonuç (22 Aralık, 22.22)
 
