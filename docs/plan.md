@@ -186,7 +186,9 @@ Yetişmeyen ekran eski tasarımıyla kullanılmaya devam eder.
 
 - [x] Final değerlendirme (`chat-v4` test kümesinde 39/40) ve işlem süresi deneyi, form ile asistan (#163)
 - [x] Belge okuma kıyası: Sonnet 5.5, Haiku 5.5 ve Tesseract + Haiku, 18 kurgu belge (#112; 7. haftadan, planda 30–50 belgeydi). Yeni özellik değil, ölçüm
-- [ ] Hata düzeltme; yeni özellik yok
-- [ ] Son sürümle Android APK'sı ve web canlı adres
-- [ ] Kurulum, mimari ve kullanım dokümantasyonu
-- [ ] Bitirme raporu, sunum ve yedek demo videosu
+- [x] Hata düzeltme; yeni özellik yok (#160, #165)
+- [x] Son sürümle Android APK'sı ve web canlı adres (APK 22 Aralık'ta telefona kuruldu)
+- [x] Kurulum, mimari ve kullanım dokümantasyonu (README, `docs/mimari.md`, `docs/kullanim.md`) (#166)
+- [x] Bitirme raporu (`docs/raporlar/bitirme-raporu.md`), sunum ve sunum videosu (#166)
+- [ ] Yedek demo videosu (canlı akışın ekran kaydı)
+- [x] İkinci dönem planı (`docs/ikinci-donem-plani.md`) (#166)

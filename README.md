@@ -1,73 +1,85 @@
 # Ambarcı
 
-Ambarcı, saha çalışanlarının mobil uygulamadaki yapay zekâ asistanıyla yazarak veya konuşarak stok işlemi yapacağı, yöneticilerin ise web panelinden yöneteceği çok şirketli bir stok takip sistemidir. Asistan işlemi yalnızca önerecek; stok, kullanıcı öneriyi onayladığında değişecek. Proje bir bitirme projesidir (Senior Design Project) ve [9 haftalık plana](docs/plan.md) göre geliştirilmektedir.
+Ambarcı, saha çalışanının telefonda yazarak, konuşarak ya da irsaliye fotoğrafı çekerek stok işlemi hazırladığı, yöneticinin web panelinden yönettiği çok şirketli bir stok takip sistemidir. Yapay zekâ asistanı işlemi yalnızca önerir; stok, kullanıcı öneriyi onayladığında değişir.
 
-**Durum:** Geliştirme aşamasında. Monorepo iskeleti, CI, web ve API yayını, mobil development build, veritabanı ve şirketler arası izolasyon, kimlik doğrulama, stok işlemlerinin API'si (onay transaction'ı) ve web'de ürün, depo, cari yönetimi ile stok işlem fişleri (özet ve onay), depo bazında stok ve hareket geçmişi hazırdır. Ürünler Excel/CSV ile içe aktarılabiliyor; mobilde stok listesi ve ürün detayı da var. Asistan 4. haftada gelecek.
+Bitirme projesidir (Senior Design Project). Birinci dönemin sonucu: [bitirme raporu](docs/raporlar/bitirme-raporu.md). Sıradaki adım: [ikinci dönem planı](docs/ikinci-donem-plani.md).
 
 ## Canlı bağlantılar
 
 | | |
 | --- | --- |
 | Web paneli (Vercel) | [ambarci-app.vercel.app](https://ambarci-app.vercel.app) |
-| API sağlık kontrolü (Render) | [ambarci-api.onrender.com/v1/health](https://ambarci-api.onrender.com/v1/health) |
 | API belgesi (Swagger) | [ambarci-api.onrender.com/docs](https://ambarci-api.onrender.com/docs) |
+| API sağlık kontrolü (Render) | [ambarci-api.onrender.com/v1/health](https://ambarci-api.onrender.com/v1/health) |
 
-Web panelinde giriş, şirket ve üye yönetimi; ürün, depo ve cari ekranları; stok işlem fişleri, depo bazında stok ve hareket geçmişi vardır. API ücretsiz planda çalıştığı için 15 dakika istek almazsa uyur; ilk istekte yaklaşık bir dakika beklemek gerekebilir.
+API ücretsiz planda çalışır ve 15 dakika istek almazsa uyur; ilk istekte yaklaşık bir dakika beklemek gerekebilir.
+
+## Neler yapılabiliyor
+
+- **Asistan:** Türkçe yazıyla ya da sesle stok sorma; giriş, çıkış, transfer, sayım, fire ve geri alma önerisi.
+- **İşlem kartı ve onay:** Stoğun önce → sonra hâli görünür. Onay, tek veritabanı transaction'ıdır; aynı onay iki kez gelse de stok bir kez değişir.
+- **İrsaliye ve barkod:** Fotoğraftan kalem okuma, ürün ve koli barkodu.
+- **Web paneli:** Gösterge paneli, onay kuyruğu, ürünler, Excel/CSV içe aktarma, stok durumu, depolar, cariler, ekip ve depo yetkileri.
+- **Bildirim:** Kritik stok ve onay hatırlatması.
+- **Çok şirket:** Şirketlerin verisi API'de, veritabanı kısıtlarında ve satır düzeyi güvenlikte ayrılır.
+
+Adım adım: [kullanım kılavuzu](docs/kullanim.md).
 
 ## Mimari özet
 
-Hedeflenen yapıda mobil uygulama ve web paneli aynı REST API'yi (`/v1`) kullanacak; API veriyi Supabase üzerindeki PostgreSQL'de tutacak ve asistan için Claude API'yi çağıracak. İstek ve cevap şemaları `packages/shared` içindeki Zod şemalarından türetilir; API ve istemciler aynı tipleri kullanır.
+<img src="docs/raporlar/bitirme/mimari.svg" alt="Ambarcı mimarisi" width="820">
 
-```text
-Mobil (Expo) ──┐
-               ├── REST /v1 ──> API (NestJS) ──> PostgreSQL (Supabase)
-Web (Next.js) ─┘                    └──────────> Claude API
-```
+| Katman | Teknoloji |
+| --- | --- |
+| Mobil | Expo, Expo Router, TanStack Query |
+| Web paneli | Next.js, Tailwind, shadcn/ui, TanStack Query ve Table |
+| API ve worker | NestJS, REST `/v1`, OpenAPI, SSE, pg-boss |
+| Veri | PostgreSQL ve Auth (Supabase), Drizzle ORM |
+| Yapay zekâ | Claude Haiku 5.5 (sohbet), Claude Sonnet 5.5 (irsaliye) |
 
-Tasarımın temel kuralları:
+Tasarımın temel kuralı: asistanın stok yazan ya da işlem onaylayan bir aracı yoktur. Ayrıntı: [docs/mimari.md](docs/mimari.md).
 
-- Asistan yalnızca okuma ve öneri araçlarını çağırabilecek; stok yazan bir aracı olmayacak. Öneri, onay bekleyen bir işlem kaydı oluşturacak. *(Henüz kodlanmadı.)*
-- Stok yalnızca kullanıcı onayladığında, onay uç noktasında tek bir veritabanı transaction'ıyla değişir. Ekrandan açılan işlem de önce onay bekler. Ayrıntı: [docs/stok-islemleri.md](docs/stok-islemleri.md).
-- Şirket verisi birbirinden ayrılır. API'de aktif şirket `X-Organization-Id` başlığıyla gelir ve kullanıcının üyeliğiyle doğrulanır, her sorgu şirket kimliğiyle süzülür; veritabanında ayrıca RLS politikaları ve bileşik yabancı anahtarlar var. Ayrıntı: [docs/veritabani.md](docs/veritabani.md).
+## Ölçülen sonuçlar
 
-| Katman | Teknoloji | Durum |
-| --- | --- | --- |
-| Mobil | Expo, Expo Router, TanStack Query | Giriş, şirket seçimi, stok listesi (depo filtresi, arama, kritik stok) ve ürün detayı (depolara göre stok, birimler, son hareketler); tasarım değerleri `src/theme.ts`'te; ses tanıma deneme ekranı; development build |
-| Web paneli | Next.js, Tailwind, shadcn/ui, TanStack Query, TanStack Table | Giriş, şirket, davet, üyeler; ürün (birim ve alternatif adlarıyla), depo ve cari yönetimi (arama ve sayfalamalı tablolar); Excel/CSV ile ürün içe aktarma (önizleme, şablon); stok işlem fişleri (giriş, çıkış, transfer, sayım, fire; önce → sonra özeti ve onay), depo bazında stok, ürün hareket geçmişi; tasarım değerleri `docs/tasarim.md`'den; API'yi OpenAPI'den üretilen tipli istemciyle çağırır; Vercel'de yayında |
-| API | NestJS, REST `/v1`, Swagger | Sağlık kontrolü, Supabase JWT doğrulaması; şirket oluşturma, davet kodu, üyeler ve depo yetkisi (şirket ve rol guard'larıyla); ürün, birim, alternatif ad, depo ve cari yönetimi; ürün içe aktarma (1.000 satıra kadar, başlangıç stoku onay bekleyen açılış işlemiyle); stok işlemleri: açma, önizleme, onay bekleyenlerin listesi, onay (giriş, çıkış, transfer, sayım, fire, açılış; hareketli ortalama maliyet), iptal; depo bazında stok ve hareket geçmişi; Render'da yayında |
-| Ortak şemalar | Zod | Sağlık, hata, kullanıcı, şirket, katalog ve stok işlemi şemaları; API ve web formları aynı şemayla doğrular |
-| Veritabanı | PostgreSQL (Supabase), Drizzle ORM | Şirket, depo, katalog, stok, işlem, hareket, sayım, denetim ve outbox tabloları (16 tablo), RLS politikaları ve iki şirketli izolasyon testi |
-| Kimlik doğrulama | Supabase Auth | Web ve mobilde e-posta + şifreyle giriş/çıkış; API token'ı doğrular. Hesap açma web'de; ardından şirket kurulur ya da davet koduyla katılınır |
-| Asistan | Claude API | Planlandı (4. hafta) |
+| Ölçü | Sonuç |
+| --- | --- |
+| Asistanın doğruluğu, dondurulmuş test kümesi | 39 / 40 mesaj ([degerlendirme.md](docs/degerlendirme.md)) |
+| Onaysız stok değişikliği, 754 mesaj | 0 |
+| İrsaliyede doğru miktar, 18 kurgu belge | 134 / 134 kalem ([belge-okuma.md](docs/belge-okuma.md)) |
 
-Ayrıntılı mimari ve teknoloji seçimlerinin gerekçeleri: [docs/teknik-arastirma.md](docs/teknik-arastirma.md).
+Belgeler kurguydu ve henüz gerçek kullanıcı denemesi yapılmadı; ikisi de ikinci dönemin işidir.
 
 ## Klasör yapısı
 
 ```text
 apps/
-  api/             NestJS API
+  api/             NestJS API ve worker
   web/             Next.js yönetim paneli
   mobile/          Expo saha uygulaması
 packages/
   shared/          Ortak Zod şemaları ve tipler
-  db/              Drizzle şeması, migration'lar ve RLS testleri
+  db/              Drizzle şeması, migration'lar, RLS testleri, demo verisi
   api-client/      OpenAPI'den üretilen tipli istemci (pnpm gen:api; ADR-005)
-eval/              Deneme ve değerlendirme sonuçları
-docs/
-  plan.md          9 haftalık plan
-  raporlar/        Haftalık raporlar
-  kararlar/        Mimari karar kayıtları (ADR)
-  tasarim.md       Ekran tasarımları ve tasarım değerleri (renk, yazı, boşluk)
-  tasarim/         Ekran görselleri (Google Stitch)
-  katalog.md       Ürün, birim, depo ve cari yönetiminin kuralları
-  stok-islemleri.md  Onay transaction'ı, kilit sırası, maliyet hesabı, hata kodları
-  veritabani.md    Şema, kısıtlar ve şirketler arası izolasyon
-  yayin.md         Render ve Vercel yayın adımları
-  mobil-development-build.md
-.github/workflows/ CI: lint, typecheck, test, build
+eval/              Ölçüm kümeleri ve sonuçları
+docs/              Belgeler (aşağıda)
+.github/workflows/ CI: lint, typecheck, test, istemci güncelliği, build
 render.yaml        Render (API) yapılandırması
 ```
+
+## Belgeler
+
+| Konu | Belge |
+| --- | --- |
+| Kullanım ve mimari | [kullanim.md](docs/kullanim.md) · [mimari.md](docs/mimari.md) |
+| Stok işlemleri, onay ve geri alma | [stok-islemleri.md](docs/stok-islemleri.md) |
+| Veritabanı ve şirketler arası izolasyon | [veritabani.md](docs/veritabani.md) |
+| Ürün, birim, depo, cari | [katalog.md](docs/katalog.md) |
+| Asistan ve değerlendirmesi | [asistan.md](docs/asistan.md) · [degerlendirme.md](docs/degerlendirme.md) |
+| İrsaliye okuma, bildirimler, kişisel veriler | [belge-okuma.md](docs/belge-okuma.md) · [bildirimler.md](docs/bildirimler.md) · [kvkk.md](docs/kvkk.md) |
+| Tasarım değerleri | [tasarim.md](docs/tasarim.md) |
+| Yayın ve Android build | [yayin.md](docs/yayin.md) · [mobil-development-build.md](docs/mobil-development-build.md) |
+| Karar kayıtları | [kararlar/](docs/kararlar) |
+| Plan, raporlar, gösterim | [plan.md](docs/plan.md) · [raporlar/](docs/raporlar) · [gosterim-senaryosu.md](docs/gosterim-senaryosu.md) |
 
 ## Yerelde çalıştırma
 
@@ -89,7 +101,9 @@ Gerekenler: Node.js 24 (sürüm `.nvmrc` dosyasında) ve Corepack. pnpm sürüm�
    cp .env.example .env
    ```
 
-   API depo kökündeki `.env` dosyasını okur. Web paneli bu dosyadan yalnızca `NEXT_PUBLIC_` ile başlayan değişkenleri alır. Uygulamalar şu an yalnızca `NEXT_PUBLIC_API_URL` ve `WEB_ORIGIN` değişkenlerini kullanıyor; örnek dosyadaki yerel değerler olduğu gibi çalışır. `DATABASE_URL` yalnızca veritabanı komutlarında kullanılıyor (aşağıda). Supabase ve Claude değişkenleri ilgili işler bitince uygulamalarda kullanılmaya başlanacak. `.env` dosyası commit edilmez.
+   API depo kökündeki `.env` dosyasını okur. Web paneli bu dosyadan yalnızca `NEXT_PUBLIC_` ile başlayan değişkenleri alır. API'nin açılması için `SUPABASE_URL` ve `DATABASE_URL` dolu olmalıdır. `ANTHROPIC_API_KEY` boşsa API açılır, asistan kapalı kalır. Her değişkenin açıklaması `.env.example` içindedir. `.env` dosyası commit edilmez.
+
+   > **Dikkat:** Yerel API canlı sistemle aynı veritabanına bağlanıyorsa `.env` içinde `WORKER_ENABLED=false` yaz. Yoksa yerel worker da gerçek bildirim gönderir.
 
 3. Geliştirme sunucularını başlat:
 
@@ -105,7 +119,7 @@ Gerekenler: Node.js 24 (sürüm `.nvmrc` dosyasında) ve Corepack. pnpm sürüm�
    | API | http://localhost:3001/v1/health |
    | Swagger | http://localhost:3001/docs |
 
-   Tek bir uygulamayı başlatmak için önce ortak paketleri (shared, db) derle, sonra uygulamayı filtreyle çalıştır:
+   Tek bir uygulamayı başlatmak için önce ortak paketleri (shared, db, api-client) derle, sonra uygulamayı filtreyle çalıştır:
 
    ```bash
    pnpm build:packages
@@ -153,9 +167,11 @@ pnpm gen:api
 | `pnpm db:generate` | `packages/db/schema` içindeki şemadan yeni migration üretir |
 | `pnpm db:migrate` | Uygulanmamış migration'ları veritabanına uygular |
 | `pnpm db:seed` | Demo verisini (ABC Elektrik, Kuzey Tesisat) ve ABC Elektrik'in açılış stoklarını (onaylanan açılış işlemleriyle) yükler; tekrar çalıştırmak kayıt ve stok çoğaltmaz |
-| `pnpm db:test` | RLS izolasyon, seed ve API (şirket, davet, iki şirket izolasyonu, stok transaction'ı, eşzamanlı onay ve rollback, stok okuma ve onay önizlemesi) testlerini gerçek veritabanında çalıştırır; testler kendi verisini geri alır ya da siler |
+| `pnpm db:test` | RLS izolasyon, seed ve API (şirket, davet, iki şirket izolasyonu, stok transaction'ı, eşzamanlı onay ve rollback, stok okuma ve onay önizlemesi) testlerini `.env`'deki gerçek veritabanında çalıştırır; testler kendi verisini geri alır ya da siler |
 | `pnpm measure:latency` | Onay transaction'ının bu bilgisayardan süresini ve sorgu sayısını ölçer; sonuç `eval/gecikme/` altına yazılır |
 | `pnpm measure:remote` | Aynı ölçümü çalışan bir API'ye (varsayılan Render) karşı yapar; `.env` içinde `MEASURE_EMAIL` ve `MEASURE_PASSWORD` ister |
+| `pnpm measure:chat` | Çalışan API'de sohbet cevabının süresini ölçer; **gerçek model çağrısı yapar, ücretlidir** |
+| `pnpm eval` | Asistanı etiketli mesaj kümesiyle ölçer ([degerlendirme.md](docs/degerlendirme.md)); **gerçek model çağrısı yapar, ücretlidir** |
 | `pnpm measure:documents` | Belge okuma kıyası (#112); **gerçek model çağrısı yapar, ücretlidir**. `--generate`, `--estimate` ve `--tune-ocr` ücretsiz |
 | `pnpm measure:operations` | İşlem süresi deneyi (#163): aynı görev formla ve asistanla; işlemleri kullanıcı telefonda yapar, betik süreyi tutar ve veritabanını yalnızca okur. `--list` bağlanmaz |
 
@@ -163,7 +179,7 @@ Demo şirketine giriş yapabilmek için önce Supabase panelinde (**Authenticati
 
 ### Mobil uygulama
 
-Mobil uygulama yerel modül kullandığı için Expo Go'da çalışmaz; telefona kurulan bir development build gerekir. Build alma, telefona kurma ve Metro'ya bağlanma adımları: [docs/mobil-development-build.md](docs/mobil-development-build.md).
+Mobil uygulama yerel modül kullandığı için Expo Go'da çalışmaz. Geliştirirken development build, gösterimde ve başkasına denetirken bilgisayar gerektirmeyen önizleme APK'sı kullanılır. İkisinin adımları: [docs/mobil-development-build.md](docs/mobil-development-build.md).
 
 Web ve mobilde giriş yapabilmek için `.env` dosyasında `NEXT_PUBLIC_SUPABASE_*` ve `EXPO_PUBLIC_SUPABASE_*` değerleri dolu olmalı (`.env.example`) ve Supabase Auth'ta bir kullanıcı bulunmalı. Kullanıcıyı demo şirketine bağlamak için: [Veritabanı komutları](#veritabanı-komutları).
 

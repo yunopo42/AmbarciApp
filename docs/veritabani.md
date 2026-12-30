@@ -4,7 +4,7 @@ Bu belge `packages/db` altındaki şemanın ve RLS politikalarının neden böyl
 
 ## Kapsam
 
-Şemada 19 tablo var. İlk 10 tablo 2. haftada geldi:
+Şemada 20 tablo var. İlk 10 tablo 2. haftada geldi:
 
 | Tablo | Ne tutar | Öne çıkan kurallar |
 | --- | --- | --- |
