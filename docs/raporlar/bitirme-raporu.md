@@ -9,7 +9,7 @@
 | Danışman | Ali Osman Çıbıkdiken |
 | Ders | Senior Design Project |
 | Çalışma dönemi | 5 Ekim – 30 Aralık 2026 |
-| Rapor tarihi | 30 Aralık 2026 |
+| Rapor tarihi | 1 Ocak 2027 |
 | Kaynak kod | [github.com/yunopo42/AmbarciApp](https://github.com/yunopo42/AmbarciApp) |
 | Canlı sistem | [Web paneli](https://ambarci-app.vercel.app) · [API belgesi](https://ambarci-api.onrender.com/docs) |
 
@@ -204,6 +204,8 @@ Ayrıntı: [8. hafta raporu](hafta-08.md) · [haftanın sonundaki kod](https://g
 - Ölçüm ve provada görülen hatalar düzeltildi, yeni APK telefona kuruldu.
 - Kurulum, kullanım ve mimari belgeleri, bu rapor, sunum videosu ve ikinci dönem planı yazıldı.
 
+Ayrıntı: [9. hafta raporu](hafta-09.md) · [haftanın sonundaki kod](https://github.com/yunopo42/AmbarciApp/tree/hafta-9)
+
 ### 3.4 Önemli teknik kararlar
 
 Her karar, seçenekleri ve sonuçlarıyla [docs/kararlar](../kararlar) klasöründedir.
@@ -374,6 +376,7 @@ Web paneli Vercel'de, API ve worker Render'da, veritabanı Supabase'de ücretsiz
 | İstemci mantığı: kart, onay kuyruğu, irsaliye inceleme, barkod | Yerel, 30 Aralık | 89 / 89 |
 | Satır düzeyi güvenlik ve demo verisi | Gerçek veritabanı, 16 Aralık | 54 / 54 |
 | Stok, onay, eşzamanlılık, geri alma, asistan araçları, bildirim, hesap silme | Gerçek veritabanı, 16 Aralık | 170 / 170 |
+| Asistanın öneri araçları ve ikinci kart kuralı (tek test dosyası) | Gerçek veritabanı, 1 Ocak 2027 | 9 / 9 |
 
 Testler her hafta kodla birlikte büyüdü:
 
@@ -386,9 +389,9 @@ Testler her hafta kodla birlikte büyüdü:
 | 6 | 214 | 51 | 54 | 122 |
 | 7 | 267 | 67 | tam koşu yok | tam koşu yok |
 | 8 | 277 | 89 | 54 | 170 |
-| 9 | 313 | 89 | koşulmadı | koşulmadı |
+| 9 | 313 | 89 | koşulmadı | tam koşu yok |
 
-Tabloda geçen test sayısı yazar; bu koşularda kalan test yoktu. 9. haftada ikinci kart kuralı için yazılan yeni veritabanı testi henüz çalıştırılmadı.
+Tabloda geçen test sayısı yazar; bu koşularda kalan test yoktu. 9. haftada ikinci kart kuralı için yazılan yeni veritabanı testi 1 Ocak 2027'de, bulunduğu dosyayla birlikte çalıştırıldı (9 / 9); veritabanı testlerinin tamamı 9. haftada yeniden koşulmadı.
 
 Eşzamanlılık testleri yarışı şansa bırakmaz. Test, kilidi kendisi tutar, iki isteğin de beklediğini görür ve sonra bırakır. Bu yolla sınanan durumlardan bazıları: iki kişinin aynı son ürünü çıkarması, çift dokunma, iki cihazdan onay, onay ile iptalin yarışı, süresi dolmuş öneri. Hepsinde stok en fazla bir kez değişti.
 

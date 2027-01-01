@@ -192,3 +192,4 @@ Yetişmeyen ekran eski tasarımıyla kullanılmaya devam eder.
 - [x] Bitirme raporu (`docs/raporlar/bitirme-raporu.md`), sunum ve sunum videosu (#166)
 - [x] Yedek demo videosu: canlı akışın 30 Aralık telefon kaydı, sunum videosunun içinde
 - [x] İkinci dönem planı (`docs/ikinci-donem-plani.md`) (#166)
+- [ ] Final demo: danışmana canlı gösterim — 1 Ocak 2027 itibarıyla henüz yapılmadı; akış `docs/gosterim-senaryosu.md`
