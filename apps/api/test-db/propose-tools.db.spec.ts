@@ -228,7 +228,7 @@ describe('Asistanın öneri araçları (gerçek veritabanı)', () => {
     expect(await operationRow(screen.id)).toMatchObject({ version: 1, source: 'SCREEN', sourceMessageId: null });
   });
 
-  it('onaylanmış önerinin mesajından aynı ürün ve depoya ikinci öneri açılmaz; başka depo ve sonraki mesaj engellenmez (#165)', async () => {
+  it('onaylanmış önerinin mesajından aynı ürün ve depoya ikinci öneri açılmaz; başka tür, başka depo ve sonraki mesaj engellenmez (#165)', async () => {
     const messageId = await userMessage(fx.admin);
     const context = { ...admin, messageId };
     const stockOut = (quantity: string): unknown => ({ warehouse_id: fx.main, lines: [{ product_id: cable, quantity }] });
@@ -243,10 +243,11 @@ describe('Asistanın öneri araçları (gerçek veritabanı)', () => {
     expect(await counts()).toEqual(before);
     expect((await fx.stockOf(fx.main, cable))?.quantity).toBe(stock);
 
-    // Aynı mesajdaki başka türde işlem ve sonraki mesajın aynı isteği ayrı işlerdir.
+    // Aynı mesajdaki başka türde işlem, başka depodan çıkış ve sonraki mesajın aynı isteği ayrı işlerdir.
     await propose('propose_waste', { ...(stockOut('1') as object), note: 'kırık' }, context);
+    await propose('propose_stock_out', { ...(stockOut('6') as object), warehouse_id: fx.branch }, context);
     await propose('propose_stock_out', stockOut('6'), { ...admin, messageId: await userMessage(fx.admin) });
-    expect(await counts()).toMatchObject({ operations: before.operations + 2, movements: before.movements });
+    expect(await counts()).toMatchObject({ operations: before.operations + 3, movements: before.movements });
   });
 
   it('çalışan yetkisi olmayan depoda öneri açamaz; başka şirketin ürünü ve bulunamayan birim kalem hatası olarak döner', async () => {
@@ -273,7 +274,9 @@ describe('Asistanın öneri araçları (gerçek veritabanı)', () => {
   });
 
   it('çalışan kendi deposunda öneri açar; stok yetmeyen kalem önizlemede işaretlenir ama stok değişmez', async () => {
+    // Önceki testlerin onayladığı çıkışlardan sonra kalan: 1000 - 50 - 100 - 5 - 10 (#165) = 835 metre.
     const before = await fx.stockOf(fx.main, cable);
+    expect(before?.quantity).toBe('835.000');
     const proposal = await propose(
       'propose_waste',
       { warehouse_id: fx.main, note: 'kırık geldi', lines: [{ product_id: cable, quantity: '999999' }] },
@@ -282,7 +285,7 @@ describe('Asistanın öneri araçları (gerçek veritabanı)', () => {
     expect(proposal).toMatchObject({
       type: 'Fire',
       insufficient_stock: true,
-      lines: [{ sufficient: false, available: '845 metre', required: '999999 metre' }],
+      lines: [{ sufficient: false, available: '835 metre', required: '999999 metre' }],
     });
     // Stok eksiye düşmez; modele eksi bir "sonra" değeri de verilmez (#74 denemesi).
     expect(proposal.lines[0]).not.toHaveProperty('stock_change');
