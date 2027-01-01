@@ -190,5 +190,6 @@ Yetişmeyen ekran eski tasarımıyla kullanılmaya devam eder.
 - [x] Son sürümle Android APK'sı ve web canlı adres (APK 22 Aralık'ta telefona kuruldu)
 - [x] Kurulum, mimari ve kullanım dokümantasyonu (README, `docs/mimari.md`, `docs/kullanim.md`) (#166)
 - [x] Bitirme raporu (`docs/raporlar/bitirme-raporu.md`), sunum ve sunum videosu (#166)
-- [ ] Yedek demo videosu (canlı akışın ekran kaydı)
+- [x] Yedek demo videosu: canlı akışın 30 Aralık telefon kaydı, sunum videosunun içinde
 - [x] İkinci dönem planı (`docs/ikinci-donem-plani.md`) (#166)
+- [ ] Final demo: danışmana canlı gösterim — 1 Ocak 2027 itibarıyla henüz yapılmadı; akış `docs/gosterim-senaryosu.md`
